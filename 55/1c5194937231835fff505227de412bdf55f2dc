@@ -1,0 +1,14 @@
+.github/dependabot.yml
+  h_b951d72cb60ead 13-16,28-31,43-46,58-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "551c5194937231835fff505227de412bdf55f2dc",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

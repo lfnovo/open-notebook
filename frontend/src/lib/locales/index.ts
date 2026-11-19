@@ -3,6 +3,7 @@ import { enUS } from './en-US';
 import { zhTW } from './zh-TW';
 import { ptBR } from './pt-BR';
 import { jaJP } from './ja-JP';
+import { koKR } from './ko-KR';
 import { itIT } from './it-IT';
 import { frFR } from './fr-FR';
 import { faIR } from './fa-IR';
@@ -23,6 +24,7 @@ export const resources = {
   'zh-TW': { translation: zhTW },
   'pt-BR': { translation: ptBR },
   'ja-JP': { translation: jaJP },
+  'ko-KR': { translation: koKR },
   'it-IT': { translation: itIT },
   'fr-FR': { translation: frFR },
   'fa-IR': { translation: faIR },
@@ -55,6 +57,7 @@ export const languages: Language[] = [
   { code: 'zh-TW', label: '繁體中文' },
   { code: 'pt-BR', label: 'Português' },
   { code: 'ja-JP', label: '日本語' },
+  { code: 'ko-KR', label: '한국어' },
   { code: 'it-IT', label: 'Italiano' },
   { code: 'fr-FR', label: 'Français' },
   { code: 'fa-IR', label: 'فارسی' },
@@ -69,4 +72,4 @@ export const languages: Language[] = [
 ];
 
 
-export { zhCN, enUS, zhTW, ptBR, jaJP, itIT, frFR, faIR, ruRU, bnIN, caES, esES, deDE, plPL, trTR, idID, arSA, svSE };
+export { zhCN, enUS, zhTW, ptBR, jaJP, koKR, itIT, frFR, faIR, ruRU, bnIN, caES, esES, deDE, plPL, trTR, idID, arSA, svSE };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { format, formatDistance } from 'date-fns'
 import { enUS, it as itLocale } from 'date-fns/locale'
 
 import { languages } from '@/lib/locales'
@@ -7,6 +8,15 @@ import { formatDate, formatDateTime, getDateLocale } from './date-locale'
 describe('getDateLocale', () => {
   it('formats Italian dates in Italian', () => {
     expect(getDateLocale('it-IT')).toBe(itLocale)
+  })
+
+  it('formats Korean calendar dates and relative time', () => {
+    const locale = getDateLocale('ko-KR')
+    const start = new Date(2026, 10, 13, 12)
+    const end = new Date(2026, 10, 16, 12)
+
+    expect(format(start, 'PPP', { locale })).toBe('2026년 11월 13일')
+    expect(formatDistance(start, end, { locale, addSuffix: true })).toBe('3일 전')
   })
 
   it('has a date locale for every registered language', () => {

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Text search no longer scans the whole library.** The notebook scope added in migration 24 made SurrealDB ignore the full-text indexes, so every text search read every row of the tables it searches, embeddings included, even when nothing matched. Migration 29 restores the indexes for scoped and unscoped searches; results and their order are unchanged (#1636)
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

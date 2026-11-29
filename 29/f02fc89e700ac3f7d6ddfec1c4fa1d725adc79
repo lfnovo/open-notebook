@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_fbb841aa3b64db::t_7b4d102adf9b89 10-11
+pyproject.toml
+  s_fbb841aa3b64db::t_7b4d102adf9b89 3
+uv.lock
+  s_fbb841aa3b64db::t_d2542b66e19b84 2092
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "29f02fc89e700ac3f7d6ddfec1c4fa1d725adc79",
+  "prompts": {},
+  "sessions": {
+    "s_fbb841aa3b64db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4cc54c3d-83cc-47ba-aaf4-f5bc4b787cd1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

@@ -289,6 +289,8 @@ describe('MarkdownEditor preview citations', () => {
 
   it('still strips a javascript: URL from a citation-shaped link', () => {
     const { container } = renderPreview('[source:abc](javascript:alert(1))')
-    expect(container.querySelector('a')?.getAttribute('href') ?? '').not.toContain('javascript:')
+    const link = container.querySelector('a')
+    expect(link).not.toBeNull()
+    expect(link?.getAttribute('href') ?? '').not.toContain('javascript:')
   })
 })

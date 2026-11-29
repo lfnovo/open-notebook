@@ -1,7 +1,7 @@
 'use client'
 
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from '@/lib/hooks/use-translation'
 import { ContentUnavailable } from '@/components/common/ContentUnavailable'
 import { isNotFoundError } from '@/lib/utils/error-handler'
-import { useModalManager } from '@/lib/hooks/use-modal-manager'
 import type { ReferenceType } from '@/lib/utils/source-references'
 
 const createNoteSchema = z.object({
@@ -30,23 +29,22 @@ interface NoteEditorDialogProps {
   onOpenChange: (open: boolean) => void
   notebookId: string
   note?: { id: string; title: string | null; content: string | null }
+  /**
+   * Wired into the preview, so a clicked citation opens its target. Omitted by
+   * the URL-driven instance in `ModalProvider`: there the note *is* the
+   * `?modal=note` target, and opening another modal would replace it and drop
+   * unsaved edits. Without a handler the preview renders citations as inert
+   * markers.
+   */
+  onReferenceClick?: (type: ReferenceType, id: string) => void
 }
 
-export function NoteEditorDialog({ open, onOpenChange, notebookId, note }: NoteEditorDialogProps) {
+export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onReferenceClick }: NoteEditorDialogProps) {
   const { t } = useTranslation()
   const createNote = useCreateNote()
   const updateNote = useUpdateNote()
   const queryClient = useQueryClient()
-  const { openModal } = useModalManager()
   const isEditing = Boolean(note)
-
-  // Clicking a citation in the preview opens the referenced source, note or
-  // insight in the app's modal - the same mapping the chat uses. The note
-  // dialog stays open on purpose (the established pattern in this codebase,
-  // see SourceInsightDialog's "view source" button), so unsaved edits survive.
-  const handleReferenceClick = useCallback((type: ReferenceType, id: string) => {
-    openModal(type === 'source_insight' ? 'insight' : type, id)
-  }, [openModal])
 
   // Ensure note ID has 'note:' prefix for API calls
   const noteIdWithPrefix = note?.id
@@ -187,7 +185,7 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note }: NoteE
                       textareaId="note-content"
                       value={field.value}
                       onChange={field.onChange}
-                      onReferenceClick={handleReferenceClick}
+                      onReferenceClick={onReferenceClick}
                       height={420}
                       placeholder={t('sources.writeNotePlaceholder')}
                       className={cn(

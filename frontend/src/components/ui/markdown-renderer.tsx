@@ -109,7 +109,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({ children, compo
   // `components` inline do not affect this: only the entries they override are
   // replaced - the chat's numbered citations keep their own `a` renderer.
   const defaultComponents = useMemo<Components>(() => ({
-    a: createCompactReferenceLinkComponent(onReferenceClick),
+    a: createCompactReferenceLinkComponent(onReferenceClick, { targetBlank: false }),
     p: ({ children }) => <p className="mb-4">{children}</p>,
     h1: ({ children }) => <h1 className="mb-4 mt-6">{children}</h1>,
     h2: ({ children }) => <h2 className="mb-3 mt-5">{children}</h2>,

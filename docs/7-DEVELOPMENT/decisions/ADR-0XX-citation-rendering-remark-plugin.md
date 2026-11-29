@@ -6,66 +6,50 @@
 
 ## Context
 
-An answer's `[source:<id>]` / `[note:<id>]` markers were converted to clickable
-citations by string pre-processing in exactly two call sites: `ChatPanel.tsx`
-(`AIMessageContent`, via `convertReferencesToCompactMarkdown()`) and
-`search/StreamingResponse.tsx` (via `convertReferencesToMarkdownLinks()`). Both
-rewrite the raw markdown *before* it is parsed, so they have to re-derive
-bracket context with heuristics and every other markdown surface — note
-preview, source insight — keeps showing the raw marker. A note saved from a
-chat answer therefore renders its citations as literal `[source:abc123]` text
-(#1647), even though chat renders the same string as a link.
+Citation markers (`[source:<id>]`, `[note:<id>]`, `[source_insight:<id>]`) were
+converted by string pre-processing in two call sites only: `ChatPanel.tsx` and
+`search/StreamingResponse.tsx`. Both rewrite the raw markdown before it is
+parsed, so they re-derive bracket context with heuristics, and every other
+markdown surface — note preview, insight dialog — kept showing the raw marker.
 
 ## Decision
 
-Citation rendering lives in one remark plugin,
-`frontend/src/lib/utils/remark-citations.ts`, registered in `MarkdownRenderer`
-and in the note editor's `PREVIEW_OPTIONS`. It rewrites mdast **text nodes
-only** — never code, inline code, raw HTML or the label of an existing link —
-into links to `#ref-<type>-<id>`, the href format the existing link components
-already parse. What a click does stays with the surface: `MarkdownRenderer`
-takes an optional `onReferenceClick` (the note editor and the insight dialog
-pass the modal manager), and a surface without a handler renders the citation
-as an inert compact marker (`[source]`, `[note]`, `[insight]`) instead of an
-anchor to a non-existent `#ref-…` target. Plain-text surfaces (the note card
-preview) use `compactReferenceMarkers()`, which is built on the same splitter,
-so preview and rendered note can never disagree about what counts as a
-citation.
+Citation rendering lives in one remark plugin (`lib/utils/remark-citations.ts`),
+registered in `MarkdownRenderer` and in the editor's `PREVIEW_OPTIONS`. It
+rewrites mdast **text nodes only** — never code, inline code, raw HTML or an
+existing link label — into `#ref-<type>-<id>` links, the href format the link
+components already parse. A surface decides what a click does via an optional
+`onReferenceClick`; without one, a citation renders as an inert compact marker
+(`[source]`, `[note]`, `[insight]`) instead of a dead anchor. Plain-text
+surfaces (the note card) use `compactReferenceMarkers()`, built on the same
+splitter, so preview and card never disagree.
 
 ## Alternatives considered
 
-- **Call the existing converters in the note preview.** Smallest diff, but it
-  does not generalise: every new markdown surface has to remember to wire it
-  up, and the string pass keeps guessing bracket context on text that the
-  markdown parser has already tokenised.
-- **Rewrite in rehype, after sanitizing.** Then `rehypeSanitize` would have to
-  be widened to keep the generated attributes — the opposite of the sanitize
-  schema's job — and the plugin would work on merged HTML text nodes instead of
-  the parsed markdown.
-- **Leave the note preview plain text and only strip the marker.** Cheapest,
-  but it loses the information in the surface where a model's answer is
-  actually read; triage on #1647 asked for clickable citations in the preview.
+- **Call the existing converters in the note preview.** Smallest diff, but every
+  new surface has to remember to wire it up, and the string pass keeps guessing
+  bracket context on text the parser has already tokenised.
+- **Rewrite in rehype, after sanitizing.** `rehypeSanitize` would then have to
+  be widened to keep the generated attributes — the opposite of its job.
+- **Leave the note preview plain text.** Loses the information in the surface
+  where a model's answer is actually read; triage on #1647 asked for clickable
+  citations there.
 
 ## Consequences
 
-- Every markdown surface shares one citation syntax; a new surface inherits it
-  by using `MarkdownRenderer` (`frontend/src/components/ui/markdown-renderer.tsx`).
-- The rewrite happens in the remark phase, so the `#ref-…` hrefs are created
-  before `rehypeSanitize` runs and survive the default schema as ordinary
-  relative URLs. No sanitize exception is needed; a test in
-  `markdown-editor.test.tsx` renders through the real preview pipeline and
-  asserts the href, so a future schema change that drops relative links fails
-  CI instead of silently turning citations into text.
-- A bare `source:abc123` in prose becomes a citation on every markdown surface.
-  Literal text of that shape has to be written as inline code or escaped.
+- One citation syntax for every markdown surface; a new surface inherits it by
+  using `MarkdownRenderer`. `markdown-editor.test.tsx` asserts the generated
+  href survives the real `rehypeSanitize` pipeline, so a schema change that
+  drops relative links fails CI.
+- A bare `source:abc123` in prose becomes a citation, but only at a word
+  boundary (`resource:42` stays prose). Literal marker text has to be written as
+  inline code.
 - The chat's numbered citations and its `References:` list stay on the
-  pre-processing path for now: numbering is document-level state, not a
-  per-node rewrite. Unifying them is a follow-up, as is jumping to the cited
-  passage (#294).
-- The compact marker label is the reference type as written in the markdown
-  (`source`, `note`, `insight`), i.e. data from the marker, not a localized UI
-  string. Localizing it would mean resolving the label in the link component
-  instead of in the AST that the plugin produces.
-- A marker with emphasis inside the brackets (`[**source:abc**]`) keeps its
-  brackets as literal text but still becomes a clickable citation, because the
-  markdown parser splits it into separate nodes before the plugin runs.
+  pre-processing path: numbering is document-level state, not a per-node
+  rewrite. Unifying them, and jumping to the cited passage (#294), are
+  follow-ups.
+- The compact label is the type as written in the marker (`source` / `note` /
+  `insight`) — data, not a localized UI string.
+- `[**source:abc**]` keeps its brackets as literal text but still becomes a
+  clickable citation: the parser splits it into separate nodes before the plugin
+  runs.

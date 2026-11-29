@@ -68,6 +68,17 @@ describe('splitCitationsInText', () => {
     expect(nodes?.[0].url).toBe('#ref-source-abcdefghij')
   })
 
+  it('does not treat a marker embedded in a word as a citation', () => {
+    // `resource:42` contains `source:42` and `footnote:7` contains `note:7`.
+    expect(splitCitationsInText('One resource:42 and one footnote:7.')).toBeNull()
+    expect(splitCitationsInText('Not a citation: mysource:abc')).toBeNull()
+  })
+
+  it('still links a bare marker that starts at a word boundary', () => {
+    expect(compact('Taken from (note:abc123).')).toBe('Taken from ({#ref-note-abc123:[note]}).')
+    expect(compact('Taken from [source:abc123].')).toBe('Taken from {#ref-source-abc123:[source]}.')
+  })
+
   it('returns null for text without any citation', () => {
     expect(splitCitationsInText('Nothing to see here.')).toBeNull()
   })

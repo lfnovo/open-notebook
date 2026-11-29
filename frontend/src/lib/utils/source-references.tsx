@@ -425,6 +425,8 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
   return result
 }
 
+const PROTECTED_IN_PREVIEW = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\]\([^)\n]*\)/g
+
 /**
  * Replace citation markers with their compact label, for surfaces that render
  * plain text and cannot host a link (e.g. the note card preview).
@@ -439,6 +441,29 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
  * @returns the text with compact markers
  */
 export function compactReferenceMarkers(text: string): string {
+  // Code spans, fenced blocks and link destinations are left verbatim: a
+  // `[source:abc]` typed inside a code sample is text, not a citation, and a
+  // URL must never be rewritten.
+  const protectedSpans: Array<{ start: number; end: number }> = []
+  PROTECTED_IN_PREVIEW.lastIndex = 0
+  let span: RegExpExecArray | null
+  while ((span = PROTECTED_IN_PREVIEW.exec(text)) !== null) {
+    protectedSpans.push({ start: span.index, end: span.index + span[0].length })
+  }
+
+  if (protectedSpans.length === 0) return compactPlainText(text)
+
+  let result = ''
+  let cursor = 0
+  for (const protectedSpan of protectedSpans) {
+    result += compactPlainText(text.slice(cursor, protectedSpan.start))
+    result += text.slice(protectedSpan.start, protectedSpan.end)
+    cursor = protectedSpan.end
+  }
+  return result + compactPlainText(text.slice(cursor))
+}
+
+function compactPlainText(text: string): string {
   const nodes = splitCitationsInText(text)
   if (!nodes) return text
 
@@ -487,8 +512,14 @@ export function parseReferenceHref(href?: string): { type: ReferenceType; id: st
  * <ReactMarkdown components={{ a: LinkComponent }}>...</ReactMarkdown>
  */
 export function createCompactReferenceLinkComponent(
-  onReferenceClick?: (type: ReferenceType, id: string) => void
+  onReferenceClick?: (type: ReferenceType, id: string) => void,
+  options: { targetBlank?: boolean } = {}
 ) {
+  // Ordinary links open in a new tab where the app already did that (chat and
+  // search); MarkdownRenderer passes targetBlank:false to keep the plain
+  // anchor behaviour its surfaces had before citations were rendered here.
+  const targetBlank = options.targetBlank ?? true
+
   const CompactReferenceLinkComponent = ({
     href,
     children,
@@ -519,9 +550,14 @@ export function createCompactReferenceLinkComponent(
       )
     }
 
-    // Regular link - open in new tab
+    // Regular link
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" {...props} className="text-primary hover:underline">
+      <a
+        href={href}
+        {...props}
+        {...(targetBlank ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        className="text-primary hover:underline"
+      >
         {children}
       </a>
     )

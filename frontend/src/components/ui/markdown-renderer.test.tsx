@@ -297,6 +297,11 @@ describe('MarkdownRenderer citations', () => {
       <MarkdownRenderer onReferenceClick={vi.fn()}>{'[docs](https://example.com)'}</MarkdownRenderer>
     )
 
-    expect(container.querySelector('a')?.getAttribute('href')).toBe('https://example.com')
+    const link = container.querySelector('a')
+    expect(link?.getAttribute('href')).toBe('https://example.com')
+    // Default anchor behaviour is preserved: no forced new tab on surfaces
+    // that never had one.
+    expect(link?.getAttribute('target')).toBeNull()
+    expect(link?.getAttribute('rel')).toBeNull()
   })
 })

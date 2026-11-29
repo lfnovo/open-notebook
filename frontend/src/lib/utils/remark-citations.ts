@@ -73,6 +73,16 @@ function textNode(value: string): CitationNode {
   return { type: 'text', value }
 }
 
+// A bare marker only counts at a word boundary: `resource:42` contains
+// `source:42` and `footnote:7` contains `note:7`, and neither is a citation.
+// Bracketed markers (`[source:42]`) need no such guard - the brackets already
+// say what the text means.
+const WORD_CHARACTER = /[a-zA-Z0-9_]/
+
+function isWordCharacter(character: string | undefined): boolean {
+  return character !== undefined && WORD_CHARACTER.test(character)
+}
+
 function readReferenceAt(value: string, index: number): { type: CitationType; id: string; end: number } | null {
   REFERENCE_AT.lastIndex = index
   const match = REFERENCE_AT.exec(value)
@@ -148,7 +158,7 @@ export function splitCitationsInText(value: string): CitationNode[] | null {
       continue
     }
 
-    const reference = readReferenceAt(value, index)
+    const reference = isWordCharacter(value[index - 1]) ? null : readReferenceAt(value, index)
     if (reference) {
       flushPending()
       nodes.push(linkNode(reference.type, reference.id))

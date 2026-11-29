@@ -12,12 +12,6 @@ vi.mock('@/lib/hooks/use-notes', () => ({
   useUpdateNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }))
 
-const { openModal } = vi.hoisted(() => ({ openModal: vi.fn() }))
-
-vi.mock('@/lib/hooks/use-modal-manager', () => ({
-  useModalManager: () => ({ openModal, closeModal: vi.fn(), modalType: null, modalId: null, isOpen: false }),
-}))
-
 vi.mock('@/components/ui/markdown-editor', () => ({
   MarkdownEditor: ({
     value,
@@ -135,7 +129,7 @@ describe('NoteEditorDialog', () => {
     expect(screen.queryByTestId('content-unavailable')).not.toBeInTheDocument()
   })
 
-  it('opens the referenced item when a citation in the preview is clicked', () => {
+  it('forwards a citation click from the preview without closing the dialog', () => {
     mockUseNote.mockReturnValue(
       asResult({
         data: {
@@ -151,14 +145,18 @@ describe('NoteEditorDialog', () => {
         error: null,
       })
     )
+    const onOpenChange = vi.fn()
+    const onReferenceClick = vi.fn()
 
-    renderDialog()
+    renderDialog({ onOpenChange, onReferenceClick })
 
     screen.getByText('cite source').click()
-    expect(openModal).toHaveBeenCalledWith('source', 'abc123')
+    expect(onReferenceClick).toHaveBeenCalledWith('source', 'abc123')
 
-    // A source_insight reference maps onto the insight modal, as in the chat.
     screen.getByText('cite insight').click()
-    expect(openModal).toHaveBeenCalledWith('insight', 'q1')
+    expect(onReferenceClick).toHaveBeenCalledWith('source_insight', 'q1')
+
+    // The dialog must stay open, so unsaved edits survive the reference modal.
+    expect(onOpenChange).not.toHaveBeenCalled()
   })
 })

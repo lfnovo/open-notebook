@@ -62,4 +62,15 @@ describe('compactReferenceMarkers', () => {
       'See [the note] (2024) - nothing to link.'
     )
   })
+
+  it('leaves citation-shaped text in code and link destinations verbatim', () => {
+    expect(
+      compactReferenceMarkers('Use `[source:abc]` in prose, not in code:\n```\n[source:abc]\n```')
+    ).toBe('Use `[source:abc]` in prose, not in code:\n```\n[source:abc]\n```')
+
+    // A URL that happens to contain a marker must not be rewritten.
+    expect(compactReferenceMarkers('[docs](https://example.com/source:abc)')).toBe(
+      '[docs](https://example.com/source:abc)'
+    )
+  })
 })

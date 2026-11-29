@@ -1,0 +1,19 @@
+scripts/release-test/rc-stack.sh
+  s_fbb841aa3b64db::t_ba8acbb060412c 57-59,61-63,66-70,89-90,96-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bbb0f9b1d3c8bb4a52d48e5cb7101cffaad77f23",
+  "prompts": {},
+  "sessions": {
+    "s_fbb841aa3b64db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4cc54c3d-83cc-47ba-aaf4-f5bc4b787cd1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

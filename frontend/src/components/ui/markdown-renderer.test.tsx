@@ -17,6 +17,23 @@ vi.mock('mermaid', () => ({ default: mermaidMock }))
 
 const DIAGRAM = '```mermaid\ngraph TD\n  A --> B\n```'
 
+// Render as a non-English UI: the compact citation label must follow the
+// locale instead of hard-coding the marker word.
+vi.mock('@/lib/hooks/use-translation', () => ({
+  useTranslation: () => ({
+    t: (key: string) =>
+      (
+        {
+          'common.source': 'Quelle',
+          'common.note': 'Notiz',
+          'common.insight': 'Erkenntnis',
+        } as Record<string, string>
+      )[key] ?? key,
+    language: 'de-DE',
+    setLanguage: vi.fn(),
+  }),
+}))
+
 describe('MarkdownRenderer', () => {
   it('renders basic markdown', () => {
     const { container } = render(<MarkdownRenderer>{'# Title\n\nSome **bold** text'}</MarkdownRenderer>)
@@ -255,7 +272,7 @@ describe('MarkdownRenderer citations', () => {
     )
 
     const buttons = [...container.querySelectorAll('button')]
-    expect(buttons.map((button) => button.textContent)).toEqual(['[source]', '[note]'])
+    expect(buttons.map((button) => button.textContent)).toEqual(['[Quelle]', '[Notiz]'])
 
     fireEvent.click(buttons[1])
     expect(onReferenceClick).toHaveBeenCalledWith('note', 'xyz')
@@ -265,7 +282,7 @@ describe('MarkdownRenderer citations', () => {
     const { container } = render(<MarkdownRenderer>{'Taken from [source:abc123].'}</MarkdownRenderer>)
 
     expect(container.querySelector('a')).toBeNull()
-    expect(container.textContent).toContain('[source]')
+    expect(container.textContent).toContain('[Quelle]')
     // The raw marker with its id must be gone - that is the bug being fixed.
     expect(container.textContent).not.toContain('abc123')
   })
@@ -292,16 +309,20 @@ describe('MarkdownRenderer citations', () => {
     expect(container.querySelector('[data-testid="custom-link"]')?.textContent).toBe('[source]')
   })
 
-  it('marks a plugin-generated citation so its label can be localized at render time', () => {
-    let marker: unknown
-    const Link = ({ children, ...props }: React.ComponentProps<'a'>) => {
-      marker = (props as Record<string, unknown>)['data-citation']
-      return <a>{children}</a>
-    }
+  it('renders the localized label through the real link component', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>
+        {'Taken from [source:abc123], [note:xyz] and [source_insight:q1].'}
+      </MarkdownRenderer>
+    )
 
-    render(<MarkdownRenderer components={{ a: Link }}>{'[source:abc123]'}</MarkdownRenderer>)
-
-    expect(marker).toBe('source')
+    expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+      '[Quelle]',
+      '[Notiz]',
+      '[Erkenntnis]',
+    ])
+    // The marker that carries the type is consumed, not leaked into the DOM.
+    expect(container.querySelector('[data-citation]')).toBeNull()
   })
 
   it('keeps the numbered label the chat builds (only plugin citations are localized)', () => {

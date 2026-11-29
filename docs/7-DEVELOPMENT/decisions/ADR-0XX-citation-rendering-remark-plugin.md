@@ -20,7 +20,8 @@ rewrites mdast **text nodes only** — never code, inline code, raw HTML or an
 existing link label — into `#ref-<type>-<id>` links, the href format the link
 components already parse. A surface decides what a click does via an optional
 `onReferenceClick`; without one, a citation renders as an inert compact marker
-(`[source]`, `[note]`, `[insight]`) instead of a dead anchor. Plain-text
+(the localized type word in brackets, falling back to the marker's English form
+`source` / `note` / `insight`) instead of a dead anchor. Plain-text
 surfaces (the note card) use `compactReferenceMarkers()`, built on the same
 splitter, so preview and card never disagree.
 

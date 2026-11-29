@@ -68,7 +68,7 @@ Docs (Phase 4):
 
 - **Unit (mocked HTTP):** Phases 1–2. The MCP client and both commands are tested against recorded/fake responses — deterministic, no network, no secrets. This is the bulk of coverage.
 - **Integration (real MCP):** Phase 4, opt-in. Guarded by `MCP_ORCHESTRATOR_URL`/`MCP_ORCHESTRATOR_KEY` presence so CI skips it; run manually against a reachable deployment.
-- **UI:** Phase 3, component + hook tests; end-to-end verification against a running stack is Amparo's QA pass, not a unit test.
+- **UI:** Phase 3, component + hook tests; end-to-end verification against a running stack is a manual QA pass, not a unit test.
 
 ## Risks and mitigations
 

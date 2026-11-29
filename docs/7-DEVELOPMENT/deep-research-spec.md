@@ -45,12 +45,12 @@ Tool names and input schemas below are read from the server's `/openapi.json` `x
 - Every request is `POST /mcp` with `Content-Type: application/json` and `Accept: application/json, text/event-stream`.
 - First call `initialize` (protocolVersion `2025-06-18`); the response header `Mcp-Session-Id` must be captured and replayed on every later request.
 - Then `notifications/initialized`, then `tools/call`.
-- `tools/call` requires `Authorization: Bearer <MCP_AUTH_KEY>` — a request without it returns HTTP 401 (verified). The key is a server-side secret (container env var), never committed.
+- `tools/call` requires an `Authorization: Bearer <key>` header — a request without it returns HTTP 401 (verified). The key is read from `MCP_ORCHESTRATOR_KEY`, a server-side secret, never committed.
 - The server exposes 19 tools; only three matter for v1.
 
 **Tools used (real input schemas):**
 
-`searxng_search` — local private SearXNG (Google/Bing/DDG/Wikipedia), no key, no tracking.
+`searxng_search` — self-hosted private SearXNG (Google/Bing/DDG/Wikipedia), no key, no tracking.
 
 | param | type | required | notes |
 |---|---|---|---|

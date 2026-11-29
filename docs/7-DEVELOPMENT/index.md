@@ -26,6 +26,8 @@ The normative rules for coding agents (and humans in a hurry) are in the `AGENTS
 | [Security](security.md) | Query, template and file-handling safety; secrets; review checklist |
 | [Design Principles](design-principles.md) | Engineering practices and anti-patterns |
 | [Decision Records](decisions/README.md) | ADRs and PDRs: why things are the way they are |
+| [Deep Research (spec)](deep-research-spec.md) | Web research feature: problem, contracts, edge cases, security (proposal) |
+| [Deep Research (plan)](deep-research-plan.md) | Web research feature: phases, files, tests, risks (proposal) |
 | [VISION.md](../../VISION.md) | Product identity, current posture and priorities |
 | [Maintainer Guide](maintainer-guide.md) | Triage, reviews, labels |
 

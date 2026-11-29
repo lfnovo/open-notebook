@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_2921c2c582e2ae::t_d7d5ed1dc3a67c 27
+Makefile
+  s_2921c2c582e2ae::t_b61f5d3631f8c1 208,210,212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1794becae06100a657cce4a9ddbc21832050d98e",
+  "prompts": {},
+  "sessions": {
+    "s_2921c2c582e2ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4ed3a38-d5b1-4b68-9cdd-ef32c7e67be9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

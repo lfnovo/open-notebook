@@ -45,3 +45,12 @@ def ensure_llm_timeout_default(environ: MutableMapping[str, str] = os.environ) -
 
 
 ensure_llm_timeout_default()
+
+# MCP ORCHESTRATOR (web research)
+# Base URL of the self-hosted MCP orchestrator (mcp-orchestrator) and the
+# bearer key that protects its MCP endpoints. Read from the environment at
+# import time, like every other setting in this file: no defaults, no secrets
+# in code. The URL may be the bare host or already include the /mcp path — the
+# MCP client normalizes both forms.
+MCP_ORCHESTRATOR_URL = os.environ.get("MCP_ORCHESTRATOR_URL", "").strip()
+MCP_ORCHESTRATOR_KEY = os.environ.get("MCP_ORCHESTRATOR_KEY", "").strip()

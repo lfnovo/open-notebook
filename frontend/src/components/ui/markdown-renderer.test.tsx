@@ -244,3 +244,59 @@ describe('MarkdownRenderer mermaid blocks', () => {
     )
   })
 })
+
+describe('MarkdownRenderer citations', () => {
+  it('renders [source:id] / [note:id] as clickable citations and reports the target', () => {
+    const onReferenceClick = vi.fn()
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={onReferenceClick}>
+        {'Taken from [source:abc123] and [note:xyz].'}
+      </MarkdownRenderer>
+    )
+
+    const buttons = [...container.querySelectorAll('button')]
+    expect(buttons.map((button) => button.textContent)).toEqual(['[source]', '[note]'])
+
+    fireEvent.click(buttons[1])
+    expect(onReferenceClick).toHaveBeenCalledWith('note', 'xyz')
+  })
+
+  it('renders a citation as an inert marker (no dead #ref anchor) without a handler', () => {
+    const { container } = render(<MarkdownRenderer>{'Taken from [source:abc123].'}</MarkdownRenderer>)
+
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.textContent).toContain('[source]')
+    // The raw marker with its id must be gone - that is the bug being fixed.
+    expect(container.textContent).not.toContain('abc123')
+  })
+
+  it('leaves citation markers inside code spans and code blocks untouched', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>
+        {'`[source:abc123]`\n\n```\n[source:abc123]\n```'}
+      </MarkdownRenderer>
+    )
+
+    expect(container.querySelector('button')).toBeNull()
+    expect(container.textContent?.match(/\[source:abc123\]/g)).toHaveLength(2)
+  })
+
+  it('keeps a caller-supplied link component (the chat numbers its own citations)', () => {
+    const customLink = ({ children }: { children?: React.ReactNode }) => (
+      <a data-testid="custom-link">{children}</a>
+    )
+    const { container } = render(
+      <MarkdownRenderer components={{ a: customLink }}>{'[source:abc123]'}</MarkdownRenderer>
+    )
+
+    expect(container.querySelector('[data-testid="custom-link"]')?.textContent).toBe('[source]')
+  })
+
+  it('still renders ordinary links as links', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>{'[docs](https://example.com)'}</MarkdownRenderer>
+    )
+
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('https://example.com')
+  })
+})

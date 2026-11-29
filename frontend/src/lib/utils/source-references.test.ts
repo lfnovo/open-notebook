@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { convertReferencesToMarkdownLinks, parseSourceReferences } from './source-references'
+import {
+  compactReferenceMarkers,
+  convertReferencesToMarkdownLinks,
+  parseReferenceHref,
+  parseSourceReferences,
+} from './source-references'
 
 describe('parseSourceReferences', () => {
   it('reads plain and bracketed references', () => {
@@ -22,5 +27,39 @@ describe('convertReferencesToMarkdownLinks', () => {
     const out = convertReferencesToMarkdownLinks('As shown in [source:source:abc].')
     expect(out).toContain('#ref-source-abc')
     expect(out).not.toContain('source:source')
+  })
+})
+
+describe('parseReferenceHref', () => {
+  it('reads the type and id out of a reference href', () => {
+    expect(parseReferenceHref('#ref-source-abc123')).toEqual({ type: 'source', id: 'abc123' })
+    expect(parseReferenceHref('#ref-note-a-b-c')).toEqual({ type: 'note', id: 'a-b-c' })
+    expect(parseReferenceHref('#ref-source_insight-q1')).toEqual({ type: 'source_insight', id: 'q1' })
+  })
+
+  it('rejects hrefs that are not reference links or name an unknown type', () => {
+    expect(parseReferenceHref('https://example.com')).toBeNull()
+    expect(parseReferenceHref('#ref-unknown-abc')).toBeNull()
+    expect(parseReferenceHref(undefined)).toBeNull()
+  })
+})
+
+describe('compactReferenceMarkers', () => {
+  it('replaces a bracketed marker with its compact label', () => {
+    expect(compactReferenceMarkers('Answer [source:mqa344kts3n3xenye5hu] done.')).toBe(
+      'Answer [source] done.'
+    )
+  })
+
+  it('compacts a bracketed reference list and a bare marker', () => {
+    expect(compactReferenceMarkers('[source:a, note:b] and insight:c')).toBe(
+      '[source] [note] and [insight]'
+    )
+  })
+
+  it('leaves prose brackets and non-reference text alone', () => {
+    expect(compactReferenceMarkers('See [the note] (2024) - nothing to link.')).toBe(
+      'See [the note] (2024) - nothing to link.'
+    )
   })
 })

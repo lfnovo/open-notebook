@@ -105,4 +105,18 @@ describe('NotesColumn', () => {
     expect(editor).toHaveAttribute('data-open', 'true')
     expect(editor).toHaveAttribute('data-note-id', '')
   })
+
+  it('shows citation markers in the card preview as compact labels, not raw markers', () => {
+    renderNotes([
+      {
+        ...existingNote,
+        content: 'Unit 5 covers hashing [source:mqa344kts3n3xenye5hu], see also [note:abc].',
+      },
+    ])
+
+    expect(
+      screen.getByText('Unit 5 covers hashing [source], see also [note].', { exact: false })
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/mqa344kts3n3xenye5hu/)).not.toBeInTheDocument()
+  })
 })

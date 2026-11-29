@@ -1,11 +1,11 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import MarkdownPreview from '@uiw/react-markdown-preview'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { useThemeStore } from '@/lib/stores/theme-store'
-import { MarkdownEditor, PREVIEW_OPTIONS } from './markdown-editor'
+import { MarkdownEditor, PREVIEW_OPTIONS, createPreviewOptions } from './markdown-editor'
 
 vi.mock('next/dynamic', () => ({
   default: () =>
@@ -231,5 +231,64 @@ describe('MarkdownEditor preview sanitization', () => {
       '요일(일)',
       '注意：',
     ])
+  })
+})
+
+describe('MarkdownEditor preview citations', () => {
+  // The maintainer's condition for the remark-plugin route: the links the
+  // plugin generates must survive rehypeSanitize. This renders through the
+  // real preview pipeline (`PREVIEW_OPTIONS`, sanitize included) and reads the
+  // href out of the DOM, so a schema change that drops relative links fails
+  // here instead of silently rendering inert text.
+  it('keeps the generated #ref- link through rehype-sanitize', () => {
+    const { container } = renderPreview('Taken from [source:abc123].')
+
+    const link = container.querySelector('a')
+    expect(link?.getAttribute('href')).toBe('#ref-source-abc123')
+    expect(link?.textContent).toBe('[source]')
+  })
+
+  it('turns a sanitized citation into a clickable target with a handler', () => {
+    const onReferenceClick = vi.fn()
+    const options = createPreviewOptions(onReferenceClick)
+    const { container } = render(
+      <MarkdownPreview
+        source={'Taken from [source:abc123] and [source_insight:q1].'}
+        remarkPlugins={options.remarkPlugins}
+        rehypePlugins={options.rehypePlugins}
+        components={options.components}
+      />
+    )
+
+    const buttons = [...container.querySelectorAll('button')]
+    expect(buttons.map((button) => button.textContent)).toEqual(['[source]', '[insight]'])
+
+    fireEvent.click(buttons[1])
+    expect(onReferenceClick).toHaveBeenCalledWith('source_insight', 'q1')
+  })
+
+  it('renders a citation as an inert marker when the editor has no handler', () => {
+    const options = createPreviewOptions()
+    const { container } = render(
+      <MarkdownPreview
+        source={'Taken from [source:abc123].'}
+        remarkPlugins={options.remarkPlugins}
+        rehypePlugins={options.rehypePlugins}
+        components={options.components}
+      />
+    )
+
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.textContent).toContain('[source]')
+  })
+
+  it('does not link citation markers inside a code block', () => {
+    const { container } = renderPreview('```\n[source:abc123]\n```')
+    expect(container.querySelector('a')).toBeNull()
+  })
+
+  it('still strips a javascript: URL from a citation-shaped link', () => {
+    const { container } = renderPreview('[source:abc](javascript:alert(1))')
+    expect(container.querySelector('a')?.getAttribute('href') ?? '').not.toContain('javascript:')
   })
 })

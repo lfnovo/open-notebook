@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { forwardRef } from 'react'
+import { forwardRef, useMemo } from 'react'
 import remarkCjkFriendly from 'remark-cjk-friendly'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
@@ -10,6 +10,8 @@ import type { PluggableList } from 'unified'
 
 import { useTheme } from '@/lib/stores/theme-store'
 import { KATEX_OPTIONS } from '@/lib/utils/katex-options'
+import { remarkCitations } from '@/lib/utils/remark-citations'
+import { createCompactReferenceLinkComponent, type ReferenceType } from '@/lib/utils/source-references'
 
 const MDEditor = dynamic(
   () => import('@uiw/react-md-editor').then((mod) => mod.default),
@@ -49,8 +51,26 @@ const SANITIZE_SCHEMA = {
 }
 
 export const PREVIEW_OPTIONS = {
-  remarkPlugins: [remarkCjkFriendly, remarkMath] as PluggableList,
+  remarkPlugins: [remarkCjkFriendly, remarkMath, remarkCitations] as PluggableList,
   rehypePlugins: [[rehypeSanitize, SANITIZE_SCHEMA], [rehypeKatex, KATEX_OPTIONS]] as PluggableList,
+}
+
+/**
+ * Preview options including the citation link handling.
+ *
+ * `remarkCitations` turns `[source:id]` / `[note:id]` / `[source_insight:id]`
+ * into `#ref-…` links before sanitizing; the default sanitize schema keeps
+ * relative hrefs, so the links survive it. The `a` component then decides what
+ * a click does - with a handler it opens the referenced source, note or
+ * insight; without one the marker renders as inert text.
+ */
+export function createPreviewOptions(
+  onReferenceClick?: (type: ReferenceType, id: string) => void
+) {
+  return {
+    ...PREVIEW_OPTIONS,
+    components: { a: createCompactReferenceLinkComponent(onReferenceClick) },
+  }
 }
 
 export interface MarkdownEditorProps {
@@ -63,11 +83,17 @@ export interface MarkdownEditorProps {
   textareaId?: string
   name?: string
   className?: string
+  /** Handler for clicked `[source:id]` / `[note:id]` / `[source_insight:id]` citations in the preview. */
+  onReferenceClick?: (type: ReferenceType, id: string) => void
 }
 
 export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
-  ({ value = '', onChange, placeholder, height = 300, preview = 'live', hideToolbar = false, className, textareaId, name }, ref) => {
+  ({ value = '', onChange, placeholder, height = 300, preview = 'live', hideToolbar = false, className, textareaId, name, onReferenceClick }, ref) => {
     const { effectiveTheme, hasHydrated } = useTheme()
+
+    // Stable identity while the handler is stable: a new previewOptions object
+    // on every keystroke would rebuild the preview element each time.
+    const previewOptions = useMemo(() => createPreviewOptions(onReferenceClick), [onReferenceClick])
 
     return (
       <div className={className} ref={ref}>
@@ -83,7 +109,7 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
               id: textareaId,
               name: name,
             }}
-            previewOptions={PREVIEW_OPTIONS}
+            previewOptions={previewOptions}
             data-color-mode={effectiveTheme}
           />
         )}

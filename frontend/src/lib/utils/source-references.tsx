@@ -1,6 +1,8 @@
 import React from 'react'
 import { FileText, Lightbulb, FileEdit } from 'lucide-react'
 
+import { splitCitationsInText } from './remark-citations'
+
 export type ReferenceType = 'source' | 'note' | 'source_insight'
 
 export interface ParsedReference {
@@ -424,6 +426,47 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
 }
 
 /**
+ * Replace citation markers with their compact label, for surfaces that render
+ * plain text and cannot host a link (e.g. the note card preview).
+ *
+ * `[source:abc123]` / `source:abc123` → `[source]`, `[note:xyz]` → `[note]`,
+ * `[source_insight:x]` → `[insight]`. Ordinary brackets (`[see above]`) and
+ * everything else are left untouched. Uses the same splitter as the remark
+ * plugin, so the plain-text preview and the rendered note never disagree about
+ * what counts as a citation.
+ *
+ * @param text - Plain text that may contain citation markers
+ * @returns the text with compact markers
+ */
+export function compactReferenceMarkers(text: string): string {
+  const nodes = splitCitationsInText(text)
+  if (!nodes) return text
+
+  return nodes
+    .map((node) => (node.type === 'text' ? node.value ?? '' : (node.children ?? []).map((child) => child.value ?? '').join('')))
+    .join('')
+}
+
+/**
+ * Parse a `#ref-<type>-<id>` href into its type and id.
+ *
+ * @param href - Link target, e.g. `#ref-source-abc123`
+ * @returns the parsed reference, or `null` when the href is not a reference
+ * link or names an unknown type
+ */
+export function parseReferenceHref(href?: string): { type: ReferenceType; id: string } | null {
+  if (!href?.startsWith('#ref-')) return null
+
+  // Parse: #ref-source-abc123 → type=source, id=abc123
+  const parts = href.substring(5).split('-') // Remove '#ref-'
+  const type = parts[0]
+  const validTypes: ReferenceType[] = ['source', 'source_insight', 'note']
+  if (!validTypes.includes(type as ReferenceType)) return null
+
+  return { type: type as ReferenceType, id: parts.slice(1).join('-') } // Rejoin in case ID has dashes
+}
+
+/**
  * Create a custom link component for ReactMarkdown that handles compact reference links
  *
  * This component handles two types of reference links:
@@ -433,7 +476,10 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
  * Both use the same href format: #ref-{type}-{id}
  * The component extracts the type and id from the href and triggers the click handler.
  *
- * @param onReferenceClick - Callback for when a reference link is clicked
+ * @param onReferenceClick - Callback for when a reference link is clicked. When
+ * omitted, a reference renders as a non-clickable marker instead of a link
+ * that would navigate to a non-existent `#ref-…` anchor (markdown surfaces
+ * without a modal manager must not degrade into dead links).
  * @returns React component for rendering links in ReactMarkdown
  *
  * @example
@@ -441,7 +487,7 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
  * <ReactMarkdown components={{ a: LinkComponent }}>...</ReactMarkdown>
  */
 export function createCompactReferenceLinkComponent(
-  onReferenceClick: (type: ReferenceType, id: string) => void
+  onReferenceClick?: (type: ReferenceType, id: string) => void
 ) {
   const CompactReferenceLinkComponent = ({
     href,
@@ -451,19 +497,19 @@ export function createCompactReferenceLinkComponent(
     href?: string
     children?: React.ReactNode
   }) => {
-    // Check if this is a reference link (starts with #ref-)
-    if (href?.startsWith('#ref-')) {
-      // Parse: #ref-source-abc123 → type=source, id=abc123
-      const parts = href.substring(5).split('-') // Remove '#ref-'
-      const type = parts[0] as ReferenceType
-      const id = parts.slice(1).join('-') // Rejoin in case ID has dashes
+    const reference = parseReferenceHref(href)
+
+    if (reference) {
+      if (!onReferenceClick) {
+        return <span className="text-primary font-medium">{children}</span>
+      }
 
       return (
         <button
           onClick={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            onReferenceClick(type, id)
+            onReferenceClick(reference.type, reference.id)
           }}
           className="text-primary hover:underline cursor-pointer inline font-medium"
           type="button"

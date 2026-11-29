@@ -26,6 +26,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { CollapsibleColumn, createCollapseButton } from '@/components/notebooks/CollapsibleColumn'
 import { useNotebookColumnsStore } from '@/lib/stores/notebook-columns-store'
 import { useTranslation } from '@/lib/hooks/use-translation'
+import { compactReferenceMarkers } from '@/lib/utils/source-references'
 
 interface NotesColumnProps {
   notes?: NoteResponse[]
@@ -210,7 +211,7 @@ export function NotesColumn({
 
                     {note.content && (
                       <p className="text-sm text-muted-foreground line-clamp-3 break-all">
-                        {note.content}
+                        {compactReferenceMarkers(note.content)}
                       </p>
                     )}
                   </div>

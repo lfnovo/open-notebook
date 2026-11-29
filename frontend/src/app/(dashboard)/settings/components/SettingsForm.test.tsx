@@ -228,10 +228,15 @@ describe('SettingsForm vision endpoint fields', () => {
     )
   })
 
-  it('disables Docling options and shows hint when document engine is simple while preserving values', () => {
+  it('disables Docling options and shows hint when switching to simple while preserving saved values', async () => {
+    const mutateAsync = vi.fn()
+    ;(useUpdateSettings as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      mutateAsync,
+      isPending: false,
+    })
     mockCapabilities({ docling_available: true })
     mockSettings({
-      default_content_processing_engine_doc: 'simple',
+      default_content_processing_engine_doc: 'auto',
       docling_ocr: true,
       docling_formulas: true,
       docling_vision: true,
@@ -240,6 +245,13 @@ describe('SettingsForm vision endpoint fields', () => {
       docling_vision_prompt: 'Describe the chart.',
     })
     render(<SettingsForm />)
+
+    expect(screen.queryByText('settings.doclingSimpleEngineHint')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeEnabled()
+
+    // Switch document engine from Auto to Simple via the select trigger.
+    fireEvent.click(screen.getByRole('combobox', { name: 'settings.docEngine' }))
+    fireEvent.click(screen.getByRole('option', { name: 'settings.simple' }))
 
     expect(screen.getByText('settings.doclingSimpleEngineHint')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeDisabled()
@@ -255,6 +267,21 @@ describe('SettingsForm vision endpoint fields', () => {
     expect(screen.getByLabelText('settings.visionUrl')).toHaveValue(visionUrl)
     expect(screen.getByLabelText('settings.visionModel')).toHaveValue('qwen2.5-vl-7b')
     expect(screen.getByLabelText('settings.visionPrompt')).toHaveValue('Describe the chart.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }))
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1))
+    expect(mutateAsync.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        default_content_processing_engine_doc: 'simple',
+        docling_ocr: true,
+        docling_formulas: true,
+        docling_vision: true,
+        docling_vision_url: visionUrl,
+        docling_vision_model: 'qwen2.5-vl-7b',
+        docling_vision_prompt: 'Describe the chart.',
+      })
+    )
   })
 
   it('keeps Docling options enabled and hides simple hint for auto and docling engines', () => {
@@ -263,22 +290,25 @@ describe('SettingsForm vision endpoint fields', () => {
       default_content_processing_engine_doc: 'auto',
       docling_vision: true,
     })
-    const { rerender } = render(<SettingsForm />)
+    const { unmount } = render(<SettingsForm />)
 
     expect(screen.queryByText('settings.doclingSimpleEngineHint')).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeEnabled()
     expect(screen.getByRole('checkbox', { name: 'settings.formulasEnabled' })).toBeEnabled()
     expect(screen.getByRole('checkbox', { name: 'settings.visionEnabled' })).toBeEnabled()
     expect(screen.getByLabelText('settings.visionUrl')).toBeEnabled()
+    unmount()
 
     mockSettings({
       default_content_processing_engine_doc: 'docling',
       docling_vision: true,
     })
-    rerender(<SettingsForm />)
+    render(<SettingsForm />)
 
     expect(screen.queryByText('settings.doclingSimpleEngineHint')).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'settings.formulasEnabled' })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'settings.visionEnabled' })).toBeEnabled()
     expect(screen.getByLabelText('settings.visionUrl')).toBeEnabled()
   })
 })

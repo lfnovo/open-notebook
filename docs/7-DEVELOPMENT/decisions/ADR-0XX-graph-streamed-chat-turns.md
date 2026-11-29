@@ -38,4 +38,5 @@ The first draft of this work streamed `model.astream()` from the router and wrot
 - A completed streamed turn leaves the same history as a buffered one, and `/api/chat/execute` still works for API consumers (it runs the graph with `ainvoke`). A stopped or timed-out turn keeps its partial answer rather than rolling the question back.
 - The `thinking` filter is heuristic: a tagless preamble longer than 400 characters is shown before it is recognised, and the `complete` event (or the refetch after a stop) replaces the bubble with the cleaned text.
 - Sync callers of the checkpointer still block the event loop for the duration of one SQLite write; unchanged from before, and small next to the model call.
+- The per-session turn lock lives in process memory. It serializes turns within one API process, which matches the single-worker image; with several workers behind a load balancer, turns on one session could run concurrently and interleave.
 - When the source-chat graph is converted (see #1332), it should import `HybridSqliteSaver` rather than copy it.

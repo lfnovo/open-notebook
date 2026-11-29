@@ -425,7 +425,7 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
   return result
 }
 
-const PROTECTED_IN_PREVIEW = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\]\([^)\n]*\)/g
+const PROTECTED_IN_PREVIEW = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\]\([^)\n]*\)|https?:\/\/[^\s<>()\]]+/g
 
 /**
  * Replace citation markers with their compact label, for surfaces that render

@@ -68,9 +68,13 @@ describe('compactReferenceMarkers', () => {
       compactReferenceMarkers('Use `[source:abc]` in prose, not in code:\n```\n[source:abc]\n```')
     ).toBe('Use `[source:abc]` in prose, not in code:\n```\n[source:abc]\n```')
 
-    // A URL that happens to contain a marker must not be rewritten.
+    // A URL that happens to contain a marker must not be rewritten - neither
+    // as a link destination nor as a bare URL in prose.
     expect(compactReferenceMarkers('[docs](https://example.com/source:abc)')).toBe(
       '[docs](https://example.com/source:abc)'
+    )
+    expect(compactReferenceMarkers('See https://example.com/source:abc for details.')).toBe(
+      'See https://example.com/source:abc for details.'
     )
   })
 })

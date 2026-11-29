@@ -131,9 +131,10 @@ describe('NotesColumn', () => {
   })
 
   it('maps a citation clicked in the note editor onto the matching modal', () => {
-    renderNotes([existingNote])
+    const editor = renderNotes([existingNote])
 
     fireEvent.click(screen.getByText(existingNote.title!))
+    expect(editor).toHaveAttribute('data-open', 'true')
 
     fireEvent.click(screen.getByText('cite source'))
     expect(openModal).toHaveBeenCalledWith('source', 'abc123')
@@ -141,5 +142,8 @@ describe('NotesColumn', () => {
     // source_insight maps onto the insight modal, as in the chat.
     fireEvent.click(screen.getByText('cite insight'))
     expect(openModal).toHaveBeenCalledWith('insight', 'q1')
+
+    // The editor stays open, so unsaved edits survive the reference modal.
+    expect(editor).toHaveAttribute('data-open', 'true')
   })
 })

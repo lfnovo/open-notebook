@@ -227,4 +227,58 @@ describe('SettingsForm vision endpoint fields', () => {
       })
     )
   })
+
+  it('disables Docling options and shows hint when document engine is simple while preserving values', () => {
+    mockCapabilities({ docling_available: true })
+    mockSettings({
+      default_content_processing_engine_doc: 'simple',
+      docling_ocr: true,
+      docling_formulas: true,
+      docling_vision: true,
+      docling_vision_url: visionUrl,
+      docling_vision_model: 'qwen2.5-vl-7b',
+      docling_vision_prompt: 'Describe the chart.',
+    })
+    render(<SettingsForm />)
+
+    expect(screen.getByText('settings.doclingSimpleEngineHint')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'settings.formulasEnabled' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'settings.visionEnabled' })).toBeDisabled()
+    expect(screen.getByLabelText('settings.visionUrl')).toBeDisabled()
+    expect(screen.getByLabelText('settings.visionModel')).toBeDisabled()
+    expect(screen.getByLabelText('settings.visionPrompt')).toBeDisabled()
+
+    expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'settings.formulasEnabled' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'settings.visionEnabled' })).toBeChecked()
+    expect(screen.getByLabelText('settings.visionUrl')).toHaveValue(visionUrl)
+    expect(screen.getByLabelText('settings.visionModel')).toHaveValue('qwen2.5-vl-7b')
+    expect(screen.getByLabelText('settings.visionPrompt')).toHaveValue('Describe the chart.')
+  })
+
+  it('keeps Docling options enabled and hides simple hint for auto and docling engines', () => {
+    mockCapabilities({ docling_available: true })
+    mockSettings({
+      default_content_processing_engine_doc: 'auto',
+      docling_vision: true,
+    })
+    const { rerender } = render(<SettingsForm />)
+
+    expect(screen.queryByText('settings.doclingSimpleEngineHint')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'settings.formulasEnabled' })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'settings.visionEnabled' })).toBeEnabled()
+    expect(screen.getByLabelText('settings.visionUrl')).toBeEnabled()
+
+    mockSettings({
+      default_content_processing_engine_doc: 'docling',
+      docling_vision: true,
+    })
+    rerender(<SettingsForm />)
+
+    expect(screen.queryByText('settings.doclingSimpleEngineHint')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'settings.ocrEnabled' })).toBeEnabled()
+    expect(screen.getByLabelText('settings.visionUrl')).toBeEnabled()
+  })
 })

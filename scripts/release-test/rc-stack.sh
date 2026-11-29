@@ -55,16 +55,16 @@ compose() {
 
 wait_and_report() {
   # First boot with --with-runtimes installs Docling/Crawl4AI: allow ~10 min.
-  local tries=30
-  [ -n "$WITH_RUNTIMES" ] && tries=120
+  local limit=150
+  [ -n "$WITH_RUNTIMES" ] && limit=600
   echo "Waiting for API..."
-  local ready=""
-  for i in $(seq 1 "$tries"); do
+  local ready="" deadline=$((SECONDS + limit))
+  while [ "$SECONDS" -lt "$deadline" ]; do
     curl -sf -m 5 -o /dev/null http://localhost:15055/docs && { ready=1; break; }
     sleep 5
   done
   if [ -z "$ready" ]; then
-    echo "ERROR: the API did not answer on http://localhost:15055 after $((tries * 5))s." >&2
+    echo "ERROR: the API did not answer on http://localhost:15055 within ${limit}s." >&2
     echo "       Check the logs: docker logs onrelrc-app-1" >&2
     return 1
   fi

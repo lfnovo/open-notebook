@@ -1,0 +1,26 @@
+scripts/release-test/rc-stack.sh
+  s_fbb841aa3b64db::t_186ab60fdf4639 8,11-14,32,56-72,79-93,117
+Makefile
+  s_fbb841aa3b64db::t_ea01c6f5fba2a0 4,63-67
+  s_fbb841aa3b64db::t_8f8f87ace3487f 68
+.github/RELEASE_PROCESS.md
+  s_fbb841aa3b64db::t_a100e7ef9423e4 201-205
+.maintainer/release/runbook.md
+  s_fbb841aa3b64db::t_ea01c6f5fba2a0 113-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a93c6b7cd749abb163741e033ee991dee5f61c71",
+  "prompts": {},
+  "sessions": {
+    "s_fbb841aa3b64db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4cc54c3d-83cc-47ba-aaf4-f5bc4b787cd1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

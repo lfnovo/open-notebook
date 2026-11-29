@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-11-29
+
 ### Added
 - **Download a podcast episode.** Completed episodes have a **Download** button on their card and in **Details**, which saves the audio as an `.mp3` file named after the episode. This gives Safari users a way to save an episode, since Safari's player has no download option. The button saves the audio the card has already loaded with the auth header, so no second request is made (#1632)
 - **Set the Docling vision endpoint in Settings.** While **Describe images and charts** is on, Settings → Content Processing shows **Vision endpoint URL**, **Vision model** and an optional **Image description prompt**, so pointing image descriptions at your own vision model no longer means editing the compose file. An empty field keeps the matching `CCORE_DOCLING_VISION_*` worker variable in effect. The API key stays in `CCORE_DOCLING_VISION_API_KEY`, since settings are stored unencrypted. The URL is checked like every other user-supplied URL when it is saved and again before each extraction; migration 28 adds the fields (#1561)

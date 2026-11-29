@@ -30,7 +30,7 @@ Docs (Phase 4):
 
 - `docs/7-DEVELOPMENT/index.md` — register the two docs in the Reference table.
 - `CHANGELOG.md` — `### Added` entry under `[Unreleased]`.
-- `docs/7-DEVELOPMENT/decisions/PDR-0XX-mcp-client-in-backend.md` — half-page PDR capturing the "MCP client in the backend, async command, LAN-only, no upstream PR" decisions (written in the same PR per the decision-record rule).
+- `docs/7-DEVELOPMENT/decisions/PDR-0XX-mcp-client-in-backend.md` — half-page PDR capturing the "MCP client in the backend, async command, self-hosted server, no upstream PR" decisions (written in the same PR per the decision-record rule).
 
 ## Phases
 
@@ -60,14 +60,14 @@ Docs (Phase 4):
 
 ### Phase 4 — Integration + docs (PR 4)
 
-- Integration test (opt-in, marked/skipped by default like the existing skipped suites) that calls the **real** `mcp-orchestrator` on the LAN and asserts a live `searxng_search` + one `web_scraper` round-trip returns parseable candidates.
+- Integration test (opt-in, marked/skipped by default like the existing skipped suites) that calls a **real** `mcp-orchestrator` (from `MCP_ORCHESTRATOR_URL`) and asserts a live `searxng_search` + one `web_scraper` round-trip returns parseable candidates.
 - CHANGELOG entry, docs index registration, the PDR.
 - This phase carries no new product code; it closes the loop on observability and documentation.
 
 ## Test strategy by phase
 
 - **Unit (mocked HTTP):** Phases 1–2. The MCP client and both commands are tested against recorded/fake responses — deterministic, no network, no secrets. This is the bulk of coverage.
-- **Integration (real MCP):** Phase 4, opt-in. Guarded by `MCP_ORCHESTRATOR_URL`/`MCP_ORCHESTRATOR_KEY` presence so CI (no LAN) skips it; run manually on the house network.
+- **Integration (real MCP):** Phase 4, opt-in. Guarded by `MCP_ORCHESTRATOR_URL`/`MCP_ORCHESTRATOR_KEY` presence so CI skips it; run manually against a reachable deployment.
 - **UI:** Phase 3, component + hook tests; end-to-end verification against a running stack is Amparo's QA pass, not a unit test.
 
 ## Risks and mitigations
@@ -75,7 +75,7 @@ Docs (Phase 4):
 | Risk | Mitigation |
 |---|---|
 | MCP returns Markdown, not structured data (verified) — parsing is fragile | Parsing lives only in `mcp_client.py`; prefer `structuredContent` if the orchestrator ever emits it, fall back to the parser; parser is unit-tested against recorded real payloads. |
-| MCP API drift (orchestrator is a separate, in-house repo) | Client is the single adapter; schema pinned in the spec; integration test in Phase 4 catches drift. |
+| MCP API drift (the orchestrator is a separate deployment, not this repo) | Client is the single adapter; schema pinned in the spec; integration test in Phase 4 catches drift. |
 | Session/auth churn (401, session loss, 400 on stale `Mcp-Session-Id`) | Client re-initializes on lost session; typed `ExternalServiceError` lets the command retry; never a stuck job. |
 | Double-fetch (search scrapes, import re-scrapes) | `full_text` is persisted on `research_candidate` at search time; import reads it, does not re-scrape, and skips `process_source`. |
 | SSRF / internal URLs from malicious search results | `validate_url()` before source creation; the MCP (not Open Notebook) is the actual fetcher; documented as non-hardening (§7 of the spec). |

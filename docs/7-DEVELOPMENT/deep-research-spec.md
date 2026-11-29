@@ -1,6 +1,6 @@
 # Deep Research — Specification
 
-> Status: proposal (not yet implemented). Owned by the boss's fork (`sudebaker/open-notebook`); no upstream PRs.
+> Status: proposal (not yet implemented). Maintained in this fork only; no upstream PRs.
 
 ## 1. Problem
 
@@ -18,7 +18,7 @@ Add a **web research** flow, in the spirit of Google Notebook LM's web import: g
 ### Non-goals (out of scope for the first delivery)
 
 - **No LLM synthesis.** "Deep research" here means web search + candidate import, *not* generating a research report or an answer. The existing Ask/chat features are unchanged.
-- **No paid or commercial search APIs.** Everything runs on the LAN against the in-house `mcp-orchestrator` (SearXNG, crawl4ai). No API keys, no third-party search.
+- **No paid or commercial search APIs.** Search and extraction come from a self-hosted `mcp-orchestrator` (SearXNG + crawl4ai) reached through configuration. No third-party search, no per-query billing.
 - **No streaming.** Search/import are background jobs polled by the client, not SSE.
 - **No new AI providers, models or embeddings changes.** Imported sources reuse the existing embedding pipeline (`embed_source`) exactly as any other source.
 - **No PDF/rich-media extraction** in v1 (see §7 edge cases).
@@ -36,7 +36,9 @@ Add a **web research** flow, in the spirit of Google Notebook LM's web import: g
 
 ### 4.1 The MCP dependency (verified against the real server)
 
-Open Notebook talks to **one** MCP server, `mcp-orchestrator` v0.1.0, Streamable HTTP at `http://epicteto.home:8080/mcp`. This was probed live on 2026-11-29; tool names and input schemas below are read from the server's `/openapi.json` `x-mcp-info.available_tools`, not from memory.
+Open Notebook talks to **one** MCP server, `mcp-orchestrator` v0.1.0, over Streamable HTTP. Its base URL is **configuration, never code**: the client reads it from `MCP_ORCHESTRATOR_URL` (§4.2), so the same build works against any deployment. Hostnames, IPs and ports of the operator's network are deliberately absent from this document and from the code — see "No private infrastructure in the repo" in [AGENTS.md](../../AGENTS.md).
+
+Tool names and input schemas below are read from the server's `/openapi.json` `x-mcp-info.available_tools` on a live deployment (2026-11-29), not from memory.
 
 **Transport (verified):**
 

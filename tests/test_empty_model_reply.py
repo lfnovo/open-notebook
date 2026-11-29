@@ -56,7 +56,7 @@ async def test_notebook_chat_node_keeps_nonempty_reply():
     state = {"messages": [HumanMessage(content="hi")], "notebook": None}
     with patch(
         "open_notebook.graphs.chat.provision_langchain_model",
-        new=AsyncMock(return_value=_async_model_returning(" thinkingx</think>hello")),
+        new=AsyncMock(return_value=_async_model_returning("<thinkingx</think>hello")),
     ):
         result = await call_model_with_messages(state, {"configurable": {}})  # type: ignore[arg-type]
     assert result["messages"].content == "hello"

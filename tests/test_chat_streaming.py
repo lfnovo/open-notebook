@@ -165,6 +165,19 @@ def test_filter_keeps_a_bare_word_in_the_middle_of_the_lead_as_prose():
     assert out == text
 
 
+def test_filter_streams_prose_that_contains_the_word_thinking():
+    """`Critical thinking` in the body is prose, not an opening tag.
+
+    The bare word is only a marker in the lead; treating it as one in the body
+    truncated every answer that used it, and a Stop then saved the truncation.
+    """
+    text = "Here is a long answer. " * 20 + "Critical thinking is a skill. More text."
+    f = ThinkingFilter()
+    out = "".join(f.feed(text[i : i + 6]) for i in range(0, len(text), 6))
+    out += f.flush()
+    assert out == text
+
+
 def test_filter_keeps_the_separator_before_a_bracketed_tag():
     f = ThinkingFilter()
     out = f.feed("answer <thinkhidden</think>tail")
@@ -185,7 +198,7 @@ def test_filter_strips_tagless_preamble():
 
 def test_filter_strips_an_open_tag_that_appears_in_the_body():
     f = ThinkingFilter()
-    out = f.feed("p" * 500 + " mid") + f.feed(" thinkinghidden</think>tail")
+    out = f.feed("p" * 500 + " mid") + f.feed("<thinkhidden</think>tail")
     assert out == "p" * 500 + " mid" + "tail"
 
 

@@ -59,14 +59,15 @@ EMPTY_REPLY_MESSAGE = (
 # ("done", payload) or ("error", exception).
 QueueItem = Tuple[str, Any]
 
-OPEN_TAG = " thinking"
+OPEN_TAG = "<think"
 CLOSE_TAG = "</think>"
 
 # Models open reasoning either with a tag or, when the bracket is lost, with the
 # bare word. The bare word is only searched in the lead (the start of the
-# answer), where prose is unlikely to use it; in the body it would false-positive.
+# answer), where prose is unlikely to use it; in the body it would false-positive
+# on any answer containing "… thinking …".
 LEAD_OPEN_TAGS = ("<think", "thinking")
-BODY_OPEN_TAGS = (" thinking", "<think")
+BODY_OPEN_TAGS = ("<think",)
 
 
 def _first_tag(text: str, tags: tuple) -> int:
@@ -149,13 +150,13 @@ def _partial_tag_suffix(text: str, tag: str) -> int:
 
 
 class ThinkingFilter:
-    """Strip ` thinking…</think>` from a token stream across chunk boundaries.
+    """Strip `<think…</think>` from a token stream across chunk boundaries.
 
     A tag can be split between chunks, so text is buffered until it is resolvable
     and only then returned. Two shapes are handled beyond the well-formed one:
     a tagless preamble ending in `</think>` (stripped while still at the start,
-    up to `LEAD_BUFFER_LIMIT` characters) and an unterminated ` thinking` block
-    (dropped at `flush`, matching `parse_thinking_content`).
+    up to `LEAD_BUFFER_LIMIT` characters) and an unterminated reasoning block,
+    dropped at `flush`.
     """
 
     _LEAD = "lead"

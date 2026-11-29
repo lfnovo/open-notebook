@@ -48,8 +48,11 @@ splitter, so preview and card never disagree.
   pre-processing path: numbering is document-level state, not a per-node
   rewrite. Unifying them, and jumping to the cited passage (#294), are
   follow-ups.
-- The compact label is the type as written in the marker (`source` / `note` /
-  `insight`) — data, not a localized UI string.
+- The compact label is localized: the plugin marks its link node with
+  `data-citation`, and the link component resolves the visible word through the
+  existing keys (`common.source`, `common.note`, `common.insight`). A locale
+  without one falls back to the word the marker uses. Numbered chat citations
+  carry no marker, so their `[1]` label is untouched.
 - `[**source:abc**]` keeps its brackets as literal text but still becomes a
   clickable citation: the parser splits it into separate nodes before the plugin
   runs.

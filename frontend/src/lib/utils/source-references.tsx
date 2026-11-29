@@ -2,8 +2,30 @@ import React from 'react'
 import { FileText, Lightbulb, FileEdit } from 'lucide-react'
 
 import { splitCitationsInText } from './remark-citations'
+import { useTranslation } from '@/lib/hooks/use-translation'
 
 export type ReferenceType = 'source' | 'note' | 'source_insight'
+
+/**
+ * Locale keys for the compact citation label: the words the app already
+ * translates for these record types (all 14 locales have them).
+ */
+const CITATION_LABEL_KEYS: Record<ReferenceType, string> = {
+  source: 'common.source',
+  note: 'common.note',
+  source_insight: 'common.insight',
+}
+
+/**
+ * Localized word for a citation's type. Falls back to the word the marker uses
+ * (`source`, `note`, `insight`) when the locale has no such key, so a missing
+ * translation degrades to the previous behaviour instead of showing a key.
+ */
+export function citationTypeLabel(type: ReferenceType, translate: (key: string) => string): string {
+  const key = CITATION_LABEL_KEYS[type]
+  const translated = translate(key)
+  return translated === key ? type.replace('source_insight', 'insight') : translated
+}
 
 export interface ParsedReference {
   type: ReferenceType
@@ -440,7 +462,10 @@ const PROTECTED_IN_PREVIEW = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\]\([^)\n]
  * @param text - Plain text that may contain citation markers
  * @returns the text with compact markers
  */
-export function compactReferenceMarkers(text: string): string {
+export function compactReferenceMarkers(
+  text: string,
+  labelFor?: (type: ReferenceType) => string
+): string {
   // Code spans, fenced blocks and link destinations are left verbatim: a
   // `[source:abc]` typed inside a code sample is text, not a citation, and a
   // URL must never be rewritten.
@@ -451,24 +476,32 @@ export function compactReferenceMarkers(text: string): string {
     protectedSpans.push({ start: span.index, end: span.index + span[0].length })
   }
 
-  if (protectedSpans.length === 0) return compactPlainText(text)
+  if (protectedSpans.length === 0) return compactPlainText(text, labelFor)
 
   let result = ''
   let cursor = 0
   for (const protectedSpan of protectedSpans) {
-    result += compactPlainText(text.slice(cursor, protectedSpan.start))
+    result += compactPlainText(text.slice(cursor, protectedSpan.start), labelFor)
     result += text.slice(protectedSpan.start, protectedSpan.end)
     cursor = protectedSpan.end
   }
-  return result + compactPlainText(text.slice(cursor))
+  return result + compactPlainText(text.slice(cursor), labelFor)
 }
 
-function compactPlainText(text: string): string {
+function compactPlainText(
+  text: string,
+  labelFor?: (type: ReferenceType) => string
+): string {
   const nodes = splitCitationsInText(text)
   if (!nodes) return text
 
   return nodes
-    .map((node) => (node.type === 'text' ? node.value ?? '' : (node.children ?? []).map((child) => child.value ?? '').join('')))
+    .map((node) => {
+      if (node.type === 'text') return node.value ?? ''
+      const reference = parseReferenceHref(node.url)
+      if (reference && labelFor) return `[${labelFor(reference.type)}]`
+      return (node.children ?? []).map((child) => child.value ?? '').join('')
+    })
     .join('')
 }
 
@@ -528,11 +561,18 @@ export function createCompactReferenceLinkComponent(
     href?: string
     children?: React.ReactNode
   }) => {
+    const { t } = useTranslation()
     const reference = parseReferenceHref(href)
+    // Set by the remark plugin only. Numbered citations the chat builds by
+    // string pre-processing carry no marker, so their `[1]` label is kept.
+    const generatedType = (props as Record<string, unknown>)['data-citation']
 
     if (reference) {
+      const label =
+        typeof generatedType === 'string' ? `[${citationTypeLabel(reference.type, t)}]` : children
+
       if (!onReferenceClick) {
-        return <span className="text-primary font-medium">{children}</span>
+        return <span className="text-primary font-medium">{label}</span>
       }
 
       return (
@@ -545,7 +585,7 @@ export function createCompactReferenceLinkComponent(
           className="text-primary hover:underline cursor-pointer inline font-medium"
           type="button"
         >
-          {children}
+          {label}
         </button>
       )
     }

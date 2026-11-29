@@ -46,6 +46,9 @@ export interface CitationNode {
   url?: string
   title?: string | null
   children?: CitationNode[]
+  data?: {
+    hProperties?: Record<string, string>
+  }
 }
 
 // Parents whose children must not be rewritten: links (no nesting), code and
@@ -65,6 +68,10 @@ function linkNode(type: CitationType, id: string): CitationNode {
   return {
     type: 'link',
     url: `#ref-${type}-${id}`,
+    // Marked as plugin-generated so the link component can localize the label
+    // at render time; the text child stays as a fallback for consumers that do
+    // not render through that component (serialized markdown, tests).
+    data: { hProperties: { 'data-citation': type } },
     children: [{ type: 'text', value: `[${citationLabel(type)}]` }],
   }
 }

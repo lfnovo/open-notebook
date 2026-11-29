@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  citationTypeLabel,
   compactReferenceMarkers,
   convertReferencesToMarkdownLinks,
   parseReferenceHref,
@@ -61,6 +62,28 @@ describe('compactReferenceMarkers', () => {
     expect(compactReferenceMarkers('See [the note] (2024) - nothing to link.')).toBe(
       'See [the note] (2024) - nothing to link.'
     )
+  })
+
+  it('localizes the compact label through the shared keys, and falls back to the marker word', () => {
+    const de = (key: string) =>
+      ({ 'common.source': 'Quelle', 'common.note': 'Notiz', 'common.insight': 'Erkenntnis' })[key] ??
+      key
+
+    expect(citationTypeLabel('source', de)).toBe('Quelle')
+    expect(citationTypeLabel('note', de)).toBe('Notiz')
+    expect(citationTypeLabel('source_insight', de)).toBe('Erkenntnis')
+
+    // A locale without the key must not surface the key itself.
+    expect(citationTypeLabel('source', (key) => key)).toBe('source')
+    expect(citationTypeLabel('source_insight', (key) => key)).toBe('insight')
+  })
+
+  it('applies a supplied label function to the compact marker', () => {
+    expect(
+      compactReferenceMarkers('[source:a] and [source_insight:b]', (type) =>
+        type === 'source' ? 'Quelle' : 'Erkenntnis'
+      )
+    ).toBe('[Quelle] and [Erkenntnis]')
   })
 
   it('leaves citation-shaped text in code and link destinations verbatim', () => {

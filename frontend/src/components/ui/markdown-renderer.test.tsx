@@ -292,6 +292,26 @@ describe('MarkdownRenderer citations', () => {
     expect(container.querySelector('[data-testid="custom-link"]')?.textContent).toBe('[source]')
   })
 
+  it('marks a plugin-generated citation so its label can be localized at render time', () => {
+    let marker: unknown
+    const Link = ({ children, ...props }: React.ComponentProps<'a'>) => {
+      marker = (props as Record<string, unknown>)['data-citation']
+      return <a>{children}</a>
+    }
+
+    render(<MarkdownRenderer components={{ a: Link }}>{'[source:abc123]'}</MarkdownRenderer>)
+
+    expect(marker).toBe('source')
+  })
+
+  it('keeps the numbered label the chat builds (only plugin citations are localized)', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>{'[1](#ref-source-abc123)'}</MarkdownRenderer>
+    )
+
+    expect(container.querySelector('button')?.textContent).toBe('1')
+  })
+
   it('still renders ordinary links as links', () => {
     const { container } = render(
       <MarkdownRenderer onReferenceClick={vi.fn()}>{'[docs](https://example.com)'}</MarkdownRenderer>

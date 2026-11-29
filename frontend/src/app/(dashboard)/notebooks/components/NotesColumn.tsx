@@ -26,7 +26,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { CollapsibleColumn, createCollapseButton } from '@/components/notebooks/CollapsibleColumn'
 import { useNotebookColumnsStore } from '@/lib/stores/notebook-columns-store'
 import { useTranslation } from '@/lib/hooks/use-translation'
-import { compactReferenceMarkers, type ReferenceType } from '@/lib/utils/source-references'
+import { compactReferenceMarkers, citationTypeLabel, type ReferenceType } from '@/lib/utils/source-references'
 import { useModalManager } from '@/lib/hooks/use-modal-manager'
 
 interface NotesColumnProps {
@@ -62,6 +62,13 @@ export function NotesColumn({
   const handleReferenceClick = useCallback((type: ReferenceType, id: string) => {
     openModal(type === 'source_insight' ? 'insight' : type, id)
   }, [openModal])
+
+  // Card preview is plain text: the compact label follows the UI language,
+  // like the clickable label in the editor's preview.
+  const referenceLabel = useCallback(
+    (type: ReferenceType) => citationTypeLabel(type, t),
+    [t]
+  )
 
   // Collapsible column state
   const { notesCollapsed, toggleNotes } = useNotebookColumnsStore()
@@ -221,7 +228,7 @@ export function NotesColumn({
 
                     {note.content && (
                       <p className="text-sm text-muted-foreground line-clamp-3 break-all">
-                        {compactReferenceMarkers(note.content)}
+                        {compactReferenceMarkers(note.content, referenceLabel)}
                       </p>
                     )}
                   </div>

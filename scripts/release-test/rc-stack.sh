@@ -54,11 +54,20 @@ compose() {
 }
 
 wait_and_report() {
+  # First boot with --with-runtimes installs Docling/Crawl4AI: allow ~10 min.
+  local tries=30
+  [ -n "$WITH_RUNTIMES" ] && tries=120
   echo "Waiting for API..."
-  for i in $(seq 1 30); do
-    curl -sf -m 5 -o /dev/null http://localhost:15055/docs && break
+  local ready=""
+  for i in $(seq 1 "$tries"); do
+    curl -sf -m 5 -o /dev/null http://localhost:15055/docs && { ready=1; break; }
     sleep 5
   done
+  if [ -z "$ready" ]; then
+    echo "ERROR: the API did not answer on http://localhost:15055 after $((tries * 5))s." >&2
+    echo "       Check the logs: docker logs onrelrc-app-1" >&2
+    return 1
+  fi
   NB=$(curl -s http://localhost:15055/api/notebooks | python3 -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo "?")
   echo "RC stack up — image lfnovo/open_notebook:$TAG"
   echo "  UI:        http://localhost:18502"
@@ -77,13 +86,19 @@ case "$1" in
     echo "RC stack removed."
     ;;
   restart)
-    if [ ! -d "$RC_DATA/surreal" ]; then
-      echo "No RC stack data at $RC_DATA — use 'up' first." >&2
+    if [ ! -d "$RC_DATA/surreal" ] || [ ! -d "$RC_DATA/notebook" ]; then
+      echo "No RC stack data at $RC_DATA (database and uploads) — use 'up' first." >&2
       exit 1
     fi
     [ -n "$DUMP" ] && { echo "restart keeps the current data; use 'up' to import a dump." >&2; exit 1; }
     docker pull "lfnovo/open_notebook:$TAG" || \
       echo "WARNING: could not pull lfnovo/open_notebook:$TAG — using the local image if present."
+    # Check the image before stopping anything, so a bad tag leaves the
+    # running stack untouched.
+    if ! docker image inspect "lfnovo/open_notebook:$TAG" >/dev/null 2>&1; then
+      echo "ERROR: image lfnovo/open_notebook:$TAG is not available; the running stack was left as is." >&2
+      exit 1
+    fi
     [ -n "$WITH_RUNTIMES" ] && echo "Opt-in runtimes ENABLED (Docling + Crawl4AI) — first boot will be slow."
     # down without -v: the database and uploads live in bind mounts under
     # $RC_DATA, so recreating the containers keeps them.

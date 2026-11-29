@@ -185,6 +185,53 @@ describe('MarkdownRenderer mermaid blocks', () => {
     expect(mermaidMock.parse).toHaveBeenCalledWith('graph TD\n  A --> D', expect.anything())
   })
 
+  // StreamingResponse passes `components` inline, so React.memo never skips these
+  // re-renders: every parent render hands MarkdownRenderer a new object.
+  const InlineComponentsParent = ({ tick, text }: { tick: number; text: string }) => (
+    <div data-tick={tick}>
+      <MarkdownRenderer components={{ a: ({ children }) => <span>{children}</span> }}>{text}</MarkdownRenderer>
+    </div>
+  )
+
+  it('keeps the diagram when the parent re-renders with the same text', async () => {
+    const { rerender } = render(<InlineComponentsParent tick={0} text={DIAGRAM} />)
+    await screen.findByTestId('mermaid-diagram')
+    expect(mermaidMock.render).toHaveBeenCalledTimes(1)
+
+    rerender(<InlineComponentsParent tick={1} text={DIAGRAM} />)
+    rerender(<InlineComponentsParent tick={2} text={DIAGRAM} />)
+
+    // No flash back to the code block, and no second Mermaid render.
+    expect(screen.getByTestId('mermaid-diagram')).toBeInTheDocument()
+    await act(() => new Promise((resolve) => setTimeout(resolve, SETTLE_DELAY_MS + 50)))
+    expect(mermaidMock.render).toHaveBeenCalledTimes(1)
+    expect(mermaidMock.parse).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps Show code selected when the parent re-renders', async () => {
+    const { rerender } = render(<InlineComponentsParent tick={0} text={DIAGRAM} />)
+    await screen.findByTestId('mermaid-diagram')
+    fireEvent.click(screen.getByRole('button', { name: 'common.showCode' }))
+    expect(screen.queryByTestId('mermaid-diagram')).not.toBeInTheDocument()
+
+    rerender(<InlineComponentsParent tick={1} text={DIAGRAM} />)
+
+    expect(screen.queryByTestId('mermaid-diagram')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'common.showDiagram' })).toBeInTheDocument()
+  })
+
+  it('keeps the diagram when more text streams in after a closed block', async () => {
+    const { rerender } = render(<InlineComponentsParent tick={0} text={DIAGRAM} />)
+    await screen.findByTestId('mermaid-diagram')
+
+    rerender(<InlineComponentsParent tick={1} text={`${DIAGRAM}\n\nThat is the`} />)
+    rerender(<InlineComponentsParent tick={2} text={`${DIAGRAM}\n\nThat is the flow.`} />)
+
+    expect(screen.getByTestId('mermaid-diagram')).toBeInTheDocument()
+    expect(screen.getByText(/That is the flow\./)).toBeInTheDocument()
+    expect(mermaidMock.render).toHaveBeenCalledTimes(1)
+  })
+
   it('re-renders with the matching theme when the app theme changes', async () => {
     act(() => useThemeStore.getState().setTheme('light'))
     render(<MarkdownRenderer>{DIAGRAM}</MarkdownRenderer>)

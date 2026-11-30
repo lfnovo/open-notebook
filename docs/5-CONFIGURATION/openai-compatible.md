@@ -46,6 +46,18 @@ docker compose exec open_notebook curl -s http://host.docker.internal:1234/v1/mo
 1. In LM Studio, load a model and start the local server (default port 1234). Enable "Serve on Local Network" if Open Notebook runs in Docker on Linux or on another machine.
 2. Base URL: `http://host.docker.internal:1234/v1` (Open Notebook in Docker) or `http://localhost:1234/v1` (from source). No API key.
 
+## Rapid-MLX
+
+[Rapid-MLX](https://github.com/raullenchai/Rapid-MLX) is a local OpenAI-compatible inference server for Apple Silicon. Install it with `brew install rapid-mlx` or `pip install rapid-mlx` (Python 3.12 or later). Start the server on port 8081.
+
+```bash
+rapid-mlx serve qwen3.5-4b-4bit --port 8081
+```
+
+Base URL `http://host.docker.internal:8081/v1` (Open Notebook in Docker) or `http://localhost:8081/v1` (from source). If Docker can't reach the server, see [Rapid-MLX's Docker setup](https://rapidmlx.com/docs/frontends/) for binding and trusted hosts. Avoid host port 8000 because SurrealDB uses it.
+
+Leave the API key empty with the default server settings. Use the exact model id returned by `GET /v1/models`. For optional embeddings, add `--embedding-model <hf-id>` when starting the server. Some embedding models require `pip install 'rapid-mlx[embeddings]'`.
+
 ## vLLM
 
 ```bash

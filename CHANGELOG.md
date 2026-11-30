@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Rapid-MLX setup notes.** The [OpenAI-Compatible guide](docs/5-CONFIGURATION/openai-compatible.md#rapid-mlx) now covers Rapid-MLX, a local inference server for Apple Silicon: the serve command, base URLs from Docker and from source, and a port that avoids SurrealDB's 8000 (#PRNUM)
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

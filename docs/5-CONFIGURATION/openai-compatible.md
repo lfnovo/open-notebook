@@ -86,6 +86,18 @@ Base URL `http://host.docker.internal:8080/v1`. If embeddings fail with null val
 
 Start it with `--api --listen`; its OpenAI-compatible API listens on port 5000. Base URL `http://host.docker.internal:5000/v1`.
 
+## AssetFeed
+
+[AssetFeed](https://assetfeed.com/models/embeddings) serves a hosted embedding model through an OpenAI-compatible API. Use it as the embedding partner for a language-only provider.
+
+1. Create an API key at [assetfeed.com/api-keys](https://assetfeed.com/api-keys). The free plan includes 100 credits a month ([pricing](https://assetfeed.com/pricing)).
+2. Add an **OpenAI Compatible** configuration with **Base URL** `https://api.assetfeed.com/api/v1/models` and your key.
+3. Register `assetfeed/assetfeed-embed-v1` as an embedding model. **Test** also lists AssetFeed's reranker and OCR models; Open Notebook doesn't use them, so skip them.
+
+The model returns 1024-dimension vectors and accepts up to 64 texts per request, above the default `OPEN_NOTEBOOK_EMBEDDING_BATCH_SIZE` of 50.
+
+Embedding requests paid for with free-plan credits may be stored for up to 24 months and used to train AssetFeed models ([inference data policy](https://assetfeed.com/inference-data-policy)).
+
 ## Speech servers
 
 For local text-to-speech and speech-to-text with Speaches, see [Local speech with Speaches](local-tts.md).

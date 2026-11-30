@@ -114,7 +114,7 @@ export function useResearch(notebookId: string, options: UseResearchOptions = {}
   const importCandidates = useMutation({
     mutationFn: ({ candidate_ids, embed }: { candidate_ids: string[]; embed: boolean }) =>
       researchApi.import({ notebook_id: notebookId, candidate_ids, embed }),
-    onSuccess: (job, variables) => {
+    onSuccess: (job) => {
       setImportJobId(job.job_id)
       setSelectedIds([])
       // Reflect the sources created (later, asynchronously) by the job.

@@ -276,3 +276,53 @@ export interface RecentlyViewedResponse {
   title: string
   last_viewed_at: string
 }
+
+// Research types (deep research, spec §4.3 endpoints and §4.4 data model).
+// Mirrors api/models.py Research* schemas.
+
+/** Derives from the scraped full text: ok | empty | failed (see fetch_status). */
+export type ResearchFetchStatus = 'ok' | 'empty' | 'failed'
+
+export interface ResearchCandidate {
+  id: string
+  url: string
+  title: string | null
+  domain: string
+  excerpt: string | null
+  already_imported: boolean
+  fetch_status: ResearchFetchStatus
+}
+
+export interface ResearchSearchRequest {
+  query: string
+  notebook_id: string
+  /** Maximum number of search results (backend/tool cap is 20, default 10). */
+  count?: number
+  /** Search locale, e.g. es-ES. */
+  language?: string | null
+  /** SearXNG time filter. */
+  time_range?: string | null
+}
+
+export interface ResearchImportRequest {
+  notebook_id: string
+  candidate_ids: string[]
+  /** Submit embed_source after import (default true). */
+  embed?: boolean
+}
+
+/** Answer of both POST /api/research/* endpoints: a queued background job. */
+export interface ResearchJobResponse {
+  job_id: string
+  status: string
+}
+
+/**
+ * Poll GET /api/research/candidates/{job_id}: the command status plus
+ * (once the search job has finished) the candidate list.
+ */
+export interface ResearchCandidatesResponse {
+  query: string | null
+  status: string
+  candidates: ResearchCandidate[]
+}

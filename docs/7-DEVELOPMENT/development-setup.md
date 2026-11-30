@@ -41,9 +41,9 @@ cp .env.example .env
 Then edit two values in `.env`:
 
 ```bash
-# .env.example points at the Docker Compose hostname "surrealdb", which does not
-# resolve from your host. The API and worker run on the host, so use localhost:
-SURREAL_URL=ws://localhost:8000/rpc
+# The API and worker run on the host. Use the IPv4 address that Compose
+# publishes SurrealDB on. The hostname "surrealdb" works inside Compose.
+SURREAL_URL=ws://127.0.0.1:8000/rpc
 
 # Required to store provider credentials. Any string works; there is no default.
 OPEN_NOTEBOOK_ENCRYPTION_KEY=some-local-dev-secret

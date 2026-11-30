@@ -28,7 +28,7 @@ The host in `SURREAL_URL` is the database as seen **from wherever the API and wo
 |---------------|-----------|---------------|
 | Docker Compose (shipped file) | `surrealdb` service in the same compose file | `ws://surrealdb:8000/rpc` |
 | Docker | On the host machine | `ws://host.docker.internal:8000/rpc` (on Linux, add `extra_hosts: ["host.docker.internal:host-gateway"]` to the service) |
-| From source | Docker (`make database`) or installed locally | `ws://localhost:8000/rpc` |
+| From source | Docker (`make database`) or running locally on `127.0.0.1` | `ws://127.0.0.1:8000/rpc` |
 | Single-container image | Inside the same container | `ws://localhost:8000/rpc` (see [Single Container](../1-INSTALLATION/single-container.md)) |
 | Anywhere | Another machine | `ws://<db-host>:8000/rpc` |
 

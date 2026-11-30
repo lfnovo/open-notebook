@@ -7,6 +7,7 @@ public surface (search / fetch_text / aclose), including the typed errors it
 can raise.
 """
 
+import asyncio
 import uuid
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
@@ -15,7 +16,6 @@ import pytest
 
 from commands import research_commands
 from commands.research_commands import (
-    FETCH_CONCURRENCY,
     ResearchImportInput,
     ResearchSearchInput,
     research_import_command,
@@ -322,8 +322,50 @@ async def test_search_isolated_tool_failure_completes_with_a_failed_candidate(ba
     assert output.failed_count == 1
 
 
-def test_fetch_concurrency_is_capped():
-    assert FETCH_CONCURRENCY == 3
+class InFlightTrackingClient(FakeMcpClient):
+    """Fake client whose slow fetches expose the runtime concurrency cap.
+
+    Each fetch sleeps so calls genuinely overlap; an asyncio.Lock guards the
+    in-flight counter exactly like a multi-worker fetcher would need to.
+    """
+
+    def __init__(self, *, sleep_seconds: float = 0.05) -> None:
+        super().__init__()
+        self._sleep_seconds = sleep_seconds
+        self._lock = asyncio.Lock()
+        self._in_flight = 0
+        self.max_in_flight = 0
+
+    async def fetch_text(self, url: str, *, max_chars: int = 20_000) -> FetchedText:
+        self.fetch_calls.append(url)
+        async with self._lock:
+            self._in_flight += 1
+            self.max_in_flight = max(self.max_in_flight, self._in_flight)
+        try:
+            await asyncio.sleep(self._sleep_seconds)
+            return fetched(f"Text of {url}")
+        finally:
+            self._in_flight -= 1
+
+
+@pytest.mark.asyncio
+async def test_search_fetches_never_exceed_the_concurrency_cap(backend):
+    """Behavioral guard for the bounded fan-out (spec §7): with more hits
+    than the cap, the concurrent fetches must plateau exactly at 3 — not
+    one (the fan-out is dead) and not more (the semaphore is gone)."""
+    state = backend
+    state.client = InFlightTrackingClient()
+    urls = [f"https://page{i}.example.com/article" for i in range(8)]
+    state.client.search_results = [hit(url) for url in urls]
+
+    output = await research_search_command(
+        ResearchSearchInput(query="fan-out", notebook_id="notebook:1")
+    )
+
+    assert output.success is True
+    assert output.candidate_count == 8
+    assert len(state.client.fetch_calls) == 8
+    assert state.client.max_in_flight == 3
 
 
 # --------------------------------------------------------------------------- #

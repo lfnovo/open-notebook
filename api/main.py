@@ -48,6 +48,7 @@ from api.routers import (
     notes,
     podcasts,
     providers,
+    research,
     search,
     settings,
     source_chat,
@@ -473,6 +474,7 @@ app.include_router(
 app.include_router(settings.router, prefix="/api", tags=["settings"])
 app.include_router(sources.router, prefix="/api", tags=["sources"])
 app.include_router(insights.router, prefix="/api", tags=["insights"])
+app.include_router(research.router, prefix="/api", tags=["research"])
 app.include_router(commands_router.router, prefix="/api", tags=["commands"])
 app.include_router(podcasts.router, prefix="/api", tags=["podcasts"])
 app.include_router(episode_profiles.router, prefix="/api", tags=["episode-profiles"])

@@ -1,0 +1,5 @@
+-- Migration 29 rollback: drop the research_candidate table.
+-- The whole table belongs to the web research feature; removing it discards
+-- the (regenerable) search session data, not user-authored content.
+
+REMOVE TABLE IF EXISTS research_candidate;

@@ -883,3 +883,49 @@ class NotebookDeleteResponse(BaseModel):
     deleted_chat_sessions: int = Field(
         ..., description="Number of chat sessions deleted"
     )
+
+
+# Research models
+class ResearchSearchRequest(BaseModel):
+    """Body of POST /api/research/search (deep research, spec §4.3)."""
+
+    query: str = Field(..., min_length=1, description="The web search query")
+    notebook_id: str = Field(..., description="Notebook the candidates belong to")
+    count: int = Field(
+        10, ge=1, le=20, description="Maximum number of search results (tool cap is 20)"
+    )
+    language: Optional[str] = Field(None, description="Search locale, e.g. es-ES")
+    time_range: Optional[str] = Field(None, description="SearXNG time filter")
+
+
+class ResearchImportRequest(BaseModel):
+    """Body of POST /api/research/import (deep research, spec §4.3)."""
+
+    notebook_id: str = Field(..., description="Notebook to attach the sources to")
+    candidate_ids: List[str] = Field(
+        ..., min_length=1, description="Candidates to import"
+    )
+    embed: bool = Field(True, description="Submit embed_source after import")
+
+
+class ResearchJobResponse(BaseModel):
+    job_id: str
+    status: str
+
+
+class ResearchCandidateResponse(BaseModel):
+    id: str
+    url: str
+    title: Optional[str] = None
+    domain: str = ""
+    excerpt: Optional[str] = None
+    already_imported: bool = False
+    fetch_status: str  # one of ok | empty | failed
+
+
+class ResearchCandidatesResponse(BaseModel):
+    """GET /api/research/candidates/{job_id}: the finished search's candidates."""
+
+    query: Optional[str] = None
+    status: str
+    candidates: List[ResearchCandidateResponse] = Field(default_factory=list)

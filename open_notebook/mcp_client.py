@@ -157,12 +157,13 @@ class McpClient:
         *,
         count: int = DEFAULT_SEARCH_COUNT,
         language: str | None = None,
+        time_range: str | None = None,
     ) -> list[CandidateDraft]:
         """Run ``searxng_search`` and return parsed ``(title, url, snippet)`` drafts.
 
-        ``count`` is clamped to the tool's 1..20 range. ``language`` is forwarded
-        only when set. A clean "no results" answer returns ``[]``; a malformed
-        answer raises :class:`McpResponseParseError`.
+        ``count`` is clamped to the tool's 1..20 range. ``language`` and
+        ``time_range`` are forwarded only when set. A clean "no results" answer
+        returns ``[]``; a malformed answer raises :class:`McpResponseParseError`.
         """
         arguments: dict[str, Any] = {
             "query": query,
@@ -170,6 +171,8 @@ class McpClient:
         }
         if language is not None:
             arguments["language"] = language
+        if time_range is not None:
+            arguments["time_range"] = time_range
         outcome = await self._call_tool("searxng_search", arguments)
         structured = _drafts_from_structured(outcome.structured)
         if structured is not None:

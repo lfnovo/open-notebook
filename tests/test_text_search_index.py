@@ -89,14 +89,17 @@ async def _plans(db: Any) -> list[tuple[str, str, list[str]]]:
     definition = info["functions"]["text_search"]
     plans = []
     for leg in LEG.finditer(definition):
-        for scoped, scope in ((False, []), (True, [RecordID("source", "a")])):
+        for scoped, sources, notes in (
+            (False, [], []),
+            (True, [RecordID("source", "a")], [RecordID("note", "n0")]),
+        ):
             rows = await db.query(
                 f"{leg.group(0)} EXPLAIN;",
                 {
                     "query_text": "quasar",
                     "scoped": scoped,
-                    "scoped_sources": scope,
-                    "scoped_notes": [],
+                    "scoped_sources": sources,
+                    "scoped_notes": notes,
                 },
             )
             assert isinstance(rows, list), rows

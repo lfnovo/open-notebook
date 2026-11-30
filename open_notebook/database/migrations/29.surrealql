@@ -7,8 +7,9 @@
 -- and full texts included, for every search, even one that matched nothing.
 --
 -- Each branch is now two AND-only SELECTs, chosen by $scoped. The scoped one
--- names its index: given `content @1@ ... AND source IN ...` the planner picks
--- the index on `source` instead, which reads every chunk of the notebook.
+-- names its full-text index: without that hint, given
+-- `content @1@ ... AND source IN ...`, the planner picks the index on `source`,
+-- which reads every chunk of the notebook.
 -- The signature, the returned rows and their order are unchanged.
 
 REMOVE FUNCTION IF EXISTS fn::text_search;

@@ -21,6 +21,7 @@ from .embedding_commands import (
     rebuild_embeddings_command,
 )
 from .podcast_commands import generate_podcast_command
+from .research_commands import research_import_command, research_search_command
 from .source_commands import process_source_command
 
 __all__ = [
@@ -32,4 +33,6 @@ __all__ = [
     # Other commands
     "generate_podcast_command",
     "process_source_command",
+    "research_import_command",
+    "research_search_command",
 ]

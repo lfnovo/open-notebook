@@ -1,0 +1,23 @@
+-- Migration 29: research_candidate table (deep research, spec §4.4)
+-- One durable row per web hit of a research search session, so search and
+-- import are two separate jobs that never re-scrape: the search command fills
+-- full_text at search time and the import command reads it back. Import links
+-- the created source through source_id. already_imported is stamped at search
+-- time from the existing duplicate lookup (a fresh check still runs at import).
+
+DEFINE TABLE IF NOT EXISTS research_candidate SCHEMAFULL;
+
+DEFINE FIELD IF NOT EXISTS session_id ON TABLE research_candidate TYPE string;
+DEFINE FIELD IF NOT EXISTS url ON TABLE research_candidate TYPE string;
+DEFINE FIELD IF NOT EXISTS title ON TABLE research_candidate TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS domain ON TABLE research_candidate TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS excerpt ON TABLE research_candidate TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS full_text ON TABLE research_candidate TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS selected ON TABLE research_candidate TYPE bool DEFAULT false;
+DEFINE FIELD IF NOT EXISTS already_imported ON TABLE research_candidate TYPE bool DEFAULT false;
+DEFINE FIELD IF NOT EXISTS source_id ON TABLE research_candidate TYPE option<record<source>>;
+
+DEFINE FIELD IF NOT EXISTS created ON research_candidate DEFAULT time::now() VALUE $before OR time::now();
+DEFINE FIELD IF NOT EXISTS updated ON research_candidate DEFAULT time::now() VALUE time::now();
+
+DEFINE INDEX IF NOT EXISTS idx_research_candidate_session ON TABLE research_candidate COLUMNS session_id;

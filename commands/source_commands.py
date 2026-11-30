@@ -18,6 +18,7 @@ from open_notebook.exceptions import (
     IncompleteGenerationError,
     InvalidInputError,
     NotFoundError,
+    QuotaExceededError,
 )
 
 try:
@@ -90,6 +91,7 @@ async def _replace_placeholder_title(input_data: SourceProcessingInput) -> None:
             ContextLengthExceededError,
             IncompleteGenerationError,
             NotFoundError,
+            QuotaExceededError,
         ],  # Don't retry validation/config errors, incomplete generations, or a
         # record deleted mid-processing (NotFoundError means "missing", never a
         # DB failure: ObjectModel.get raises DatabaseOperationError for those)
@@ -261,6 +263,7 @@ class RunTransformationOutput(CommandOutput):
             IncompleteGenerationError,
             InvalidInputError,
             NotFoundError,
+            QuotaExceededError,
         ],  # Don't retry validation/config errors, incomplete generations, or
         # a source/transformation deleted before the job ran
         "retry_log_level": "warning",

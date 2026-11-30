@@ -20,6 +20,7 @@ from open_notebook.exceptions import (
     ConfigurationError,
     ContextLengthExceededError,
     NotFoundError,
+    QuotaExceededError,
 )
 from open_notebook.utils.chunking import ContentType, chunk_text, detect_content_type
 from open_notebook.utils.embedding import generate_embedding, generate_embeddings
@@ -37,6 +38,7 @@ EMBED_RETRY_CONFIG = {
         ValueError,
         ConfigurationError,
         ContextLengthExceededError,
+        QuotaExceededError,
     ],  # Don't retry validation/config errors
     "retry_log_level": "warning",
 }

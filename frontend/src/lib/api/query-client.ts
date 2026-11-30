@@ -35,4 +35,7 @@ export const QUERY_KEYS = {
   episodeProfiles: ['podcasts', 'episode-profiles'] as const,
   speakerProfiles: ['podcasts', 'speaker-profiles'] as const,
   languages: ['languages'] as const,
+  // Deep research (web search → candidates → import). Keyed by the search
+  // job id returned by POST /api/research/search.
+  researchCandidates: (jobId: string) => ['research', 'candidates', jobId] as const,
 }

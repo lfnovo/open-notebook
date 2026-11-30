@@ -1031,6 +1031,30 @@ export const enUS = {
     noPasswordDescription: "Anyone who can reach ports 8502 or 5055 can use this instance without signing in. Set OPEN_NOTEBOOK_PASSWORD or bind the published ports to 127.0.0.1.",
     securityGuide: "Read the security guide",
   },
+  research: {
+    title: "Web research",
+    description: "Search the web and turn promising results into sources for this notebook.",
+    queryLabel: "Research query",
+    queryPlaceholder: "Type a search query...",
+    search: "Search",
+    searching: "Searching...",
+    searchFailed: "The search job failed. Check that the research service is reachable and try again.",
+    noResults: "No results found",
+    noResultsDesc: "No web results for this query. Try rephrasing or widening the search.",
+    resultsCount: "Results: {{count}}",
+    selectAll: "Select importable",
+    notImportable: "Not importable",
+    selectedCount: "Selected: {{count}}",
+    importSelected: "Import selected",
+    importing: "Importing...",
+    importQueuedDesc: "The import job is queued; the new sources will appear in this notebook shortly.",
+    importFailed: "Failed to queue the import. Please try again.",
+    duplicate: "Already imported",
+    failed: "Fetch failed",
+    empty: "No extractable text",
+    embedLabel: "Embed imported sources",
+  },
+
 }
 
 // Compile-time shape of the en-US translations. Every other locale must

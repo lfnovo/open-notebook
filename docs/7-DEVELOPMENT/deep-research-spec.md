@@ -185,6 +185,7 @@ One new SCHEMAFULL table, added via a migration (`N.surrealql` + `N_down.surreal
 | `excerpt` | string \| none | searxng snippet, else first ~200 chars of fetched text |
 | `full_text` | string \| none | scraped text (capped by `max_chars`), null if fetch failed |
 | `selected` | bool | set by the import command |
+| `already_imported` | bool | stamped at search time from the duplicate lookup against existing sources (§4.3/§4.5); re-checked when importing |
 | `source_id` | record \| none | link to the created `source`, null until imported |
 | `created` / `updated` | datetime | standard |
 

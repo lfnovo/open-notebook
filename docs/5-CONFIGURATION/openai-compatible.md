@@ -48,15 +48,23 @@ docker compose exec open_notebook curl -s http://host.docker.internal:1234/v1/mo
 
 ## Rapid-MLX
 
-[Rapid-MLX](https://github.com/raullenchai/Rapid-MLX) is a local OpenAI-compatible inference server for Apple Silicon. Install it with `brew install rapid-mlx` or `pip install rapid-mlx` (Python 3.12 or later). Start the server on port 8081.
+[Rapid-MLX](https://github.com/raullenchai/Rapid-MLX) is a local OpenAI-compatible inference server for Apple Silicon. Install it with `brew install rapid-mlx` or `pip install rapid-mlx` (Python 3.12 or later). Start the server on port 8081 (host port 8000 is used by SurrealDB).
+
+From source, use base URL `http://localhost:8081/v1`:
 
 ```bash
 rapid-mlx serve qwen3.5-4b-4bit --port 8081
 ```
 
-Base URL `http://host.docker.internal:8081/v1` (Open Notebook in Docker) or `http://localhost:8081/v1` (from source). If Docker can't reach the server, see [Rapid-MLX's Docker setup](https://rapidmlx.com/docs/frontends/) for binding and trusted hosts. Avoid host port 8000 because SurrealDB uses it.
+With Open Notebook in Docker Desktop, use base URL `http://host.docker.internal:8081/v1`. Rapid-MLX rejects unknown `Host` headers by default, so allow that hostname:
 
-Leave the API key empty with the default server settings. Use the exact model id returned by `GET /v1/models`. For optional embeddings, add `--embedding-model <hf-id>` when starting the server. Some embedding models require `pip install 'rapid-mlx[embeddings]'`.
+```bash
+rapid-mlx serve qwen3.5-4b-4bit --port 8081 --trusted-hosts host.docker.internal localhost 127.0.0.1
+```
+
+If Open Notebook runs on another machine, bind with `--host 0.0.0.0`, set `--api-key`, and add that hostname to `--trusted-hosts`. See [Rapid-MLX's Docker setup](https://rapidmlx.com/docs/frontends/).
+
+Enter any non-empty API key (for example `local`), because OpenAI-compatible clients require one. Rapid-MLX ignores it unless the server was started with `--api-key`. Use the exact model id returned by `GET /v1/models`. For optional embeddings, add `--embedding-model <hf-id>` when starting the server. Some embedding models require `pip install 'rapid-mlx[embeddings]'`.
 
 ## vLLM
 

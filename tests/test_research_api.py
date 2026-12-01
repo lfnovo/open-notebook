@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
+from surreal_commands import CommandStatus
 
 from api.models import (
     ResearchCandidateResponse,
@@ -176,6 +177,34 @@ class TestCandidatesPoll:
 
         assert response.status_code == 200
         assert response.json() == {"query": None, "status": "running", "candidates": []}
+
+    @pytest.mark.parametrize(
+        ("enum_status", "expected"),
+        [
+            (CommandStatus.NEW, "new"),
+            (CommandStatus.RUNNING, "running"),
+            (CommandStatus.COMPLETED, "completed"),
+            (CommandStatus.FAILED, "failed"),
+            (CommandStatus.CANCELED, "canceled"),
+        ],
+    )
+    def test_status_is_the_bare_enum_value(
+        self, client, monkeypatch, enum_status, expected
+    ):
+        """CommandService ships the raw ``CommandStatus`` enum; the poll payload
+        must carry its bare value (no ``CommandStatus.`` prefix), or the
+        frontend polling set never matches and the dialog never resolves."""
+        monkeypatch.setattr(
+            "api.command_service.CommandService.get_command_status",
+            self._status_for(enum_status, None),
+        )
+
+        response = client.get("/api/research/candidates/command:job-1")
+
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["status"] == expected
+        assert "CommandStatus." not in payload["status"]
 
     def test_unknown_job_is_404(self, client, monkeypatch):
         monkeypatch.setattr(

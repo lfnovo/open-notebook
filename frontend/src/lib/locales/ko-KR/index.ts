@@ -767,6 +767,7 @@ export const koKR = {
     failedToDelete: "팟캐스트를 삭제하지 못했습니다",
     retry: "다시 시도",
     retrying: "다시 시도하는 중…",
+    downloadEpisode: "“{{name}}” 다운로드",
     retryStarted: "다시 시도를 시작했습니다",
     retryStartedDesc: "새 팟캐스트 생성 작업을 제출했습니다.",
     failedToRetry: "에피소드를 다시 시도하지 못했습니다",

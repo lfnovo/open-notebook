@@ -198,3 +198,8 @@ accepted improvements immediately — update this document, the scripts under
   absent until enabled. To exercise the real install path with your data, use
   `make release-stack TAG=<ver> DUMP=<dump>` plus `rc-stack.sh ... --with-runtimes`
   (sets `OPEN_NOTEBOOK_ENABLE_DOCLING`/`_CRAWL4AI`; first boot is slow) (v1.13.0 lesson).
+- **Turning runtimes on in a stack the owner already set up**: `rc-stack.sh up`
+  wipes the stack's data, so credentials, defaults and uploads configured
+  during testing are lost. Use `make release-stack-restart TAG=<ver> RUNTIMES=1`
+  instead: it recreates the containers with the new options and keeps the
+  database and the uploaded files (v1.16.0 lesson).

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Korean UI localization.** Select 한국어 in the language menu for Korean interface text and localized dates (#1582).
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

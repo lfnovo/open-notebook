@@ -197,6 +197,21 @@ class TestPinnedHttpTarget:
         assert target.headers == {"Host": "ollama.local:11434"}
         assert target.extensions == {}
 
+    async def test_hostname_pinning_keeps_userinfo(self):
+        fake_addrs = [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.1.50", 0)),
+        ]
+        with patch(
+            "open_notebook.utils.url_validation.socket.getaddrinfo",
+            return_value=fake_addrs,
+        ):
+            target = await prepare_pinned_http_target(
+                "http://user:secret@ollama.local:11434/api/tags", "ollama"
+            )
+
+        assert target.url == "http://user:secret@192.168.1.50:11434/api/tags"
+        assert target.headers == {"Host": "ollama.local:11434"}
+
     async def test_https_sets_sni_hostname(self):
         fake_addrs = [
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0)),

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **MCP orchestrator client in the backend.** `open_notebook/mcp_client.py` is the single adapter to the self-hosted mcp-orchestrator: a Streamable HTTP MCP client with session handling (`Mcp-Session-Id` replay and session-loss recovery), bearer auth, typed errors and parsers for the orchestrator's Markdown answers. Deployment is reached only through `MCP_ORCHESTRATOR_URL` and `MCP_ORCHESTRATOR_KEY` (no defaults, nothing hardcoded) (#1)
+- **Web research on a notebook (backend).** The `research_search` and `research_import` background commands and the `/api/research/*` endpoints: a search parses the web hits, scrapes with a concurrency cap, stores each candidate with its full text in the new `research_candidate` table (migration 29), and an import turns the selected ones into sources in the notebook without re-scraping them. Empty or unparseable candidates are counted as failed, never stored half-written (#2)
+- **Web research UI.** A Notebook's Sources column gains a Research dialog: write a query, watch the search job, pick the candidates you want (duplicate and failed badges included, all selectable), and import them — the created sources appear once the import job finishes. Localized in all 14 interface languages (#4)
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

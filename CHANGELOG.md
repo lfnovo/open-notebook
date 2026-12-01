@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Persian (fa-IR) interface locale.** Persian is available in the language selector, and dates use the Persian date-fns locale. RTL layout support is not included.
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

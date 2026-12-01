@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Indonesian (`id-ID`) UI translation.** Added Bahasa Indonesia localization in `frontend/src/lib/locales/id-ID/` and registered it in the frontend language selector.
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

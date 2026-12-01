@@ -25,15 +25,7 @@ export async function getApiUrl(): Promise<string> {
     return config.apiUrl
   }
 
-  // If we're already fetching, wait for that
-  if (configPromise) {
-    const cfg = await configPromise
-    return cfg.apiUrl
-  }
-
-  // Start fetching config
-  configPromise = fetchConfig()
-  const cfg = await configPromise
+  const cfg = await (configPromise ?? startConfigFetch())
   return cfg.apiUrl
 }
 
@@ -44,13 +36,30 @@ export async function getConfig(): Promise<AppConfig> {
   if (config) {
     return config
   }
+  return await (configPromise ?? startConfigFetch())
+}
 
-  if (configPromise) {
-    return await configPromise
-  }
-
-  configPromise = fetchConfig()
-  return await configPromise
+/**
+ * Start a config resolution and register self-cleanup: if the attempt fails,
+ * the cached promise is dropped so the next caller starts a fresh one.
+ *
+ * Caching a rejected resolution (the old behavior) bricked the client until a
+ * full page reload: the axios request interceptor awaits getApiUrl() on every
+ * request, so one failed resolution turned every later request (and every
+ * mutation submit, e.g. the research dialog's search button) into a silent
+ * pre-flight failure with no network traffic and no console error.
+ * ConnectionGuard covers the load-time path; this keeps user actions after
+ * load recoverable once the backend is reachable again.
+ */
+function startConfigFetch(): Promise<AppConfig> {
+  const attempt = fetchConfig()
+  configPromise = attempt
+  void attempt.catch(() => {
+    if (configPromise === attempt) {
+      configPromise = null
+    }
+  })
+  return attempt
 }
 
 /**

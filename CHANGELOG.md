@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Web research UI.** A Notebook's Sources column gains a Research dialog: write a query, watch the search job, pick the candidates you want (duplicate and failed badges included, all selectable), and import them — the created sources appear once the import job finishes. Localized in all 14 interface languages (#4)
 
 ### Fixed
-- **Web research no longer fails when a search finds nothing.** When the orchestrator's `searxng_search` returns its localized empty answer — a bare `No se encontraron resultados para: …` line with no Markdown header and no result blocks — the client raised a contract drift error (`McpResponseParseError`) instead of returning an empty result list, so every empty search (repeated queries, upstream throttling) broke the research job. That answer now parses cleanly to zero candidates; any other shapeless answer still fails loudly as before.
+- **Web research no longer fails when a search finds nothing.** When the orchestrator's `searxng_search` returns its localized empty answer — a bare `No se encontraron resultados para: …` line with no Markdown header and no result blocks — the client raised a contract drift error (`McpResponseParseError`) instead of returning an empty result list, so every empty search (repeated queries, upstream throttling) broke the research job. That answer now parses cleanly to zero candidates; any other shapeless answer still fails loudly as before. (#6)
 
 ## [1.16.0] - 2026-11-29
 

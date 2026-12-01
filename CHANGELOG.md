@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Provider URLs with credentials (`http://user:pass@host`) keep them after DNS pinning, so connection tests and model discovery against basic-auth endpoints no longer fail with 401
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

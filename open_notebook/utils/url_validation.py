@@ -172,6 +172,9 @@ async def prepare_pinned_http_target(url: str, provider: str) -> PinnedHttpTarge
     else:
         netloc = host_for_url
         host_header = ascii_hostname
+    userinfo, sep, _ = parsed.netloc.rpartition("@")
+    if sep:
+        netloc = f"{userinfo}@{netloc}"
 
     pinned_url = urlunparse(
         (

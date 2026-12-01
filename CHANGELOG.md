@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The Docker images run the frontend on Node.js 26** (was 22), and CI tests it on the same version. Node 22 stops receiving security fixes on April 30, 2027. Docker installs need no action. Running from source still needs Node.js 22.12 or newer (#1602)
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

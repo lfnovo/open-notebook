@@ -105,6 +105,15 @@ _SEARCH_HEADER_RE = re.compile(r"\*\*\s*(?:Búsqueda|Search)\s*:?\s*\*\*")
 _SEARCH_RESULT_RE = re.compile(r"^\*\*\d+\.\s+(.+?)\*\*.*$", re.MULTILINE)
 _SEARCH_URL_RE = re.compile(r"^🔗\s*(\S+)", re.MULTILINE)
 
+# searxng_search answers an empty search with a bare localized line and no
+# header or hit markers ("No se encontraron resultados para: <query>", the
+# tool's only verified wording). The English wording is accepted too: the
+# orchestrator does not emit it today, but a future localization must not
+# break the client.
+_SEARCH_NO_RESULTS_RE = re.compile(
+    r"No se encontraron resultados para:.*|No results found.*", re.IGNORECASE
+)
+
 # web_scraper / browser_scraper emit a fenced envelope with **URL:** / **Title:**
 # / **Content:** lines; the content body follows the **Content:** line.
 _SCRAPE_TITLE_RE = re.compile(r"^\*\*Title:\*\*\s*(.*)$", re.MULTILINE)
@@ -525,13 +534,17 @@ def _parse_search_markdown(text: str) -> list[CandidateDraft]:
     """Parse the ``searxng_search`` Markdown list into candidates.
 
     Each hit is a ``**N. Title** _engines_`` header, a ``🔗 <url>`` line and a
-    snippet. A block whose URL line is missing is skipped; a response with the
-    localized search header but no blocks is a clean empty result; anything
-    else is a contract-drift parse failure.
+    snippet. A block whose URL line is missing is skipped; a clean empty result
+    is either the verified bare "no results" line (neither header nor blocks)
+    or a search header without blocks; anything else is a contract-drift parse
+    failure.
     """
     markers = list(_SEARCH_RESULT_RE.finditer(text))
-    if not markers and _SEARCH_HEADER_RE.search(text):
-        return []  # header without hits: the search simply found nothing
+    if not markers:
+        if _SEARCH_NO_RESULTS_RE.fullmatch(" ".join(text.split())):
+            return []  # the live empty answer: a bare "no results" line
+        if _SEARCH_HEADER_RE.search(text):
+            return []  # header without hits: the search simply found nothing
     drafts: list[CandidateDraft] = []
     for index, marker in enumerate(markers):
         end = markers[index + 1].start() if index + 1 < len(markers) else len(text)

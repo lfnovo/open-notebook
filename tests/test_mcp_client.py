@@ -394,6 +394,55 @@ async def test_search_empty_results_is_a_clean_empty_list():
     assert await client.search("obscure topic") == []
 
 
+@pytest.mark.parametrize(
+    "markdown",
+    [
+        # the live empty answer of orchestrator v0.1.0: a bare localized line
+        "No se encontraron resultados para: obscure topic",
+        # same answer when the echoed query itself holds whitespace/newlines
+        "No se encontraron resultados para:   weird \n query\n",
+        # accepted English wording (not emitted today; localization resilience)
+        "No results found",
+        "No results found for: obscure topic.",
+    ],
+    ids=["es", "es-multiline-query", "en", "en-for"],
+)
+@pytest.mark.asyncio
+async def test_search_bare_no_results_answer_is_a_clean_empty_list(markdown):
+    """The documented empty answer has neither header nor hit markers."""
+    fake = FakeOrchestrator()
+    fake.search_markdown = markdown
+    client = make_client(fake)
+
+    assert await client.search("obscure topic") == []
+
+
+@pytest.mark.asyncio
+async def test_search_other_shapeless_answer_is_still_a_parse_error():
+    """Only the verified wording is a clean empty result; the rest is drift."""
+    fake = FakeOrchestrator()
+    fake.search_markdown = "nothing matched your query, sorry"
+    client = make_client(fake)
+
+    with pytest.raises(McpResponseParseError):
+        await client.search("obscure topic")
+
+
+@pytest.mark.asyncio
+async def test_search_malformed_hits_are_still_a_parse_error():
+    """Results with content but no URL lines are drift, not an empty answer."""
+    fake = FakeOrchestrator()
+    fake.search_markdown = (
+        "**Búsqueda:** obscure topic\n\n"
+        "**1. Drifted Result** _google_\n\n"
+        "this hit block has no url line\n"
+    )
+    client = make_client(fake)
+
+    with pytest.raises(McpResponseParseError):
+        await client.search("obscure topic")
+
+
 @pytest.mark.asyncio
 async def test_search_unparseable_markdown_raises_domain_error():
     fake = FakeOrchestrator()

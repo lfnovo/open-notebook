@@ -10,6 +10,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException
 from loguru import logger
+from surreal_commands import CommandStatus
 
 from api.command_service import CommandService
 from api.models import (
@@ -101,8 +102,14 @@ async def get_research_candidates(job_id: str) -> ResearchCandidatesResponse:
         )
         for row in rows
     ]
+    # CommandStatus is a str-Enum: str() yields "CommandStatus.COMPLETED".
+    # The API contract (and the frontend polling set) wants the bare value.
+    raw_status = job["status"]
+    status = (
+        raw_status.value if isinstance(raw_status, CommandStatus) else str(raw_status)
+    )
     return ResearchCandidatesResponse(
         query=result.get("query"),
-        status=str(job["status"]),
+        status=status,
         candidates=candidates,
     )

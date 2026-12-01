@@ -57,3 +57,4 @@ What this makes easier, what it makes harder, what to watch. (bullets)
 | [ADR-014](ADR-014-same-host-cors-without-password.md) | Same-host CORS default when no password is set | Accepted |
 | [PDR-001](PDR-001-single-user-first.md) | Single-user first; don't preclude multi-user | Accepted |
 | [PDR-002](PDR-002-provider-agnostic-core.md) | Provider-agnostic core by default | Accepted |
+| [PDR-003](PDR-003-mcp-client-in-backend.md) | The web research client lives in the backend, against a self-hosted orchestrator, never upstream | Accepted |

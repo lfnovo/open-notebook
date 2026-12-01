@@ -41,7 +41,7 @@ async def start_research_search(payload: ResearchSearchRequest) -> ResearchJobRe
     logger.info(
         "Research search queued: job {} for notebook {}", job_id, payload.notebook_id
     )
-    return ResearchJobResponse(job_id=job_id, status="queued")
+    return ResearchJobResponse(job_id=job_id, status=CommandStatus.NEW.value)
 
 
 @router.post(
@@ -61,7 +61,7 @@ async def start_research_import(payload: ResearchImportRequest) -> ResearchJobRe
         job_id,
         len(payload.candidate_ids),
     )
-    return ResearchJobResponse(job_id=job_id, status="queued")
+    return ResearchJobResponse(job_id=job_id, status=CommandStatus.NEW.value)
 
 
 @router.get(

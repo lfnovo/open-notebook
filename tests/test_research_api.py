@@ -55,7 +55,7 @@ class TestSubmitSearch:
         )
 
         assert response.status_code == 201
-        assert response.json() == {"job_id": "command:job-1", "status": "queued"}
+        assert response.json() == {"job_id": "command:job-1", "status": "new"}
         submitted.assert_awaited_once()
         args = submitted.await_args.args
         assert args[:2] == ("open_notebook", "research_search")
@@ -109,7 +109,7 @@ class TestSubmitImport:
         )
 
         assert response.status_code == 202
-        assert response.json() == {"job_id": "command:job-1", "status": "queued"}
+        assert response.json() == {"job_id": "command:job-1", "status": "new"}
         args = submitted.await_args.args
         assert args[:2] == ("open_notebook", "research_import")
         assert args[2]["candidate_ids"] == ["research_candidate:1"]

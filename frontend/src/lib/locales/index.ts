@@ -5,6 +5,7 @@ import { ptBR } from './pt-BR';
 import { jaJP } from './ja-JP';
 import { itIT } from './it-IT';
 import { frFR } from './fr-FR';
+import { faIR } from './fa-IR';
 import { ruRU } from './ru-RU';
 import { bnIN } from './bn-IN';
 import { caES } from './ca-ES';
@@ -21,6 +22,7 @@ export const resources = {
   'ja-JP': { translation: jaJP },
   'it-IT': { translation: itIT },
   'fr-FR': { translation: frFR },
+  'fa-IR': { translation: faIR },
   'ru-RU': { translation: ruRU },
   'bn-IN': { translation: bnIN },
   'ca-ES': { translation: caES },
@@ -49,6 +51,7 @@ export const languages: Language[] = [
   { code: 'ja-JP', label: '日本語' },
   { code: 'it-IT', label: 'Italiano' },
   { code: 'fr-FR', label: 'Français' },
+  { code: 'fa-IR', label: 'فارسی' },
   { code: 'ru-RU', label: 'Русский' },
   { code: 'bn-IN', label: 'বাংলা' },
   { code: 'es-ES', label: 'Español' },
@@ -56,4 +59,4 @@ export const languages: Language[] = [
   { code: 'pl-PL', label: 'Polski' },
 ];
 
-export { zhCN, enUS, zhTW, ptBR, jaJP, itIT, frFR, ruRU, bnIN, caES, esES, deDE, plPL, trTR };
+export { zhCN, enUS, zhTW, ptBR, jaJP, itIT, frFR, faIR, ruRU, bnIN, caES, esES, deDE, plPL, trTR };

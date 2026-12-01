@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `CORS_ORIGINS` entries with a trailing slash (e.g. `https://notebook.example.com/`) now match the browser's `Origin` header instead of being silently rejected.
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

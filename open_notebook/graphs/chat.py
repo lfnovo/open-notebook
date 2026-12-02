@@ -58,7 +58,7 @@ async def call_model_with_messages(state: ThreadState, config: RunnableConfig) -
 
         ai_message = await model.ainvoke(payload)
 
-        # Clean thinking content from AI response (e.g.,  thinking...</think> tags)
+        # Clean thinking content from AI response (e.g., <think>...</think> tags)
         content = extract_text_content(ai_message.content)
         cleaned_content = clean_thinking_content(content)
         if not cleaned_content.strip():

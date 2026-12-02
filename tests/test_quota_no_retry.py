@@ -1,5 +1,6 @@
 """Quota exhaustion is permanent; a plain 429 rate limit is still retried."""
 
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -7,6 +8,7 @@ from surreal_commands import registry
 from surreal_commands.core.retry import build_async_retry_instance
 
 import commands  # noqa: F401  -- import registers the @command decorators
+from open_notebook.domain.notebook import PLACEHOLDER_SOURCE_TITLE, Source
 from open_notebook.exceptions import QuotaExceededError, RateLimitError
 from open_notebook.utils.embedding import generate_embeddings
 from open_notebook.utils.error_classifier import classify_error
@@ -104,3 +106,80 @@ class TestRetryBehaviour:
         config = _config(command_id)
         attempts = await _count_attempts(config, RateLimitError("slow down"))
         assert attempts == config.max_attempts
+
+
+@pytest.mark.asyncio
+async def test_process_source_quota_error_is_permanent_and_clears_placeholder():
+    from commands.source_commands import SourceProcessingInput, process_source_command
+
+    error = QuotaExceededError("no credit")
+    data = SourceProcessingInput(
+        source_id="source:test",
+        content_state={"url": "https://example.com/a"},
+        notebook_ids=[],
+        transformations=[],
+        embed=False,
+    )
+    repo_query = AsyncMock(return_value=[])
+    with (
+        patch(
+            "commands.source_commands.Source.get",
+            new=AsyncMock(return_value=Source(id="source:test")),
+        ),
+        patch.object(Source, "save", new_callable=AsyncMock),
+        patch(
+            "commands.source_commands.source_graph.ainvoke",
+            new=AsyncMock(side_effect=error),
+        ),
+        patch("commands.source_commands.repo_query", new=repo_query),
+        patch("commands.source_commands.logger") as logger,
+    ):
+        with pytest.raises(QuotaExceededError) as caught:
+            await process_source_command(data)
+
+    assert caught.value is error
+    message = logger.error.call_args.args[0]
+    assert "permanent" in message and "quota" in message
+    assert "source:test" in message
+    logger.debug.assert_not_called()
+    assert repo_query.await_args is not None
+    _, params = repo_query.await_args.args
+    assert params["title"] == "https://example.com/a"
+    assert params["placeholder"] == PLACEHOLDER_SOURCE_TITLE
+
+
+@pytest.mark.asyncio
+async def test_run_transformation_quota_error_is_permanent():
+    from commands.source_commands import (
+        RunTransformationInput,
+        run_transformation_command,
+    )
+
+    error = QuotaExceededError("no credit")
+    data = RunTransformationInput(
+        source_id="source:test",
+        transformation_id="transformation:test",
+    )
+    with (
+        patch(
+            "commands.source_commands.Source.get",
+            new=AsyncMock(return_value=Source(id="source:test")),
+        ),
+        patch(
+            "commands.source_commands.Transformation.get",
+            new=AsyncMock(return_value=SimpleNamespace(model_id=None)),
+        ),
+        patch(
+            "commands.source_commands.transform_graph.ainvoke",
+            new=AsyncMock(side_effect=error),
+        ),
+        patch("commands.source_commands.logger") as logger,
+    ):
+        with pytest.raises(QuotaExceededError) as caught:
+            await run_transformation_command(data)
+
+    assert caught.value is error
+    message = logger.error.call_args.args[0]
+    assert "permanent" in message and "quota" in message
+    assert "transformation:test" in message and "source:test" in message
+    logger.debug.assert_not_called()

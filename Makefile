@@ -1,7 +1,7 @@
 .PHONY: run frontend check ruff database lint api start-all stop-all status clean-cache worker worker-start worker-stop worker-restart
 .PHONY: docker-buildx-prepare docker-buildx-clean docker-buildx-reset
 .PHONY: docker-push docker-push-latest docker-release docker-build-local tag export-docs
-.PHONY: release-test release-stack release-stack-down
+.PHONY: release-test release-stack release-stack-restart release-stack-down
 
 # Get version from pyproject.toml
 VERSION := $(shell grep -m1 version pyproject.toml | cut -d'"' -f2)
@@ -59,6 +59,12 @@ release-test:
 release-stack:
 	@test -n "$(TAG)" || (echo "usage: make release-stack TAG=<tag> [DUMP=<dump.surql>]"; exit 1)
 	bash scripts/release-test/rc-stack.sh up "$(TAG)" $(DUMP)
+
+# Recreate the RC stack's containers and keep its data (database and uploads).
+# Usage: make release-stack-restart TAG=1.12.0 [RUNTIMES=1]
+release-stack-restart:
+	@test -n "$(TAG)" || (echo "usage: make release-stack-restart TAG=<tag> [RUNTIMES=1]"; exit 1)
+	bash scripts/release-test/rc-stack.sh restart "$(TAG)" $(if $(RUNTIMES),--with-runtimes)
 
 release-stack-down:
 	bash scripts/release-test/rc-stack.sh down "$(or $(TAG),unused)"

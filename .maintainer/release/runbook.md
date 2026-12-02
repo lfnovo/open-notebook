@@ -110,6 +110,9 @@ docker exec <that-container> /surreal export --conn http://localhost:8000 \
 make release-stack TAG=<ver> DUMP=/tmp/dev-dump.surql
 #    opt-in heavy runtimes on the pushed image (first boot installs them, minutes):
 #    bash scripts/release-test/rc-stack.sh up <ver> /tmp/dev-dump.surql --with-runtimes
+#    to switch runtimes on later WITHOUT losing what the owner set up in the stack
+#    (credentials, defaults, uploads), recreate the containers and keep the data:
+#    make release-stack-restart TAG=<ver> RUNTIMES=1
 # 4. Credentials decrypt with the dev key from .env
 curl -s http://localhost:15055/api/credentials | python3 -c "import json,sys; c=json.load(sys.stdin); print(len(c), 'creds,', sum(1 for x in c if x.get('decryption_error')), 'decrypt errors')"
 # 5. GET /api/capabilities reports docling/crawl4ai false until --with-runtimes installs them

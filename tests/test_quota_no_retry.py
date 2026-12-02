@@ -1,11 +1,14 @@
 """Quota exhaustion is permanent; a plain 429 rate limit is still retried."""
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 from surreal_commands import registry
 from surreal_commands.core.retry import build_async_retry_instance
 
 import commands  # noqa: F401  -- import registers the @command decorators
 from open_notebook.exceptions import QuotaExceededError, RateLimitError
+from open_notebook.utils.embedding import generate_embeddings
 from open_notebook.utils.error_classifier import classify_error
 
 QUOTA_MESSAGE = (
@@ -16,6 +19,10 @@ QUOTA_MESSAGE = (
 RETRY_COMMANDS = [
     "open_notebook.process_source",
     "open_notebook.run_transformation",
+    "open_notebook.embed_note",
+    "open_notebook.embed_insight",
+    "open_notebook.embed_source",
+    "open_notebook.create_insight",
 ]
 
 
@@ -47,6 +54,40 @@ def test_quota_error_is_classified_as_quota():
 def test_plain_429_is_still_rate_limit():
     exc_class, _ = classify_error(Exception("429 Too Many Requests"))
     assert exc_class is RateLimitError
+
+
+def test_anthropic_low_credit_is_quota():
+    exc_class, _ = classify_error(
+        Exception(
+            "Error code: 400 - {'type': 'error', 'error': {'type': "
+            "'invalid_request_error', 'message': 'Your credit balance is too low "
+            "to access the Anthropic API.'}}"
+        )
+    )
+    assert exc_class is QuotaExceededError
+
+
+def test_billing_mention_alone_is_not_quota():
+    exc_class, _ = classify_error(
+        Exception("503 Service Unavailable: billing service temporarily down")
+    )
+    assert exc_class is not QuotaExceededError
+
+
+@pytest.mark.asyncio
+async def test_embedding_quota_error_is_raised_unwrapped_without_retries():
+    mock_model = MagicMock()
+    mock_model.model_name = "test-embedder"
+    mock_model.aembed = AsyncMock(side_effect=Exception(QUOTA_MESSAGE))
+
+    with patch(
+        "open_notebook.ai.models.model_manager.get_embedding_model",
+        new=AsyncMock(return_value=mock_model),
+    ):
+        with pytest.raises(QuotaExceededError):
+            await generate_embeddings(["text"])
+
+    assert mock_model.aembed.call_count == 1
 
 
 @pytest.mark.parametrize("command_id", RETRY_COMMANDS)

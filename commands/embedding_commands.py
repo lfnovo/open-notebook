@@ -97,6 +97,15 @@ async def _embed_record(
         cmd_id = get_command_id(input_data)
         logger.error(f"Failed to embed {kind} {record_id} (command: {cmd_id}): {e}")
         return None, processing_time, str(e)
+    except QuotaExceededError as e:
+        # Permanent until the user adds credit; re-raise so the job is marked
+        # failed (stop_on prevents automatic retries).
+        cmd_id = get_command_id(input_data)
+        logger.error(
+            f"Failed to embed {kind} {record_id} (command: {cmd_id}), "
+            f"provider quota exhausted: {e}"
+        )
+        raise
     except Exception as e:
         # Transient failure - will be retried (surreal-commands logs final failure)
         cmd_id = get_command_id(input_data)

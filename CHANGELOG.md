@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The source installation guides now use `127.0.0.1` for SurrealDB started with `make database`, matching the address published by Docker Compose (#1664).
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

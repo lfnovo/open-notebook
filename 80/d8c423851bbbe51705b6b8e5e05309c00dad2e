@@ -1,0 +1,27 @@
+docs/7-DEVELOPMENT/architecture.md
+  s_d0901bddb460d4::t_d598b056603b27 90
+docs/7-DEVELOPMENT/decisions/ADR-015-graph-streamed-chat-turns.md
+  s_d0901bddb460d4::t_577df6c7c19a45 1,5,9,13,15-19,23-26,30-34
+docs/7-DEVELOPMENT/decisions/README.md
+  s_d0901bddb460d4::t_eac7fcdeadb4c7 58
+open_notebook/graphs/chat.py
+  s_d0901bddb460d4::t_d1aba349bbde3b 61
+tests/test_empty_model_reply.py
+  s_d0901bddb460d4::t_10f5dc822a50fa 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80d8c423851bbbe51705b6b8e5e05309c00dad2e",
+  "prompts": {},
+  "sessions": {
+    "s_d0901bddb460d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d6292b0-21e2-426b-8b6a-ab7089a387f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

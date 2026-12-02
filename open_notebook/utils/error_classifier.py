@@ -14,6 +14,7 @@ from open_notebook.exceptions import (
     ExternalServiceError,
     NetworkError,
     OpenNotebookError,
+    QuotaExceededError,
     RateLimitError,
 )
 
@@ -24,6 +25,23 @@ _CLASSIFICATION_RULES: list[tuple[list[str], type[OpenNotebookError], str | None
         ["authentication", "unauthorized", "invalid api key", "invalid_api_key", "401"],
         AuthenticationError,
         "Authentication failed. Please check your API key in Manage -> Models.",
+    ),
+    # Exhausted credit/quota: must come before the rate-limit rule (OpenAI
+    # answers 429 insufficient_quota) because retrying cannot fix it
+    (
+        [
+            "insufficient_quota",
+            "no credits remaining",
+            "exceeded your current quota",
+            "credit_balance_exhausted",
+            "organization_usage_limit_exceeded",
+            "organization_spend_limit_exceeded",
+            "project_spend_limit_exceeded",
+            "credit balance is too low",
+            "insufficient credit",
+        ],
+        QuotaExceededError,
+        "The AI provider reports no remaining credit or quota. Add credit or switch the default model in Manage -> Models.",
     ),
     # Rate limit errors
     (

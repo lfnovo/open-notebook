@@ -18,6 +18,7 @@ from open_notebook.exceptions import (
     IncompleteGenerationError,
     InvalidInputError,
     NotFoundError,
+    QuotaExceededError,
 )
 
 try:
@@ -90,6 +91,7 @@ async def _replace_placeholder_title(input_data: SourceProcessingInput) -> None:
             ContextLengthExceededError,
             IncompleteGenerationError,
             NotFoundError,
+            QuotaExceededError,
         ],  # Don't retry validation/config errors, incomplete generations, or a
         # record deleted mid-processing (NotFoundError means "missing", never a
         # DB failure: ObjectModel.get raises DatabaseOperationError for those)
@@ -197,6 +199,15 @@ async def process_source_command(
         )
         await _replace_placeholder_title(input_data)
         raise  # Preserve failed job status; stop_on prevents automatic retries.
+    except QuotaExceededError as e:
+        # The provider has no credit or quota left: permanent until the user
+        # adds credit, and stop_on prevents automatic retries.
+        logger.error(
+            f"Source processing failed (permanent), provider quota exhausted "
+            f"for source {input_data.source_id}: {e}"
+        )
+        await _replace_placeholder_title(input_data)
+        raise
     except NotFoundError as e:
         # E.g. the source was deleted while extraction ran (save_source re-reads
         # it). Permanent: stop_on prevents retries that would starve the queue.
@@ -261,6 +272,7 @@ class RunTransformationOutput(CommandOutput):
             IncompleteGenerationError,
             InvalidInputError,
             NotFoundError,
+            QuotaExceededError,
         ],  # Don't retry validation/config errors, incomplete generations, or
         # a source/transformation deleted before the job ran
         "retry_log_level": "warning",
@@ -326,6 +338,14 @@ async def run_transformation_command(
             processing_time=processing_time,
         )
 
+    except QuotaExceededError as e:
+        # The provider has no credit or quota left: permanent until the user
+        # adds credit, and stop_on prevents automatic retries.
+        logger.error(
+            f"Transformation {input_data.transformation_id} failed (permanent) "
+            f"on source {input_data.source_id}, provider quota exhausted: {e}"
+        )
+        raise
     except (IncompleteGenerationError, InvalidInputError, NotFoundError) as e:
         # e.g. the source has no text to transform
         logger.error(

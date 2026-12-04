@@ -324,7 +324,7 @@ export const koKR = {
     sourceRequeuedDesc: "소스가 재처리 대기열에 추가되었습니다.",
     failedToRetry: "재시도 실패",
     sourcesAddedToNotebook: "소스 {{count}}개를 노트북에 추가했습니다",
-    failedToAddSourcesToNotebook: "노트북에 소스 추가를 실패했습니다",
+    failedToAddSourcesToNotebook: "노트북에 소스를 추가하지 못했습니다",
     partialAddSuccess: "{{success}}개 추가 성공, {{failed}}개 실패",
     sourceRemovedFromNotebook: "노트북에서 소스를 제거했습니다",
     failedToRemoveSourceFromNotebook: "노트북에서 소스 제거에 실패했습니다",

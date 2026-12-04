@@ -34,7 +34,8 @@ export interface ReferenceData {
 // One or more type prefixes, then the id. Models sometimes stack prefixes
 // (`source:source:abc`, or `insight:source_insight:abc` when they put the short
 // alias before an id that already carries its table): all of them are skipped.
-// `source_insight` comes first in the alternation so it wins over `source`.
+// Each prefix must be followed by `:`, so `source` never matches the start of
+// `source_insight:`; the order of the alternation does not matter.
 // A new RegExp per call: the global flag keeps its position in lastIndex.
 function referencePattern(): RegExp {
   return /((?:(?:source_insight|insight|note|source):)+)([a-zA-Z0-9_]+)/g

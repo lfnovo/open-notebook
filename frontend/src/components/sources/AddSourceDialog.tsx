@@ -57,7 +57,8 @@ const createSourceSchema = z.object({
   }
   return true
 }, {
-  message: 'Please provide the required content for the selected source type',
+  // Translation keys: SourceTypeStep shows them through t().
+  message: 'sources.sourceContentRequired',
   path: ['type'],
 }).refine((data) => {
   // Make title mandatory for text sources
@@ -66,7 +67,7 @@ const createSourceSchema = z.object({
   }
   return true
 }, {
-  message: 'Title is required for text sources',
+  message: 'sources.titleRequired',
   path: ['title'],
 })
 

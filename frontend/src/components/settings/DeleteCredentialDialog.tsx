@@ -81,7 +81,7 @@ export function DeleteCredentialDialog({
                   <Label>Migrate models to:</Label>
                   <Select value={migrateToId} onValueChange={setMigrateToId}>
                     <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select credential" />
+                      <SelectValue placeholder={t('apiKeys.selectCredential')} />
                     </SelectTrigger>
                     <SelectContent>
                       {otherCredentials.map(c => (

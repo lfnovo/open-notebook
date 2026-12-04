@@ -23,6 +23,7 @@ import { ContextMode } from '../[id]/page'
 import type { SourceBulkAction } from '@/lib/utils/source-context'
 import { CollapsibleColumn, createCollapseButton } from '@/components/notebooks/CollapsibleColumn'
 import { useNotebookColumnsStore } from '@/lib/stores/notebook-columns-store'
+import { useIsDesktop } from '@/lib/hooks/use-media-query'
 import { useTranslation } from '@/lib/hooks/use-translation'
 
 interface SourcesColumnProps {
@@ -67,7 +68,11 @@ export function SourcesColumn({
   const removeFromNotebook = useRemoveSourceFromNotebook()
 
   // Collapsible column state
-  const { sourcesCollapsed, toggleSources } = useNotebookColumnsStore()
+  const { sourcesCollapsed: storedSourcesCollapsed, toggleSources } = useNotebookColumnsStore()
+  // The collapse-into-a-strip affordance only makes sense on desktop, where the three columns compete for width.
+  // On mobile a tab is already the whole screen, so a stored desktop preference must not collapse it there.
+  const isDesktop = useIsDesktop()
+  const sourcesCollapsed = isDesktop && storedSourcesCollapsed
   const collapseButton = useMemo(
     () => createCollapseButton(toggleSources, t('navigation.sources')),
     [toggleSources, t('navigation.sources')]

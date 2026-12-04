@@ -32,9 +32,11 @@ vi.mock('@/lib/hooks/use-notes', () => ({
   useDeleteNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }))
 
+const columnsStore = vi.hoisted(() => ({ notesCollapsed: false }))
+
 vi.mock('@/lib/stores/notebook-columns-store', () => ({
   useNotebookColumnsStore: () => ({
-    notesCollapsed: false,
+    notesCollapsed: columnsStore.notesCollapsed,
     toggleNotes: vi.fn(),
   }),
 }))
@@ -63,6 +65,23 @@ function renderNotes(notes: NoteResponse[]) {
 describe('NotesColumn', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    columnsStore.notesCollapsed = false
+  })
+
+  it('honours the stored collapse preference by default (desktop columns)', () => {
+    columnsStore.notesCollapsed = true
+    render(<NotesColumn notes={[existingNote]} isLoading={false} notebookId={notebookId} />)
+
+    expect(screen.queryByText('common.writeNote')).not.toBeInTheDocument()
+  })
+
+  it('ignores the stored collapse preference when not collapsible (mobile tabs)', () => {
+    columnsStore.notesCollapsed = true
+    render(
+      <NotesColumn notes={[existingNote]} isLoading={false} notebookId={notebookId} collapsible={false} />
+    )
+
+    expect(screen.getByText('common.writeNote')).toBeInTheDocument()
   })
 
   it('opens, closes, and reopens the editor in create mode with loaded notes', () => {

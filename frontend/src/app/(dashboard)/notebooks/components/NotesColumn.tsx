@@ -25,10 +25,11 @@ import { useDeleteNote } from '@/lib/hooks/use-notes'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { CollapsibleColumn, createCollapseButton } from '@/components/notebooks/CollapsibleColumn'
 import { useNotebookColumnsStore } from '@/lib/stores/notebook-columns-store'
-import { useIsDesktop } from '@/lib/hooks/use-media-query'
 import { useTranslation } from '@/lib/hooks/use-translation'
 
 interface NotesColumnProps {
+  /** False on the mobile tabs: the desktop collapse preference does not apply there. */
+  collapsible?: boolean
   notes?: NoteResponse[]
   isLoading: boolean
   notebookId: string
@@ -43,7 +44,8 @@ export function NotesColumn({
   notebookId,
   contextSelections,
   onContextModeChange,
-  onBulkContextModeChange
+  onBulkContextModeChange,
+  collapsible = true,
 }: NotesColumnProps) {
   const { t, language } = useTranslation()
   const [editorOpen, setEditorOpen] = useState(false)
@@ -55,9 +57,7 @@ export function NotesColumn({
 
   // Collapsible column state
   const { notesCollapsed: storedNotesCollapsed, toggleNotes } = useNotebookColumnsStore()
-  // Same as SourcesColumn: ignore the stored desktop collapse preference on mobile.
-  const isDesktop = useIsDesktop()
-  const notesCollapsed = isDesktop && storedNotesCollapsed
+  const notesCollapsed = collapsible && storedNotesCollapsed
   const notesLabel = t('common.notes')
   const collapseButton = useMemo(
     () => createCollapseButton(toggleNotes, notesLabel),

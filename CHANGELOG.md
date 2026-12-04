@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Retried source jobs no longer save duplicate insights.** When embedding submission fails after saving an insight, `create_insight` now logs the error instead of retrying the insert (the insight can be embedded later via Rebuild Embeddings). When `process_source` retries after a transient failure, transformations that already produced an insight on the source are skipped (#1665)
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

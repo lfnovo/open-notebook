@@ -154,6 +154,24 @@ async def process_source_command(
         # 3. Process source with all notebooks
         logger.info(f"Processing source with {len(input_data.notebook_ids)} notebooks")
 
+        # Skip transformations that already produced an insight on this source
+        # so a process_source retry only runs the remaining ones (#1665).
+        if transformations:
+            existing_insights = await source.get_insights()
+            existing_types = {insight.insight_type for insight in existing_insights}
+            if existing_types:
+                skipped = [
+                    t.title for t in transformations if t.title in existing_types
+                ]
+                if skipped:
+                    logger.info(
+                        f"Skipping transformations already saved for source "
+                        f"{source.id}: {skipped}"
+                    )
+                transformations = [
+                    t for t in transformations if t.title not in existing_types
+                ]
+
         # Execute source_graph with all notebooks.
         # LangGraph accepts a partial state dict at runtime, but its typed
         # overloads require the full state type (langgraph typing limitation).

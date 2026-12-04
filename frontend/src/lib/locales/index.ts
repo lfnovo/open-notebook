@@ -12,6 +12,7 @@ import { esES } from './es-ES';
 import { deDE } from './de-DE';
 import { plPL } from './pl-PL';
 import { trTR } from './tr-TR';
+import { koKR } from './ko-KR';
 
 export const resources = {
   'zh-CN': { translation: zhCN },
@@ -28,6 +29,7 @@ export const resources = {
   'de-DE': { translation: deDE },
   'pl-PL': { translation: plPL },
   'tr-TR': { translation: trTR },
+  'ko-KR': { translation: koKR },
 } as const;
 
 export type TranslationKeys = typeof enUS;
@@ -41,6 +43,7 @@ export type Language = {
 
 export const languages: Language[] = [
   { code: 'en-US', label: 'English' },
+  { code: 'ko-KR', label: '한국어' },
   { code: 'tr-TR', label: 'Türkçe' },
   { code: 'ca-ES', label: 'Català' },
   { code: 'zh-CN', label: '简体中文' },
@@ -56,4 +59,4 @@ export const languages: Language[] = [
   { code: 'pl-PL', label: 'Polski' },
 ];
 
-export { zhCN, enUS, zhTW, ptBR, jaJP, itIT, frFR, ruRU, bnIN, caES, esES, deDE, plPL, trTR };
+export { zhCN, enUS, zhTW, ptBR, jaJP, itIT, frFR, ruRU, bnIN, caES, esES, deDE, plPL, trTR, koKR };

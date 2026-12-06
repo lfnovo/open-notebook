@@ -204,7 +204,7 @@ export const idID = {
     create: "Buat",
     manage: "Kelola",
     sources: "Sumber",
-    notebooks: "Notebook",
+    notebooks: "Buku Catatan",
     askAndSearch: "Tanya dan Cari",
     podcasts: "Podcast",
     models: "Model",    transformations: "Transformasi",

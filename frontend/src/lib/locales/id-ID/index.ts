@@ -38,7 +38,7 @@ export const idID = {
     done: "Selesai",
     processing: "Memproses...",
     creating: "Membuat...",
-    linked: "Tautkan",
+    linked: "Tertaut",
     adding: "Menambahkan...",
     addSelected: "Tambah yang Dipilih",
     customModel: "Model Kustom",

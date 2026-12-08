@@ -412,6 +412,7 @@ export const zhCN = {
     retry: "重试",
     addExistingTitle: "添加现有来源",
     addExistingDesc: "从您的所有笔记本中选择已有的来源添加到当前笔记本。",
+    searchFailed: "搜索失败，请重试。",
     searchPlaceholder: "通过名称或 URL 搜索来源...",
     noNotebooksFound: "未找到笔记本。",
     showingFirst100: "仅显示前 100 个来源。请使用搜索功能查找特定来源。",

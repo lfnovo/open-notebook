@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useDebounce } from 'use-debounce'
-import { Search, Link2, LoaderIcon, FileText, Link as LinkIcon, Upload } from 'lucide-react'
+import { Search, Link2, LoaderIcon, FileText, Link as LinkIcon, Upload, AlertCircle } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -43,6 +43,7 @@ export function AddExistingSourceDialog({
   const [allSources, setAllSources] = useState<SourceListResponse[]>([])
   const [filteredSources, setFilteredSources] = useState<SourceListResponse[]>([])
   const [isSearching, setIsSearching] = useState(false)
+  const [searchError, setSearchError] = useState(false)
 
   // Get sources already in this notebook
   const { data: currentNotebookSources } = useSources(notebookId)
@@ -76,6 +77,7 @@ export function AddExistingSourceDialog({
   const performSearch = useCallback(async () => {
     if (!debouncedSearchQuery.trim()) {
       // Empty query - show all sources
+      setSearchError(false)
       setFilteredSources(allSources)
       setIsSearching(false)
       return
@@ -83,6 +85,7 @@ export function AddExistingSourceDialog({
 
     try {
       setIsSearching(true)
+      setSearchError(false)
       const response = await searchApi.search({
         query: debouncedSearchQuery,
         type: 'text',
@@ -112,8 +115,8 @@ export function AddExistingSourceDialog({
       setFilteredSources(sources)
     } catch (error) {
       console.error('Error searching sources:', error)
-      // On error, fall back to showing all sources
-      setFilteredSources(allSources)
+      setSearchError(true)
+      setFilteredSources([])
     } finally {
       setIsSearching(false)
     }
@@ -136,6 +139,8 @@ export function AddExistingSourceDialog({
 
     performSearch()
   }, [debouncedSearchQuery, allSources, performSearch])
+
+  const showSearchError = searchError && Boolean(debouncedSearchQuery.trim())
 
   const handleToggleSource = (sourceId: string) => {
     setSelectedSourceIds(prev =>
@@ -212,6 +217,14 @@ export function AddExistingSourceDialog({
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                 <LoaderIcon className="h-12 w-12 mb-2 animate-spin" />
                 <p>{t('common.loading')}</p>
+              </div>
+            ) : showSearchError ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center h-[200px] px-4 text-center text-destructive"
+              >
+                <AlertCircle className="h-12 w-12 mb-2 opacity-80" />
+                <p>{t('sources.searchFailed')}</p>
               </div>
             ) : filteredSources.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">

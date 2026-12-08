@@ -412,6 +412,7 @@ export const trTR = {
     retry: "Yeniden Dene",
     addExistingTitle: "Mevcut Kaynakları Ekle",
     addExistingDesc: "Mevcut defterlerinizdeki kaynakları seçerek mevcut deftere ekleyin.",
+    searchFailed: "Arama başarısız oldu. Tekrar deneyin.",
     searchPlaceholder: "Kaynakları ad veya URL ile arayın...",
     noNotebooksFound: "Defter bulunamadı.",
     showingFirst100: "İlk 100 kaynak gösteriliyor. Belirli olanları bulmak için arama yapın.",

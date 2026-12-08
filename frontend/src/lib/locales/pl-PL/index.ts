@@ -412,6 +412,7 @@ export const plPL = {
     retry: "Ponów",
     addExistingTitle: "Dodaj istniejące źródła",
     addExistingDesc: "Wybierz istniejące źródła ze wszystkich notatników, aby dodać je do bieżącego.",
+    searchFailed: "Wyszukiwanie nie powiodło się. Spróbuj ponownie.",
     searchPlaceholder: "Szukaj źródeł po nazwie lub adresie URL...",
     noNotebooksFound: "Nie znaleziono notatników.",
     showingFirst100: "Wyświetlanie pierwszych 100 źródeł. Użyj wyszukiwania, aby znaleźć konkretne.",

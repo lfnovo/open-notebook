@@ -412,6 +412,7 @@ export const esES = {
     retry: "Reintentar",
     addExistingTitle: "Agregar fuentes existentes",
     addExistingDesc: "Selecciona fuentes existentes de todos tus cuadernos para agregar al actual.",
+    searchFailed: "Error en la búsqueda. Inténtalo de nuevo.",
     searchPlaceholder: "Buscar fuentes por nombre o URL...",
     noNotebooksFound: "No se encontraron cuadernos.",
     showingFirst100: "Mostrando las primeras 100 fuentes. Usa la búsqueda para encontrar una específica.",

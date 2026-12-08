@@ -412,6 +412,7 @@ export const zhTW = {
     retry: "重試",
     addExistingTitle: "新增現有來源",
     addExistingDesc: "從您的所有筆記本中選擇已有的來源新增到當前筆記本。",
+    searchFailed: "搜尋失敗，請重試。",
     searchPlaceholder: "通過名稱或 URL 搜尋來源...",
     noNotebooksFound: "未找到筆記本。",
     showingFirst100: "僅顯示前 100 個來源。請使用搜尋功能查找特定來源。",

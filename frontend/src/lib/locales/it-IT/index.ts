@@ -412,6 +412,7 @@ export const itIT = {
     retry: "Riprova",
     addExistingTitle: "Aggiungi fonti esistenti",
     addExistingDesc: "Seleziona fonti esistenti da tutti i tuoi quaderni per aggiungerle a quello corrente.",
+    searchFailed: "Ricerca non riuscita. Riprova.",
     searchPlaceholder: "Cerca fonti per nome o URL...",
     noNotebooksFound: "Nessun quaderno trovato.",
     showingFirst100: "Mostrate le prime 100 fonti. Usa la ricerca per trovarne di specifiche.",

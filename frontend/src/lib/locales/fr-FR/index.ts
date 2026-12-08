@@ -412,6 +412,7 @@ export const frFR = {
     retry: "Réessayer",
     addExistingTitle: "Ajouter des sources existantes",
     addExistingDesc: "Sélectionnez des sources existantes parmi tous vos carnets pour les ajouter au carnet actuel.",
+    searchFailed: "Échec de la recherche. Veuillez réessayer.",
     searchPlaceholder: "Rechercher des sources par nom ou URL...",
     noNotebooksFound: "Aucun carnet trouvé.",
     showingFirst100: "Affichage des 100 premières sources. Utilisez la recherche pour en trouver des spécifiques.",

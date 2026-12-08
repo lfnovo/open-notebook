@@ -412,6 +412,7 @@ export const jaJP = {
     retry: "再試行",
     addExistingTitle: "既存ソースを追加",
     addExistingDesc: "すべてのノートブックから既存のソースを選択して現在のノートブックに追加します。",
+    searchFailed: "検索に失敗しました。もう一度お試しください。",
     searchPlaceholder: "名前またはURLでソースを検索...",
     noNotebooksFound: "ノートブックが見つかりません。",
     showingFirst100: "最初の100件を表示中。検索で特定のソースを探してください。",

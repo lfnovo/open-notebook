@@ -412,6 +412,7 @@ export const ptBR = {
     retry: "Tentar Novamente",
     addExistingTitle: "Adicionar Fontes Existentes",
     addExistingDesc: "Selecione fontes existentes de todos os seus cadernos para adicionar ao atual.",
+    searchFailed: "Falha na busca. Tente novamente.",
     searchPlaceholder: "Buscar fontes por nome ou URL...",
     noNotebooksFound: "Nenhum caderno encontrado.",
     showingFirst100: "Mostrando as primeiras 100 fontes. Use a busca para encontrar específicas.",

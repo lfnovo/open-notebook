@@ -410,6 +410,7 @@ export const enUS = {
     retry: "Retry",
     addExistingTitle: "Add Existing Sources",
     addExistingDesc: "Select existing sources from across all your notebooks to add to the current one.",
+    searchFailed: "Search failed. Try again.",
     searchPlaceholder: "Search sources by name or URL...",
     noNotebooksFound: "No notebooks found.",
     showingFirst100: "Showing first 100 sources. Use search to find specific ones.",

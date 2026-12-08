@@ -412,6 +412,7 @@ export const caES = {
     retry: "Reintenta",
     addExistingTitle: "Afegeix fonts existents",
     addExistingDesc: "Selecciona fonts existents de tots els teus quaderns per afegir-les a l'actual.",
+    searchFailed: "La cerca ha fallat. Torna-ho a provar.",
     searchPlaceholder: "Cerca fonts per nom o URL...",
     noNotebooksFound: "No s'ha trobat cap quadern.",
     showingFirst100: "Es mostren les primeres 100 fonts. Utilitza la cerca per trobar-ne d'específiques.",

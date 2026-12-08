@@ -70,4 +70,43 @@ describe('AddExistingSourceDialog', () => {
     expect(screen.getByText('Direct source match')).toBeInTheDocument()
     expect(screen.queryByText('Insight from same source')).not.toBeInTheDocument()
   })
+
+  it('shows an error instead of falling back to the unfiltered list when search fails', async () => {
+    mockList.mockResolvedValue([
+      {
+        id: 'source:unfiltered',
+        title: 'Unfiltered Source',
+        topics: [],
+        asset: null,
+        embedded: false,
+        embedded_chunks: 0,
+        insights_count: 0,
+        created: '2026-01-01T00:00:00Z',
+        updated: '2026-01-01T00:00:00Z',
+      },
+    ])
+    mockSearch.mockRejectedValue(new Error('Network error'))
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    await waitFor(() => expect(screen.getByText('Unfiltered Source')).toBeInTheDocument())
+
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'missing' } })
+
+    await waitFor(() => expect(mockSearch).toHaveBeenCalled())
+    expect(screen.getByRole('alert')).toHaveTextContent('sources.searchFailed')
+    expect(screen.queryByText('Unfiltered Source')).not.toBeInTheDocument()
+    expect(input.value).toBe('missing')
+
+    fireEvent.change(input, { target: { value: '' } })
+    await waitFor(() => expect(screen.getByText('Unfiltered Source')).toBeInTheDocument())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })

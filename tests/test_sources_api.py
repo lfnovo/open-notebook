@@ -209,7 +209,7 @@ class TestRetrySourceProcessing:
         assert "not associated with any notebooks" in response.json()["detail"]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("status", ["running", "queued"])
+    @pytest.mark.parametrize("status", ["new", "running"])
     @patch(
         "api.routers.sources.CommandService.submit_command_job", new_callable=AsyncMock
     )
@@ -230,6 +230,35 @@ class TestRetrySourceProcessing:
         assert response.status_code == 400
         assert "already processing" in response.json()["detail"]
         mock_submit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("status", ["completed", "failed", "canceled", "unknown"])
+    @patch(
+        "api.routers.sources.CommandService.submit_command_job", new_callable=AsyncMock
+    )
+    @patch("api.routers.sources.repo_query", new_callable=AsyncMock)
+    @patch("api.routers.sources.Source.get", new_callable=AsyncMock)
+    async def test_retry_allowed_when_command_finished_or_unknown(
+        self, mock_get, mock_repo_query, mock_submit, status, client
+    ):
+        source = MagicMock()
+        source.id = "source:1"
+        source.command = "command:123"
+        source.get_status = AsyncMock(return_value=status)
+        source.title = "My source"
+        source.topics = []
+        source.full_text = None
+        source.asset = MagicMock(file_path=None, url="https://example.com/post")
+        source.save = AsyncMock()
+        source.get_embedded_chunks = AsyncMock(return_value=0)
+        mock_get.return_value = source
+        mock_repo_query.return_value = ["notebook:1"]
+        mock_submit.return_value = "command:456"
+
+        response = client.post("/api/sources/source:1/retry")
+
+        assert response.status_code == 200
+        mock_submit.assert_awaited_once()
 
     @pytest.mark.asyncio
     @patch(

@@ -1190,7 +1190,9 @@ async def retry_source_processing(source_id: str):
                 # Continue with retry if we can't check status
 
             # Raised outside the try so the broad except above can't swallow it.
-            if status in ["running", "queued"]:
+            # surreal-commands reports a job still waiting in the queue as "new"
+            # (its statuses are new/running/completed/failed/canceled).
+            if status in ["new", "running"]:
                 raise HTTPException(
                     status_code=400,
                     detail="Source is already processing. Cannot retry while processing is active.",

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Docling options follow the document engine.** In Settings → Content Processing, OCR, formulas, image descriptions and the vision endpoint fields are disabled while the document engine is **Simple**, which never uses them, with a hint explaining why. Their saved values are kept (#1651)
+
 ### Fixed
 - **Text search no longer scans the whole library.** The notebook scope added in migration 24 made SurrealDB ignore the full-text indexes, so every text search read every row of the tables it searches, embeddings included, even when nothing matched. Migration 29 restores the indexes for scoped and unscoped searches; results and their order are unchanged (#1636)
 

@@ -1,4 +1,4 @@
-# ADR-0XX: Citations render through one remark plugin, not per-surface string pre-processing
+# ADR-016: Citations render through one remark plugin, not per-surface string pre-processing
 
 - **Status**: Accepted
 - **Date**: 2026-11

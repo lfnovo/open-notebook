@@ -414,6 +414,8 @@ export const esES = {
     addExistingDesc: "Selecciona fuentes existentes de todos tus cuadernos para agregar al actual.",
     searchPlaceholder: "Buscar fuentes por nombre o URL...",
     noNotebooksFound: "No se encontraron cuadernos.",
+    searchFailed: "Búsqueda fallida",
+    searchFailedDesc: "No se pudieron buscar las fuentes. Inténtalo de nuevo.",
     showingFirst100: "Mostrando las primeras 100 fuentes. Usa la búsqueda para encontrar una específica.",
     selectedCount_one: "{{count}} fuente seleccionada",
     selectedCount_zero: "{{count}} fuentes seleccionadas",

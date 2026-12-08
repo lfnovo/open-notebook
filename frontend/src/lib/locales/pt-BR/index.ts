@@ -414,6 +414,8 @@ export const ptBR = {
     addExistingDesc: "Selecione fontes existentes de todos os seus cadernos para adicionar ao atual.",
     searchPlaceholder: "Buscar fontes por nome ou URL...",
     noNotebooksFound: "Nenhum caderno encontrado.",
+    searchFailed: "Falha na pesquisa",
+    searchFailedDesc: "Não foi possível pesquisar as fontes. Tente novamente.",
     showingFirst100: "Mostrando as primeiras 100 fontes. Use a busca para encontrar específicas.",
     selectedCount_one: "{{count}} fonte selecionada",
     selectedCount_zero: "{{count}} fonte selecionada",

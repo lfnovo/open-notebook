@@ -417,6 +417,8 @@ export const deDE = {
     addExistingDesc: "Wähle vorhandene Quellen aus allen Notebooks aus, um sie dem aktuellen Notebook hinzuzufügen.",
     searchPlaceholder: "Quellen nach Name oder URL suchen...",
     noNotebooksFound: "Keine Notebooks gefunden.",
+    searchFailed: "Suche fehlgeschlagen",
+    searchFailedDesc: "Quellen konnten nicht durchsucht werden. Versuche es erneut.",
     showingFirst100: "Die ersten 100 Quellen werden angezeigt. Nutze die Suche, um bestimmte Quellen zu finden.",
     selectedCount_one: "{{count}} Quelle ausgewählt",
     selectedCount_zero: "{{count}} Quellen ausgewählt",

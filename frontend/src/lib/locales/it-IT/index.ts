@@ -414,6 +414,8 @@ export const itIT = {
     addExistingDesc: "Seleziona fonti esistenti da tutti i tuoi quaderni per aggiungerle a quello corrente.",
     searchPlaceholder: "Cerca fonti per nome o URL...",
     noNotebooksFound: "Nessun quaderno trovato.",
+    searchFailed: "Ricerca fallita",
+    searchFailedDesc: "Impossibile cercare le fonti. Riprova.",
     showingFirst100: "Mostrate le prime 100 fonti. Usa la ricerca per trovarne di specifiche.",
     selectedCount_one: "{{count}} fonte selezionata",
     selectedCount_zero: "{{count}} fonti selezionate",

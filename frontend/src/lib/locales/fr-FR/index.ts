@@ -414,6 +414,8 @@ export const frFR = {
     addExistingDesc: "Sélectionnez des sources existantes parmi tous vos carnets pour les ajouter au carnet actuel.",
     searchPlaceholder: "Rechercher des sources par nom ou URL...",
     noNotebooksFound: "Aucun carnet trouvé.",
+    searchFailed: "Recherche échouée",
+    searchFailedDesc: "Impossible de rechercher les sources. Réessayez.",
     showingFirst100: "Affichage des 100 premières sources. Utilisez la recherche pour en trouver des spécifiques.",
     selectedCount_one: "{{count}} source sélectionnée",
     selectedCount_zero: "{{count}} source sélectionnée",

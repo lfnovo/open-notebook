@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Citations in a note are now clickable.** A note written by a model, or saved from a chat answer, kept showing its `[source:abc123]` / `[note:xyz]` markers as plain text while the same text rendered as a link in the chat. The note editor's preview now renders those markers as compact citations (`[source]`, `[note]`, `[insight]`) that open the referenced source, note or insight, and a note card shows the compact marker instead of the raw id. Markdown inside code blocks is left alone (#1647)
+- **The "Add existing source" dialog shows a search error instead of silently falling back to the unfiltered list.** When the search request failed (timeout, server error), the dialog kept showing the same sources as if the search had worked, making it look like typing did nothing (#1695)
 - **Text search no longer scans the whole library.** The notebook scope added in migration 24 made SurrealDB ignore the full-text indexes, so every text search read every row of the tables it searches, embeddings included, even when nothing matched. Migration 29 restores the indexes for scoped and unscoped searches; results and their order are unchanged (#1636)
 
 ## [1.16.0] - 2026-11-29

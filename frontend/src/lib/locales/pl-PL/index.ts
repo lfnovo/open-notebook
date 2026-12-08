@@ -414,6 +414,8 @@ export const plPL = {
     addExistingDesc: "Wybierz istniejące źródła ze wszystkich notatników, aby dodać je do bieżącego.",
     searchPlaceholder: "Szukaj źródeł po nazwie lub adresie URL...",
     noNotebooksFound: "Nie znaleziono notatników.",
+    searchFailed: "Wyszukiwanie nie powiodło się",
+    searchFailedDesc: "Nie udało się przeszukać źródeł. Spróbuj ponownie.",
     showingFirst100: "Wyświetlanie pierwszych 100 źródeł. Użyj wyszukiwania, aby znaleźć konkretne.",
     selectedCount_one: "Zaznaczono źródeł: {{count}}",
     selectedCount_zero: "Zaznaczono źródeł: {{count}}",

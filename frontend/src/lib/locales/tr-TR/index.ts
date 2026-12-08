@@ -414,6 +414,8 @@ export const trTR = {
     addExistingDesc: "Mevcut defterlerinizdeki kaynakları seçerek mevcut deftere ekleyin.",
     searchPlaceholder: "Kaynakları ad veya URL ile arayın...",
     noNotebooksFound: "Defter bulunamadı.",
+    searchFailed: "Arama başarısız",
+    searchFailedDesc: "Kaynaklar aranamadı. Tekrar deneyin.",
     showingFirst100: "İlk 100 kaynak gösteriliyor. Belirli olanları bulmak için arama yapın.",
     selectedCount_one: "{{count}} kaynak seçildi",
     selectedCount_zero: "{{count}} kaynak seçildi",

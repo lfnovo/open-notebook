@@ -414,6 +414,8 @@ export const zhTW = {
     addExistingDesc: "從您的所有筆記本中選擇已有的來源新增到當前筆記本。",
     searchPlaceholder: "通過名稱或 URL 搜尋來源...",
     noNotebooksFound: "未找到筆記本。",
+    searchFailed: "搜尋失敗",
+    searchFailedDesc: "無法搜尋來源。請重試。",
     showingFirst100: "僅顯示前 100 個來源。請使用搜尋功能查找特定來源。",
     selectedCount_one: "已選擇 {{count}} 個來源",
     selectedCount_zero: "已選擇 {{count}} 個來源",

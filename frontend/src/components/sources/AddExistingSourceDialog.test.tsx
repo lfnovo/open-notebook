@@ -70,4 +70,23 @@ describe('AddExistingSourceDialog', () => {
     expect(screen.getByText('Direct source match')).toBeInTheDocument()
     expect(screen.queryByText('Insight from same source')).not.toBeInTheDocument()
   })
+
+  it('shows an error message when search fails instead of falling back to unfiltered list', async () => {
+    mockSearch.mockRejectedValueOnce(new Error('Search timeout'))
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    fireEvent.change(screen.getByPlaceholderText('sources.searchPlaceholder'), {
+      target: { value: 'test' },
+    })
+
+    await waitFor(() => expect(mockSearch).toHaveBeenCalled())
+    expect(screen.getByText('sources.searchFailed')).toBeInTheDocument()
+  })
 })

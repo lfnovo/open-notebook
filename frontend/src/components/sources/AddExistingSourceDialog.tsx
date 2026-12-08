@@ -43,6 +43,7 @@ export function AddExistingSourceDialog({
   const [allSources, setAllSources] = useState<SourceListResponse[]>([])
   const [filteredSources, setFilteredSources] = useState<SourceListResponse[]>([])
   const [isSearching, setIsSearching] = useState(false)
+  const [searchError, setSearchError] = useState(false)
 
   // Get sources already in this notebook
   const { data: currentNotebookSources } = useSources(notebookId)
@@ -75,14 +76,15 @@ export function AddExistingSourceDialog({
 
   const performSearch = useCallback(async () => {
     if (!debouncedSearchQuery.trim()) {
-      // Empty query - show all sources
       setFilteredSources(allSources)
       setIsSearching(false)
+      setSearchError(false)
       return
     }
 
     try {
       setIsSearching(true)
+      setSearchError(false)
       const response = await searchApi.search({
         query: debouncedSearchQuery,
         type: 'text',
@@ -112,8 +114,7 @@ export function AddExistingSourceDialog({
       setFilteredSources(sources)
     } catch (error) {
       console.error('Error searching sources:', error)
-      // On error, fall back to showing all sources
-      setFilteredSources(allSources)
+      setSearchError(true)
     } finally {
       setIsSearching(false)
     }
@@ -208,7 +209,12 @@ export function AddExistingSourceDialog({
 
           {/* Source List */}
           <ScrollArea className="h-[400px] border rounded-md">
-            {isSearching && filteredSources.length === 0 ? (
+            {searchError ? (
+              <div className="flex flex-col items-center justify-center h-[200px] text-destructive">
+                <p className="font-medium">{t('sources.searchFailed')}</p>
+                <p className="text-sm text-muted-foreground mt-1">{t('sources.searchFailedDesc')}</p>
+              </div>
+            ) : isSearching && filteredSources.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                 <LoaderIcon className="h-12 w-12 mb-2 animate-spin" />
                 <p>{t('common.loading')}</p>

@@ -414,6 +414,8 @@ export const jaJP = {
     addExistingDesc: "すべてのノートブックから既存のソースを選択して現在のノートブックに追加します。",
     searchPlaceholder: "名前またはURLでソースを検索...",
     noNotebooksFound: "ノートブックが見つかりません。",
+    searchFailed: "検索に失敗しました",
+    searchFailedDesc: "ソースを検索できませんでした。もう一度お試しください。",
     showingFirst100: "最初の100件を表示中。検索で特定のソースを探してください。",
     selectedCount_one: "{{count}}件選択中",
     selectedCount_zero: "{{count}}件選択中",

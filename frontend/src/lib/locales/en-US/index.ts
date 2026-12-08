@@ -412,6 +412,8 @@ export const enUS = {
     addExistingDesc: "Select existing sources from across all your notebooks to add to the current one.",
     searchPlaceholder: "Search sources by name or URL...",
     noNotebooksFound: "No notebooks found.",
+    searchFailed: "Search failed",
+    searchFailedDesc: "Could not search sources. Try again.",
     showingFirst100: "Showing first 100 sources. Use search to find specific ones.",
     selectedCount_one: "{{count}} source selected",
     selectedCount_zero: "{{count}} sources selected",

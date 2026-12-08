@@ -10,12 +10,24 @@ from surreal_commands.core.retry import build_async_retry_instance
 import commands  # noqa: F401  -- import registers the @command decorators
 from open_notebook.domain.notebook import PLACEHOLDER_SOURCE_TITLE, Source
 from open_notebook.exceptions import QuotaExceededError, RateLimitError
-from open_notebook.utils.embedding import generate_embeddings
+from open_notebook.utils.embedding import EMBEDDING_MAX_RETRIES, generate_embeddings
 from open_notebook.utils.error_classifier import classify_error
 
 QUOTA_MESSAGE = (
     "Error code: 429 - {'error': {'message': 'You exceeded your current quota, "
     "please check your plan and billing details.', 'type': 'insufficient_quota'}}"
+)
+
+# Gemini's per-minute rate limit uses the same "exceeded your current quota"
+# wording as OpenAI's exhausted-credit error, but it clears in seconds.
+GEMINI_PER_MINUTE_MESSAGE = (
+    "429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded "
+    "your current quota, please check your plan and billing details. For more "
+    "information on this error, head to: "
+    "https://ai.google.dev/gemini-api/docs/rate-limits.\\n* Quota exceeded for "
+    "metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, "
+    "limit: 10, model: gemini-2.0-flash\\nPlease retry in 41.6s.', "
+    "'status': 'RESOURCE_EXHAUSTED'}}"
 )
 
 RETRY_COMMANDS = [
@@ -58,6 +70,11 @@ def test_plain_429_is_still_rate_limit():
     assert exc_class is RateLimitError
 
 
+def test_gemini_per_minute_limit_is_rate_limit_not_quota():
+    exc_class, _ = classify_error(Exception(GEMINI_PER_MINUTE_MESSAGE))
+    assert exc_class is RateLimitError
+
+
 def test_anthropic_low_credit_is_quota():
     exc_class, _ = classify_error(
         Exception(
@@ -90,6 +107,25 @@ async def test_embedding_quota_error_is_raised_unwrapped_without_retries():
             await generate_embeddings(["text"])
 
     assert mock_model.aembed.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_embedding_gemini_per_minute_limit_is_retried():
+    mock_model = MagicMock()
+    mock_model.model_name = "test-embedder"
+    mock_model.aembed = AsyncMock(side_effect=Exception(GEMINI_PER_MINUTE_MESSAGE))
+
+    with (
+        patch(
+            "open_notebook.ai.models.model_manager.get_embedding_model",
+            new=AsyncMock(return_value=mock_model),
+        ),
+        patch("open_notebook.utils.embedding.asyncio.sleep", new=AsyncMock()),
+    ):
+        with pytest.raises(RuntimeError):
+            await generate_embeddings(["text"])
+
+    assert mock_model.aembed.call_count == EMBEDDING_MAX_RETRIES
 
 
 @pytest.mark.parametrize("command_id", RETRY_COMMANDS)

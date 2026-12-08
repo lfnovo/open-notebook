@@ -27,12 +27,14 @@ _CLASSIFICATION_RULES: list[tuple[list[str], type[OpenNotebookError], str | None
         "Authentication failed. Please check your API key in Manage -> Models.",
     ),
     # Exhausted credit/quota: must come before the rate-limit rule (OpenAI
-    # answers 429 insufficient_quota) because retrying cannot fix it
+    # answers 429 insufficient_quota) because retrying cannot fix it. Only
+    # explicit exhaustion codes and phrases: "exceeded your current quota" is
+    # left out because Gemini sends it with its per-minute 429 too, which
+    # must stay a retried RateLimitError.
     (
         [
             "insufficient_quota",
             "no credits remaining",
-            "exceeded your current quota",
             "credit_balance_exhausted",
             "organization_usage_limit_exceeded",
             "organization_spend_limit_exceeded",

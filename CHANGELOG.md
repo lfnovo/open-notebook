@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A provider with no credit left no longer blocks the queue.** When the AI provider reports exhausted credit or quota (OpenAI's `insufficient_quota`, Anthropic's "credit balance is too low" and similar codes), source processing, transformations and embedding jobs now fail on the first attempt with a message saying to add credit or switch the default model in **Manage → Models**, instead of retrying up to 15 times. Plain rate limits, including Gemini's per-minute quota errors, are still retried (#1660)
+
 ## [1.16.0] - 2026-11-29
 
 ### Added

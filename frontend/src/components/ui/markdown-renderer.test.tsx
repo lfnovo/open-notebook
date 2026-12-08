@@ -17,6 +17,23 @@ vi.mock('mermaid', () => ({ default: mermaidMock }))
 
 const DIAGRAM = '```mermaid\ngraph TD\n  A --> B\n```'
 
+// Render as a non-English UI: the compact citation label must follow the
+// locale instead of hard-coding the marker word.
+vi.mock('@/lib/hooks/use-translation', () => ({
+  useTranslation: () => ({
+    t: (key: string) =>
+      (
+        {
+          'common.source': 'Quelle',
+          'common.note': 'Notiz',
+          'common.insight': 'Erkenntnis',
+        } as Record<string, string>
+      )[key] ?? key,
+    language: 'de-DE',
+    setLanguage: vi.fn(),
+  }),
+}))
+
 describe('MarkdownRenderer', () => {
   it('renders basic markdown', () => {
     const { container } = render(<MarkdownRenderer>{'# Title\n\nSome **bold** text'}</MarkdownRenderer>)
@@ -242,5 +259,90 @@ describe('MarkdownRenderer mermaid blocks', () => {
     await waitFor(() =>
       expect(mermaidMock.initialize).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' }))
     )
+  })
+})
+
+describe('MarkdownRenderer citations', () => {
+  it('renders [source:id] / [note:id] as clickable citations and reports the target', () => {
+    const onReferenceClick = vi.fn()
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={onReferenceClick}>
+        {'Taken from [source:abc123] and [note:xyz].'}
+      </MarkdownRenderer>
+    )
+
+    const buttons = [...container.querySelectorAll('button')]
+    expect(buttons.map((button) => button.textContent)).toEqual(['[Quelle]', '[Notiz]'])
+
+    fireEvent.click(buttons[1])
+    expect(onReferenceClick).toHaveBeenCalledWith('note', 'xyz')
+  })
+
+  it('renders a citation as an inert marker (no dead #ref anchor) without a handler', () => {
+    const { container } = render(<MarkdownRenderer>{'Taken from [source:abc123].'}</MarkdownRenderer>)
+
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.textContent).toContain('[Quelle]')
+    // The raw marker with its id must be gone - that is the bug being fixed.
+    expect(container.textContent).not.toContain('abc123')
+  })
+
+  it('leaves citation markers inside code spans and code blocks untouched', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>
+        {'`[source:abc123]`\n\n```\n[source:abc123]\n```'}
+      </MarkdownRenderer>
+    )
+
+    expect(container.querySelector('button')).toBeNull()
+    expect(container.textContent?.match(/\[source:abc123\]/g)).toHaveLength(2)
+  })
+
+  it('keeps a caller-supplied link component (the chat numbers its own citations)', () => {
+    const customLink = ({ children }: { children?: React.ReactNode }) => (
+      <a data-testid="custom-link">{children}</a>
+    )
+    const { container } = render(
+      <MarkdownRenderer components={{ a: customLink }}>{'[source:abc123]'}</MarkdownRenderer>
+    )
+
+    expect(container.querySelector('[data-testid="custom-link"]')?.textContent).toBe('[source]')
+  })
+
+  it('renders the localized label through the real link component', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>
+        {'Taken from [source:abc123], [note:xyz] and [source_insight:q1].'}
+      </MarkdownRenderer>
+    )
+
+    expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+      '[Quelle]',
+      '[Notiz]',
+      '[Erkenntnis]',
+    ])
+    // The marker that carries the type is consumed, not leaked into the DOM.
+    expect(container.querySelector('[data-citation]')).toBeNull()
+  })
+
+  it('keeps the numbered label the chat builds (only plugin citations are localized)', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>{'[1](#ref-source-abc123)'}</MarkdownRenderer>
+    )
+
+    expect(container.querySelector('button')?.textContent).toBe('1')
+  })
+
+  it('still renders ordinary links as links', () => {
+    const { container } = render(
+      <MarkdownRenderer onReferenceClick={vi.fn()}>{'[docs](https://example.com)'}</MarkdownRenderer>
+    )
+
+    const link = container.querySelector('a')
+    expect(link?.getAttribute('href')).toBe('https://example.com')
+    // Default anchor behaviour is preserved: no forced new tab on surfaces
+    // that never had one.
+    expect(link?.getAttribute('target')).toBeNull()
+    expect(link?.getAttribute('rel')).toBeNull()
   })
 })

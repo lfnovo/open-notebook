@@ -415,6 +415,7 @@ export const frFR = {
     searchPlaceholder: "Rechercher des sources par nom ou URL...",
     noNotebooksFound: "Aucun carnet trouvé.",
     showingFirst100: "Affichage des 100 premières sources. Utilisez la recherche pour en trouver des spécifiques.",
+    searchFailed: "La recherche a échoué. Veuillez réessayer.",
     selectedCount_one: "{{count}} source sélectionnée",
     selectedCount_zero: "{{count}} source sélectionnée",
     selectedCount_two: "{{count}} sources sélectionnées",

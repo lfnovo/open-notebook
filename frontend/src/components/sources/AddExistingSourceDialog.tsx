@@ -43,6 +43,7 @@ export function AddExistingSourceDialog({
   const [allSources, setAllSources] = useState<SourceListResponse[]>([])
   const [filteredSources, setFilteredSources] = useState<SourceListResponse[]>([])
   const [isSearching, setIsSearching] = useState(false)
+  const [searchFailed, setSearchFailed] = useState(false)
 
   // Get sources already in this notebook
   const { data: currentNotebookSources } = useSources(notebookId)
@@ -77,6 +78,7 @@ export function AddExistingSourceDialog({
     if (!debouncedSearchQuery.trim()) {
       // Empty query - show all sources
       setFilteredSources(allSources)
+      setSearchFailed(false)
       setIsSearching(false)
       return
     }
@@ -110,10 +112,12 @@ export function AddExistingSourceDialog({
       })) as SourceListResponse[]
 
       setFilteredSources(sources)
+      setSearchFailed(false)
     } catch (error) {
       console.error('Error searching sources:', error)
-      // On error, fall back to showing all sources
-      setFilteredSources(allSources)
+      // Don't present the unfiltered list as if it were a search result
+      setFilteredSources([])
+      setSearchFailed(true)
     } finally {
       setIsSearching(false)
     }
@@ -130,6 +134,7 @@ export function AddExistingSourceDialog({
   useEffect(() => {
     if (!debouncedSearchQuery) {
       setFilteredSources(allSources)
+      setSearchFailed(false)
       setIsSearching(false)
       return
     }
@@ -212,6 +217,14 @@ export function AddExistingSourceDialog({
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                 <LoaderIcon className="h-12 w-12 mb-2 animate-spin" />
                 <p>{t('common.loading')}</p>
+              </div>
+            ) : searchFailed ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center h-[200px] text-destructive"
+              >
+                <Search className="h-12 w-12 mb-2 opacity-50" />
+                <p>{t('sources.searchFailed')}</p>
               </div>
             ) : filteredSources.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">

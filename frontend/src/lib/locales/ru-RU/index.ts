@@ -415,6 +415,7 @@ export const ruRU = {
     searchPlaceholder: "Поиск источников по названию или URL...",
     noNotebooksFound: "Блокноты не найдены.",
     showingFirst100: "Показаны первые 100 источников. Используйте поиск для конкретных результатов.",
+    searchFailed: "Не удалось выполнить поиск. Попробуйте ещё раз.",
     selectedCount_one: "Выбрано источников: {{count}}",
     selectedCount_zero: "Выбрано источников: {{count}}",
     selectedCount_two: "Выбрано источников: {{count}}",

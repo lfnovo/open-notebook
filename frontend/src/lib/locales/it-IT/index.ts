@@ -415,6 +415,7 @@ export const itIT = {
     searchPlaceholder: "Cerca fonti per nome o URL...",
     noNotebooksFound: "Nessun quaderno trovato.",
     showingFirst100: "Mostrate le prime 100 fonti. Usa la ricerca per trovarne di specifiche.",
+    searchFailed: "Ricerca non riuscita. Riprova.",
     selectedCount_one: "{{count}} fonte selezionata",
     selectedCount_zero: "{{count}} fonti selezionate",
     selectedCount_two: "{{count}} fonti selezionate",

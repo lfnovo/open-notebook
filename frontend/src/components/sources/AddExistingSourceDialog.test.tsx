@@ -70,4 +70,47 @@ describe('AddExistingSourceDialog', () => {
     expect(screen.getByText('Direct source match')).toBeInTheDocument()
     expect(screen.queryByText('Insight from same source')).not.toBeInTheDocument()
   })
+
+  it('shows an error instead of the unfiltered list when search fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockList.mockResolvedValue([
+      {
+        id: 'source:recent',
+        title: 'Recent source',
+        topics: [],
+        asset: null,
+        embedded: false,
+        embedded_chunks: 0,
+        insights_count: 0,
+        created: '2026-01-01T00:00:00Z',
+        updated: '2026-01-01T00:00:00Z',
+      },
+    ] as Awaited<ReturnType<typeof sourcesApi.list>>)
+    mockSearch.mockRejectedValue(new Error('timeout'))
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    expect(await screen.findByText('Recent source')).toBeInTheDocument()
+
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder')
+    fireEvent.change(input, { target: { value: 'older' } })
+
+    expect(await screen.findByText('sources.searchFailed')).toBeInTheDocument()
+    expect(screen.queryByText('Recent source')).not.toBeInTheDocument()
+    expect(input).toHaveValue('older')
+
+    // Clearing the query still shows the loaded sources
+    fireEvent.change(input, { target: { value: '' } })
+
+    expect(await screen.findByText('Recent source')).toBeInTheDocument()
+    expect(screen.queryByText('sources.searchFailed')).not.toBeInTheDocument()
+
+    consoleError.mockRestore()
+  })
 })

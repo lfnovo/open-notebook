@@ -87,6 +87,8 @@ export function SettingsForm() {
   })
   // The vision endpoint fields only matter while image description is on.
   const visionEnabled = watch('docling_vision') ?? false
+  const isSimpleDocEngine = watch('default_content_processing_engine_doc') === 'simple'
+  const doclingOptionsDisabled = !doclingAvailable || isSimpleDocEngine
 
 
   const toggleSection = (section: string) => {
@@ -201,6 +203,10 @@ export function SettingsForm() {
             </Collapsible>
           </div>
 
+          {isSimpleDocEngine && (
+            <p className="text-sm text-muted-foreground">{t('settings.doclingSimpleEngineHint')}</p>
+          )}
+
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Controller
@@ -211,7 +217,7 @@ export function SettingsForm() {
                     id="docling_ocr"
                     checked={field.value ?? true}
                     onCheckedChange={field.onChange}
-                    disabled={field.disabled || isLoading || !doclingAvailable}
+                    disabled={field.disabled || isLoading || doclingOptionsDisabled}
                   />
                 )}
               />
@@ -230,7 +236,7 @@ export function SettingsForm() {
                     id="docling_formulas"
                     checked={field.value ?? false}
                     onCheckedChange={field.onChange}
-                    disabled={field.disabled || isLoading || !doclingAvailable}
+                    disabled={field.disabled || isLoading || doclingOptionsDisabled}
                   />
                 )}
               />
@@ -249,7 +255,7 @@ export function SettingsForm() {
                     id="docling_vision"
                     checked={field.value ?? false}
                     onCheckedChange={field.onChange}
-                    disabled={field.disabled || isLoading || !doclingAvailable}
+                    disabled={field.disabled || isLoading || doclingOptionsDisabled}
                   />
                 )}
               />
@@ -264,7 +270,7 @@ export function SettingsForm() {
                     id="docling_vision_url"
                     type="url"
                     autoComplete="off"
-                    disabled={isLoading || !doclingAvailable}
+                    disabled={isLoading || doclingOptionsDisabled}
                     {...register('docling_vision_url')}
                   />
                   <p className="text-sm text-muted-foreground">{t('settings.visionUrlHelp')}</p>
@@ -274,7 +280,7 @@ export function SettingsForm() {
                   <Input
                     id="docling_vision_model"
                     autoComplete="off"
-                    disabled={isLoading || !doclingAvailable}
+                    disabled={isLoading || doclingOptionsDisabled}
                     {...register('docling_vision_model')}
                   />
                   <p className="text-sm text-muted-foreground">{t('settings.visionModelHelp')}</p>
@@ -284,7 +290,7 @@ export function SettingsForm() {
                   <Textarea
                     id="docling_vision_prompt"
                     rows={3}
-                    disabled={isLoading || !doclingAvailable}
+                    disabled={isLoading || doclingOptionsDisabled}
                     {...register('docling_vision_prompt')}
                   />
                   <p className="text-sm text-muted-foreground">{t('settings.visionPromptHelp')}</p>

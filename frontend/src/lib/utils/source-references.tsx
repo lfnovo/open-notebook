@@ -1,7 +1,31 @@
 import React from 'react'
 import { FileText, Lightbulb, FileEdit } from 'lucide-react'
 
+import { splitCitationsInText } from './remark-citations'
+import { useTranslation } from '@/lib/hooks/use-translation'
+
 export type ReferenceType = 'source' | 'note' | 'source_insight'
+
+/**
+ * Locale keys for the compact citation label: the words the app already
+ * translates for these record types (all 14 locales have them).
+ */
+const CITATION_LABEL_KEYS: Record<ReferenceType, string> = {
+  source: 'common.source',
+  note: 'common.note',
+  source_insight: 'common.insight',
+}
+
+/**
+ * Localized word for a citation's type. Falls back to the word the marker uses
+ * (`source`, `note`, `insight`) when the locale has no such key, so a missing
+ * translation degrades to the previous behaviour instead of showing a key.
+ */
+export function citationTypeLabel(type: ReferenceType, translate: (key: string) => string): string {
+  const key = CITATION_LABEL_KEYS[type]
+  const translated = translate(key)
+  return translated === key ? type.replace('source_insight', 'insight') : translated
+}
 
 export interface ParsedReference {
   type: ReferenceType
@@ -423,6 +447,83 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
   return result
 }
 
+const PROTECTED_IN_PREVIEW = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\]\([^)\n]*\)|https?:\/\/[^\s<>()\]]+/g
+
+/**
+ * Replace citation markers with their compact label, for surfaces that render
+ * plain text and cannot host a link (e.g. the note card preview).
+ *
+ * `[source:abc123]` / `source:abc123` → `[source]`, `[note:xyz]` → `[note]`,
+ * `[source_insight:x]` → `[insight]`. Ordinary brackets (`[see above]`) and
+ * everything else are left untouched. Uses the same splitter as the remark
+ * plugin, so the plain-text preview and the rendered note never disagree about
+ * what counts as a citation.
+ *
+ * @param text - Plain text that may contain citation markers
+ * @returns the text with compact markers
+ */
+export function compactReferenceMarkers(
+  text: string,
+  labelFor?: (type: ReferenceType) => string
+): string {
+  // Code spans, fenced blocks and link destinations are left verbatim: a
+  // `[source:abc]` typed inside a code sample is text, not a citation, and a
+  // URL must never be rewritten.
+  const protectedSpans: Array<{ start: number; end: number }> = []
+  PROTECTED_IN_PREVIEW.lastIndex = 0
+  let span: RegExpExecArray | null
+  while ((span = PROTECTED_IN_PREVIEW.exec(text)) !== null) {
+    protectedSpans.push({ start: span.index, end: span.index + span[0].length })
+  }
+
+  if (protectedSpans.length === 0) return compactPlainText(text, labelFor)
+
+  let result = ''
+  let cursor = 0
+  for (const protectedSpan of protectedSpans) {
+    result += compactPlainText(text.slice(cursor, protectedSpan.start), labelFor)
+    result += text.slice(protectedSpan.start, protectedSpan.end)
+    cursor = protectedSpan.end
+  }
+  return result + compactPlainText(text.slice(cursor), labelFor)
+}
+
+function compactPlainText(
+  text: string,
+  labelFor?: (type: ReferenceType) => string
+): string {
+  const nodes = splitCitationsInText(text)
+  if (!nodes) return text
+
+  return nodes
+    .map((node) => {
+      if (node.type === 'text') return node.value ?? ''
+      const reference = parseReferenceHref(node.url)
+      if (reference && labelFor) return `[${labelFor(reference.type)}]`
+      return (node.children ?? []).map((child) => child.value ?? '').join('')
+    })
+    .join('')
+}
+
+/**
+ * Parse a `#ref-<type>-<id>` href into its type and id.
+ *
+ * @param href - Link target, e.g. `#ref-source-abc123`
+ * @returns the parsed reference, or `null` when the href is not a reference
+ * link or names an unknown type
+ */
+export function parseReferenceHref(href?: string): { type: ReferenceType; id: string } | null {
+  if (!href?.startsWith('#ref-')) return null
+
+  // Parse: #ref-source-abc123 → type=source, id=abc123
+  const parts = href.substring(5).split('-') // Remove '#ref-'
+  const type = parts[0]
+  const validTypes: ReferenceType[] = ['source', 'source_insight', 'note']
+  if (!validTypes.includes(type as ReferenceType)) return null
+
+  return { type: type as ReferenceType, id: parts.slice(1).join('-') } // Rejoin in case ID has dashes
+}
+
 /**
  * Create a custom link component for ReactMarkdown that handles compact reference links
  *
@@ -433,7 +534,10 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
  * Both use the same href format: #ref-{type}-{id}
  * The component extracts the type and id from the href and triggers the click handler.
  *
- * @param onReferenceClick - Callback for when a reference link is clicked
+ * @param onReferenceClick - Callback for when a reference link is clicked. When
+ * omitted, a reference renders as a non-clickable marker instead of a link
+ * that would navigate to a non-existent `#ref-…` anchor (markdown surfaces
+ * without a modal manager must not degrade into dead links).
  * @returns React component for rendering links in ReactMarkdown
  *
  * @example
@@ -441,8 +545,14 @@ export function convertReferencesToCompactMarkdown(text: string, referencesLabel
  * <ReactMarkdown components={{ a: LinkComponent }}>...</ReactMarkdown>
  */
 export function createCompactReferenceLinkComponent(
-  onReferenceClick: (type: ReferenceType, id: string) => void
+  onReferenceClick?: (type: ReferenceType, id: string) => void,
+  options: { targetBlank?: boolean } = {}
 ) {
+  // Ordinary links open in a new tab where the app already did that (chat and
+  // search); MarkdownRenderer passes targetBlank:false to keep the plain
+  // anchor behaviour its surfaces had before citations were rendered here.
+  const targetBlank = options.targetBlank ?? true
+
   const CompactReferenceLinkComponent = ({
     href,
     children,
@@ -451,31 +561,43 @@ export function createCompactReferenceLinkComponent(
     href?: string
     children?: React.ReactNode
   }) => {
-    // Check if this is a reference link (starts with #ref-)
-    if (href?.startsWith('#ref-')) {
-      // Parse: #ref-source-abc123 → type=source, id=abc123
-      const parts = href.substring(5).split('-') // Remove '#ref-'
-      const type = parts[0] as ReferenceType
-      const id = parts.slice(1).join('-') // Rejoin in case ID has dashes
+    const { t } = useTranslation()
+    const reference = parseReferenceHref(href)
+    // Set by the remark plugin only. Numbered citations the chat builds by
+    // string pre-processing carry no marker, so their `[1]` label is kept.
+    const generatedType = (props as Record<string, unknown>)['data-citation']
+
+    if (reference) {
+      const label =
+        typeof generatedType === 'string' ? `[${citationTypeLabel(reference.type, t)}]` : children
+
+      if (!onReferenceClick) {
+        return <span className="text-primary font-medium">{label}</span>
+      }
 
       return (
         <button
           onClick={(e) => {
             e.preventDefault()
             e.stopPropagation()
-            onReferenceClick(type, id)
+            onReferenceClick(reference.type, reference.id)
           }}
           className="text-primary hover:underline cursor-pointer inline font-medium"
           type="button"
         >
-          {children}
+          {label}
         </button>
       )
     }
 
-    // Regular link - open in new tab
+    // Regular link
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" {...props} className="text-primary hover:underline">
+      <a
+        href={href}
+        {...props}
+        {...(targetBlank ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        className="text-primary hover:underline"
+      >
         {children}
       </a>
     )

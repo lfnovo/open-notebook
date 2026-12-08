@@ -1,0 +1,19 @@
+docs/7-DEVELOPMENT/decisions/ADR-0XX-citation-rendering-remark-plugin.md
+  s_d0901bddb460d4::t_9b078e751fceba 5,9-13,18-23,36,38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3f9cbcfd5b4695e1fc898c2c4469432e2c37731f",
+  "prompts": {},
+  "sessions": {
+    "s_d0901bddb460d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d6292b0-21e2-426b-8b6a-ab7089a387f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

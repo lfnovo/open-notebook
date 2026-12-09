@@ -109,4 +109,90 @@ describe('AddExistingSourceDialog', () => {
     await waitFor(() => expect(screen.getByText('Unfiltered Source')).toBeInTheDocument())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('ignores stale search failures after a newer successful search', async () => {
+    let rejectStale: ((error: Error) => void) | undefined
+    mockSearch
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectStale = reject }) as never)
+      .mockResolvedValueOnce({
+        results: [
+          {
+            id: 'source:new',
+            parent_id: 'source:new',
+            title: 'Fresh source match',
+            final_score: 0.9,
+            created: '2026-01-01T00:00:00Z',
+            updated: '2026-01-01T00:00:00Z',
+          },
+        ],
+        total_count: 1,
+        search_type: 'text',
+      })
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'old' } })
+    await waitFor(() => expect(mockSearch).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(input, { target: { value: 'new' } })
+    await waitFor(() => expect(mockSearch).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByText('Fresh source match')).toBeInTheDocument())
+
+    rejectStale?.(new Error('stale failure'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Fresh source match')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
+
+  it('ignores stale search failures after the query is cleared', async () => {
+    mockList.mockResolvedValue([
+      {
+        id: 'source:unfiltered',
+        title: 'Unfiltered Source',
+        topics: [],
+        asset: null,
+        embedded: false,
+        embedded_chunks: 0,
+        insights_count: 0,
+        created: '2026-01-01T00:00:00Z',
+        updated: '2026-01-01T00:00:00Z',
+      },
+    ])
+
+    let rejectStale: ((error: Error) => void) | undefined
+    mockSearch.mockImplementationOnce(() => new Promise((_, reject) => { rejectStale = reject }) as never)
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    await waitFor(() => expect(screen.getByText('Unfiltered Source')).toBeInTheDocument())
+
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'old' } })
+    await waitFor(() => expect(mockSearch).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(input, { target: { value: '' } })
+    await waitFor(() => expect(screen.getByText('Unfiltered Source')).toBeInTheDocument())
+
+    rejectStale?.(new Error('stale failure'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Unfiltered Source')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
 })

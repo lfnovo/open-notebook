@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useDebounce } from 'use-debounce'
 import { Search, Link2, LoaderIcon, FileText, Link as LinkIcon, Upload, AlertCircle } from 'lucide-react'
 import {
@@ -44,6 +44,8 @@ export function AddExistingSourceDialog({
   const [filteredSources, setFilteredSources] = useState<SourceListResponse[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [searchError, setSearchError] = useState(false)
+  const latestSearchRequestRef = useRef(0)
+  const allSourcesRef = useRef<SourceListResponse[]>([])
 
   // Get sources already in this notebook
   const { data: currentNotebookSources } = useSources(notebookId)
@@ -65,6 +67,7 @@ export function AddExistingSourceDialog({
         sort_order: 'desc',
       })
 
+      allSourcesRef.current = sources
       setAllSources(sources)
       setFilteredSources(sources)
     } catch (error) {
@@ -75,25 +78,33 @@ export function AddExistingSourceDialog({
   }, [])
 
   const performSearch = useCallback(async () => {
-    if (!debouncedSearchQuery.trim()) {
+    const query = debouncedSearchQuery.trim()
+    if (!query) {
       // Empty query - show all sources
+      latestSearchRequestRef.current += 1
       setSearchError(false)
-      setFilteredSources(allSources)
+      setFilteredSources(allSourcesRef.current)
       setIsSearching(false)
       return
     }
+
+    const requestId = ++latestSearchRequestRef.current
 
     try {
       setIsSearching(true)
       setSearchError(false)
       const response = await searchApi.search({
-        query: debouncedSearchQuery,
+        query,
         type: 'text',
         search_sources: true,
         search_notes: false,
         limit: 100,
         minimum_score: 0.01,
       })
+
+      if (requestId !== latestSearchRequestRef.current) {
+        return
+      }
 
       const sourceIds = new Set<string>()
       const sources = response.results.filter(r => {
@@ -114,13 +125,18 @@ export function AddExistingSourceDialog({
 
       setFilteredSources(sources)
     } catch (error) {
+      if (requestId !== latestSearchRequestRef.current) {
+        return
+      }
       console.error('Error searching sources:', error)
       setSearchError(true)
       setFilteredSources([])
     } finally {
-      setIsSearching(false)
+      if (requestId === latestSearchRequestRef.current) {
+        setIsSearching(false)
+      }
     }
-  }, [debouncedSearchQuery, allSources])
+  }, [debouncedSearchQuery])
 
   // Load all sources initially
   useEffect(() => {
@@ -132,13 +148,15 @@ export function AddExistingSourceDialog({
   // Filter sources when search query changes
   useEffect(() => {
     if (!debouncedSearchQuery) {
-      setFilteredSources(allSources)
+      latestSearchRequestRef.current += 1
+      setSearchError(false)
+      setFilteredSources(allSourcesRef.current)
       setIsSearching(false)
       return
     }
 
     performSearch()
-  }, [debouncedSearchQuery, allSources, performSearch])
+  }, [debouncedSearchQuery, performSearch])
 
   const showSearchError = searchError && Boolean(debouncedSearchQuery.trim())
 

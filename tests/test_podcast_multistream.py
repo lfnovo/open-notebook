@@ -1,0 +1,557 @@
+"""
+Podcasts voiced by Gradium multistream (open_notebook/podcasts/multistream.py).
+
+A Gradium voice model renders the whole transcript in one session instead of
+one TTS call per turn, which brings rules per-turn providers don't have: at
+most three speakers and no per-speaker voice models. These tests pin the
+rules, where they are enforced (profile save and generation, before any LLM
+spend), and that the command routes Gradium profiles to the multistream path.
+"""
+
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+from unittest.mock import AsyncMock, Mock, patch
+
+import pytest
+from podcast_creator import Dialogue
+from podcast_creator.speakers import Speaker
+
+from commands.podcast_commands import PodcastGenerationInput, generate_podcast_command
+from open_notebook.ai.gradium import GradiumError, SessionResult
+from open_notebook.exceptions import ConfigurationError, InvalidInputError
+from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
+from open_notebook.podcasts.multistream import (
+    VoiceModelRef,
+    multistream_profile_problem,
+    render_dialogue,
+)
+
+GRADIUM = VoiceModelRef("model:gradium", "gradium")
+OPENAI = VoiceModelRef("model:openai", "openai")
+
+
+def speakers(count: int, **extra: Any) -> List[Dict[str, Any]]:
+    return [
+        {
+            "name": f"Host {i}",
+            "voice_id": f"voice-{i}",
+            "backstory": "b",
+            "personality": "p",
+            **extra,
+        }
+        for i in range(count)
+    ]
+
+
+class TestProfileRules:
+    @pytest.mark.parametrize(
+        "profile_model, count, overrides, problem",
+        [
+            # Gradium voices up to three speakers, sharing the profile's model.
+            (GRADIUM, 3, [], None),
+            (GRADIUM, 1, [], None),
+            (GRADIUM, 2, [GRADIUM], None),
+            (GRADIUM, 4, [], "at most 3 speakers"),
+            (GRADIUM, 2, [OPENAI], "can't override"),
+            # Gradium can't voice one speaker among per-turn voices.
+            (OPENAI, 2, [GRADIUM], "not as a per-speaker override"),
+            (None, 2, [GRADIUM], "not as a per-speaker override"),
+            # Other providers are untouched, including four speakers.
+            (OPENAI, 4, [OPENAI], None),
+            (None, 4, [], None),
+        ],
+    )
+    def test_rules(
+        self,
+        profile_model: Optional[VoiceModelRef],
+        count: int,
+        overrides: List[VoiceModelRef],
+        problem: Optional[str],
+    ):
+        result = multistream_profile_problem(profile_model, count, overrides)
+        if problem is None:
+            assert result is None
+        else:
+            assert result is not None and problem in result
+
+
+class TestUpdateKeepsStoredVoiceModel:
+    @pytest.mark.asyncio
+    async def test_update_without_voice_model_is_checked_against_stored_one(self):
+        """A PUT that omits voice_model keeps the stored Gradium model, so a
+        fourth speaker must be refused rather than slip past validation."""
+        from api.routers.speaker_profiles import (
+            SpeakerProfileCreate,
+            update_speaker_profile,
+        )
+
+        stored = SpeakerProfile(
+            id="speaker_profile:sp1",
+            name="Hosts",
+            voice_model="model:gradium",
+            speakers=speakers(2),
+        )
+        save = AsyncMock()
+        with (
+            patch.object(SpeakerProfile, "get", new=AsyncMock(return_value=stored)),
+            patch.object(SpeakerProfile, "save", new=save),
+            patch(
+                "api.routers.speaker_profiles.Model.get",
+                new=AsyncMock(
+                    return_value=Mock(type="text_to_speech", provider="gradium")
+                ),
+            ),
+        ):
+            with pytest.raises(InvalidInputError, match="at most 3 speakers"):
+                await update_speaker_profile(
+                    "speaker_profile:sp1",
+                    SpeakerProfileCreate(name="Hosts", speakers=speakers(4)),
+                )
+        save.assert_not_awaited()
+
+
+class TestUpdateWithDeletedStoredModel:
+    @pytest.mark.asyncio
+    async def test_update_omitting_voice_model_ignores_a_deleted_one(self):
+        """An update that doesn't mention voice_model must not 404 because
+        the stored model was deleted since; generation handles that case."""
+        from api.routers.speaker_profiles import (
+            SpeakerProfileCreate,
+            update_speaker_profile,
+        )
+        from open_notebook.exceptions import NotFoundError
+
+        stored = SpeakerProfile(
+            id="speaker_profile:sp1",
+            name="Hosts",
+            voice_model="model:gone",
+            speakers=speakers(2),
+        )
+        save = AsyncMock()
+        with (
+            patch.object(SpeakerProfile, "get", new=AsyncMock(return_value=stored)),
+            patch.object(SpeakerProfile, "save", new=save),
+            patch(
+                "api.routers.speaker_profiles.Model.get",
+                new=AsyncMock(side_effect=NotFoundError("gone")),
+            ),
+            patch(
+                "api.routers.speaker_profiles._speaker_profile_named",
+                new=AsyncMock(return_value=False),
+            ),
+        ):
+            await update_speaker_profile(
+                "speaker_profile:sp1",
+                SpeakerProfileCreate(name="Renamed", speakers=speakers(2)),
+            )
+        save.assert_awaited_once()
+
+
+class TestSaveTimeValidation:
+    """Saving a speaker profile Gradium can't voice is a 400, not a failed
+    episode later."""
+
+    @staticmethod
+    async def validate(voice_model, speaker_list):
+        from api.routers.speaker_profiles import _validate_voice_models
+
+        models = {
+            "model:gradium": Mock(type="text_to_speech", provider="gradium"),
+            "model:openai": Mock(type="text_to_speech", provider="openai"),
+        }
+        with patch(
+            "api.routers.speaker_profiles.Model.get",
+            new=AsyncMock(side_effect=lambda model_id: models[model_id]),
+        ):
+            await _validate_voice_models(voice_model, speaker_list)
+
+    @pytest.mark.asyncio
+    async def test_four_speakers_on_gradium_rejected(self):
+        with pytest.raises(InvalidInputError, match="at most 3 speakers"):
+            await self.validate("model:gradium", speakers(4))
+
+    @pytest.mark.asyncio
+    async def test_gradium_as_per_speaker_override_rejected(self):
+        with pytest.raises(InvalidInputError, match="per-speaker override"):
+            await self.validate(
+                "model:openai", speakers(2, voice_model="model:gradium")
+            )
+
+    @pytest.mark.asyncio
+    async def test_valid_gradium_profile_accepted(self):
+        await self.validate("model:gradium", speakers(3))
+
+
+async def fake_session(calls: List[Dict[str, Any]], seconds: float = 0.2):
+    """Stand-in for synthesize_dialogue that records its input and writes
+    `seconds` of 48 kHz silence."""
+
+    async def synthesize(lines, voice_ids, pcm_out, **kwargs):
+        calls.append({"lines": lines, "voice_ids": voice_ids, **kwargs})
+        data = b"\x00\x00" * int(48000 * seconds)
+        pcm_out.write(data)
+        return SessionResult("req-1", 48000, len(data))
+
+    return synthesize
+
+
+TRANSCRIPT = [
+    Dialogue(speaker="Host 1", dialogue="Hi."),
+    Dialogue(speaker="Host 0", dialogue="Hello."),
+    Dialogue(speaker="Host 1", dialogue="Bye."),
+]
+
+
+class TestRenderDialogue:
+    @pytest.mark.asyncio
+    async def test_transcript_becomes_one_session_and_an_mp3(self, tmp_path: Path):
+        """Speakers map to ids and voices in profile order (speaker 0 is the
+        profile's first speaker), the whole transcript goes in one session,
+        and the result is a playable MP3 with no PCM left behind."""
+        calls: List[Dict[str, Any]] = []
+        mp3_path = tmp_path / "audio" / "episode.mp3"
+        with patch(
+            "open_notebook.podcasts.multistream.synthesize_dialogue",
+            new=await fake_session(calls),
+        ):
+            out = await render_dialogue(
+                TRANSCRIPT,
+                [Speaker(**s) for s in speakers(2)],
+                mp3_path,
+                model_name="tts-multistream",
+                tts_config={"api_key": "k", "base_url": "https://eu.api.gradium.ai"},
+            )
+
+        assert out == mp3_path
+        assert len(calls) == 1
+        assert [(line.speaker_id, line.text) for line in calls[0]["lines"]] == [
+            (1, "Hi."),
+            (0, "Hello."),
+            (1, "Bye."),
+        ]
+        assert calls[0]["voice_ids"] == ["voice-0", "voice-1"]
+        assert calls[0]["api_key"] == "k"
+        assert calls[0]["base_url"] == "https://eu.api.gradium.ai"
+        assert calls[0]["model_name"] == "tts-multistream"
+        data = mp3_path.read_bytes()
+        assert data[:3] == b"ID3" or data[0] == 0xFF  # ID3 tag or MPEG frame sync
+        assert sorted(p.name for p in mp3_path.parent.iterdir()) == ["episode.mp3"]
+
+    @pytest.mark.asyncio
+    async def test_missing_api_key_is_a_configuration_error(
+        self, tmp_path: Path, monkeypatch
+    ):
+        monkeypatch.delenv("GRADIUM_API_KEY", raising=False)
+        with pytest.raises(ConfigurationError, match="GRADIUM_API_KEY"):
+            await render_dialogue(
+                TRANSCRIPT,
+                [Speaker(**s) for s in speakers(2)],
+                tmp_path / "episode.mp3",
+                model_name="tts-multistream",
+                tts_config={},
+            )
+
+
+async def generate(
+    tmp_path: Path,
+    speaker_list: List[Dict[str, Any]],
+    *,
+    voice_model: Optional[str] = "model:gradium",
+    default_tts: Optional[str] = None,
+    gradium_config: Optional[Dict[str, Any]] = None,
+):
+    """Run generate_podcast_command with every external call mocked.
+
+    `model:gradium` resolves to Gradium (with `gradium_config`, default a
+    credential holding a key), any other model to OpenAI. Returns the result
+    and the multistream / per-turn generation mocks."""
+    speaker_profile = SpeakerProfile(
+        id="speaker_profile:sp1",
+        name="Hosts",
+        voice_model=voice_model,
+        speakers=speaker_list,
+    )
+    config = {"api_key": "k"} if gradium_config is None else gradium_config
+    episode_profile = EpisodeProfile(
+        id="episode_profile:ep1",
+        name="Episode",
+        speaker_config="speaker_profile:sp1",
+        outline_llm="model:llm",
+        transcript_llm="model:llm",
+        default_briefing="brief",
+        num_segments=3,
+    )
+
+    async def resolve(model_id, **kwargs):
+        if model_id == "model:gradium":
+            return ("gradium", "tts-multistream", config)
+        return ("openai", "gpt", {})
+
+    async def repo_query(query, *args, **kwargs):
+        if "episode_profile" in query:
+            return [{"id": "episode_profile:ep1", **episode_profile.model_dump()}]
+        return [{"id": "speaker_profile:sp1", **speaker_profile.model_dump()}]
+
+    audio = tmp_path / "ep-dir" / "audio" / "ep-dir.mp3"
+    outputs = {"final_output_file_path": audio, "transcript": [], "outline": None}
+    multistream = AsyncMock(return_value=outputs)
+    per_turn = AsyncMock(return_value=outputs)
+    resolve_mock = AsyncMock(side_effect=resolve)
+
+    with (
+        patch(
+            "open_notebook.ai.models.DefaultModels.get_instance",
+            new=AsyncMock(return_value=Mock(default_text_to_speech_model=default_tts)),
+        ),
+        patch.object(
+            EpisodeProfile, "get_by_name", new=AsyncMock(return_value=episode_profile)
+        ),
+        patch.object(
+            SpeakerProfile, "resolve", new=AsyncMock(return_value=speaker_profile)
+        ),
+        patch(
+            "commands.podcast_commands.Model.get",
+            new=AsyncMock(
+                side_effect=lambda model_id: Mock(
+                    provider="gradium" if model_id == "model:gradium" else "openai"
+                )
+            ),
+        ),
+        patch("open_notebook.podcasts.models._resolve_model_config", new=resolve_mock),
+        patch("commands.podcast_commands._resolve_model_config", new=resolve_mock),
+        patch("commands.podcast_commands.repo_query", new=repo_query),
+        patch("commands.podcast_commands.configure"),
+        patch("commands.podcast_commands.create_multistream_podcast", new=multistream),
+        patch("commands.podcast_commands.create_podcast", new=per_turn),
+        patch("open_notebook.podcasts.audio_paths.PODCASTS_FOLDER", str(tmp_path)),
+        patch(
+            "commands.podcast_commands.build_episode_output_dir",
+            new=lambda *args: ("ep-dir", tmp_path / "ep-dir"),
+        ),
+        patch("open_notebook.podcasts.models.PodcastEpisode.save", new=AsyncMock()),
+    ):
+        result = await generate_podcast_command(
+            PodcastGenerationInput(
+                episode_profile="Episode", episode_name="Ep 1", content="content"
+            )
+        )
+    return result, multistream, per_turn
+
+
+class TestCommandRouting:
+    @pytest.mark.asyncio
+    async def test_gradium_profile_uses_the_multistream_path(self, tmp_path: Path):
+        """A Gradium voice model takes the one-session path, with the voice
+        model's name and credential config; the per-turn path is not used."""
+        result, multistream, per_turn = await generate(tmp_path, speakers(2))
+
+        assert result.success is True
+        assert result.audio_file_path == "ep-dir/audio/ep-dir.mp3"
+        per_turn.assert_not_awaited()
+        assert multistream.await_args is not None
+        kwargs = multistream.await_args.kwargs
+        assert kwargs["tts_model"] == "tts-multistream"
+        assert kwargs["tts_config"] == {"api_key": "k"}
+        assert kwargs["speaker_config"] == "Hosts"
+        assert kwargs["episode_profile"] == "Episode"
+
+    @pytest.mark.asyncio
+    async def test_gradium_default_model_uses_the_multistream_path(
+        self, tmp_path: Path
+    ):
+        """A profile without a voice model of its own, with Gradium as the
+        default text-to-speech model, is voiced by multistream too."""
+        result, multistream, per_turn = await generate(
+            tmp_path, speakers(2), voice_model=None, default_tts="model:gradium"
+        )
+        assert result.success is True
+        multistream.assert_awaited_once()
+        per_turn.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "speaker_list, voice_model, default_tts, gradium_config, error",
+        [
+            # A fourth speaker, on the profile's own Gradium model...
+            (speakers(4), "model:gradium", None, None, "at most 3 speakers"),
+            # ...or through the default model, which save-time checks can't see.
+            (speakers(4), None, "model:gradium", None, "at most 3 speakers"),
+            # A per-speaker model on a Gradium profile.
+            (
+                speakers(2, voice_model="model:openai"),
+                "model:gradium",
+                None,
+                None,
+                "can't override",
+            ),
+            # A credential with a base URL but no key.
+            (
+                speakers(2),
+                "model:gradium",
+                None,
+                {"base_url": "https://eu.api.gradium.ai"},
+                "No Gradium API key",
+            ),
+        ],
+    )
+    async def test_unvoiceable_profile_fails_before_generation(
+        self,
+        tmp_path: Path,
+        speaker_list,
+        voice_model,
+        default_tts,
+        gradium_config,
+        error,
+    ):
+        """An episode Gradium can't voice fails before the outline and
+        transcript LLM calls are paid for."""
+        with pytest.raises(Exception, match=error):
+            await generate(
+                tmp_path,
+                speaker_list,
+                voice_model=voice_model,
+                default_tts=default_tts,
+                gradium_config=gradium_config,
+            )
+
+
+class FakeLLM:
+    """AIFactory.create_language stand-in: records each model it builds and
+    answers outline prompts with an outline and transcript prompts with a
+    two-line dialogue."""
+
+    OUTLINE = (
+        '{"segments": ['
+        + ", ".join(
+            f'{{"name": "S{i}", "description": "d", "size": "short"}}' for i in range(3)
+        )
+        + "]}"
+    )
+    TRANSCRIPT = (
+        '{"transcript": [{"speaker": "Host 0", "dialogue": "Hello."},'
+        ' {"speaker": "Host 1", "dialogue": "Hi."}]}'
+    )
+
+    def __init__(self) -> None:
+        self.created: List[tuple] = []
+
+    def create_language(self, provider, model_name, config=None):
+        self.created.append((provider, model_name, config))
+        answer = self.OUTLINE if model_name == "outline-model" else self.TRANSCRIPT
+        chat = Mock()
+        chat.ainvoke = AsyncMock(return_value=Mock(content=answer))
+        return Mock(to_langchain=Mock(return_value=chat))
+
+
+@pytest.fixture
+def podcast_creator_config():
+    """Restore podcast-creator's process-wide configuration after the test."""
+    from podcast_creator.config import ConfigurationManager
+
+    manager = ConfigurationManager()
+    saved = dict(manager._config)
+    yield
+    manager._config = saved
+
+
+class TestCreateMultistreamPodcast:
+    @staticmethod
+    async def run(output_dir: Path, render: AsyncMock) -> tuple:
+        """Configure podcast-creator, run create_multistream_podcast with a
+        fake LLM and `render` as the audio step. Returns (result, llm)."""
+        from podcast_creator import configure
+
+        from open_notebook.podcasts.multistream import create_multistream_podcast
+
+        configure(
+            "speakers_config",
+            {
+                "profiles": {
+                    "Hosts": {
+                        "tts_provider": "gradium",
+                        "tts_model": "tts-multistream",
+                        "speakers": speakers(2),
+                    }
+                }
+            },
+        )
+        configure(
+            "episode_config",
+            {
+                "profiles": {
+                    "Episode": {
+                        "speaker_config": "Hosts",
+                        "outline_provider": "openai",
+                        "outline_model": "outline-model",
+                        "outline_config": {"max_tokens": 1000},
+                        "transcript_provider": "anthropic",
+                        "transcript_model": "transcript-model",
+                        "default_briefing": "brief",
+                        "num_segments": 3,
+                    }
+                }
+            },
+        )
+        llm = FakeLLM()
+        with (
+            patch("podcast_creator.nodes.AIFactory", new=llm),
+            patch("open_notebook.podcasts.multistream.render_dialogue", new=render),
+        ):
+            result = await create_multistream_podcast(
+                content="content",
+                briefing="brief",
+                episode_name="ep",
+                output_dir=str(output_dir),
+                speaker_config="Hosts",
+                episode_profile="Episode",
+                tts_model="tts-multistream",
+                tts_config={"api_key": "k"},
+            )
+        return result, llm
+
+    @pytest.mark.asyncio
+    async def test_runs_podcast_creator_steps_then_one_session(
+        self, tmp_path: Path, podcast_creator_config
+    ):
+        """The multistream path reuses podcast-creator's outline and
+        transcript steps (with the episode profile's models and configs) and
+        voices the full transcript once. Runs the real podcast-creator nodes,
+        so an upgrade that changes what they expect fails here."""
+        render = AsyncMock(side_effect=lambda transcript, spk, path, **kw: path)
+        result, llm = await self.run(tmp_path, render)
+
+        providers = [(p, m) for p, m, _ in llm.created]
+        assert providers[0] == ("openai", "outline-model")
+        assert set(providers[1:]) == {("anthropic", "transcript-model")}
+        assert llm.created[0][2]["max_tokens"] == 1000
+
+        # Three segments of two lines each, voiced in a single call.
+        render.assert_awaited_once()
+        assert render.await_args is not None
+        transcript, spk, path = render.await_args.args
+        assert [t.speaker for t in transcript] == ["Host 0", "Host 1"] * 3
+        assert [s.voice_id for s in spk] == ["voice-0", "voice-1"]
+        assert path == tmp_path / "audio" / "ep.mp3"
+        assert render.await_args.kwargs == {
+            "model_name": "tts-multistream",
+            "tts_config": {"api_key": "k"},
+        }
+        assert result["final_output_file_path"] == path
+        assert (tmp_path / "outline.json").exists()
+        assert (tmp_path / "transcript.json").exists()
+
+    @pytest.mark.asyncio
+    async def test_failed_session_keeps_the_transcript(
+        self, tmp_path: Path, podcast_creator_config
+    ):
+        """A voicing failure comes after the LLM work: it is reported in-band
+        ("ERROR: ...", podcast-creator's convention) with the outline and
+        transcript, so the command saves them before failing the episode."""
+        render = AsyncMock(side_effect=GradiumError("Gradium error: session too long"))
+        result, _ = await self.run(tmp_path, render)
+
+        assert result["final_output_file_path"] == (
+            "ERROR: Gradium error: session too long"
+        )
+        assert len(result["transcript"]) == 6
+        assert result["outline"] is not None

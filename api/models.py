@@ -663,6 +663,7 @@ SupportedProvider = Literal[
     "voyage",
     "elevenlabs",
     "deepgram",
+    "gradium",
     "ollama",
     "omlx",
     "azure",

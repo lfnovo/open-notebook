@@ -479,6 +479,70 @@ _MODEL_UNAVAILABLE_MARKERS = (
 )
 
 
+async def _test_gradium_connection(
+    api_key: Optional[str], base_url: Optional[str] = None
+) -> Tuple[bool, str]:
+    """Check a Gradium API key against the REST API (no credits spent)."""
+    from open_notebook.ai.gradium import api_root
+
+    if not api_key:
+        return False, "No API key configured"
+    try:
+        url = f"{api_root(base_url)}/usages/credits"
+        target = await prepare_pinned_http_target(url, "gradium")
+        headers = dict(target.headers)
+        headers["x-api-key"] = api_key
+        async with httpx.AsyncClient(
+            timeout=10.0, verify=httpx_verify_setting()
+        ) as client:
+            response = await client.get(
+                target.url, headers=headers, extensions=target.extensions
+            )
+        if response.status_code == 200:
+            return True, "Connection successful"
+        if response.status_code in (401, 403):
+            return False, "Invalid API key"
+        return False, f"Server returned status {response.status_code}"
+    except ValueError as e:
+        return False, str(e)
+    except httpx.ConnectError:
+        return False, "Cannot connect to server. Check the URL is correct."
+    except httpx.TimeoutException:
+        return False, "Connection timed out. Check if server is accessible."
+    except Exception as e:
+        return False, f"Connection error: {str(e)[:100]}"
+
+
+async def _test_gradium_model(model) -> Tuple[bool, str]:
+    """Voice one short line through the model: proves key, model access and voice."""
+    from open_notebook.ai.gradium import (
+        TEST_VOICE_ID,
+        DialogueLine,
+        GradiumError,
+        connection_settings,
+        synthesize_dialogue,
+    )
+    from open_notebook.exceptions import ConfigurationError
+    from open_notebook.podcasts.models import _resolve_model_config
+
+    _, model_name, config = await _resolve_model_config(model.id)
+    try:
+        api_key, base_url = connection_settings(config)
+        result = await synthesize_dialogue(
+            [DialogueLine(0, "Hello from Open Notebook.")],
+            [TEST_VOICE_ID],
+            io.BytesIO(),
+            api_key=api_key,
+            model_name=model_name,
+            base_url=base_url,
+            idle_timeout_s=60,
+            capacity_retries=0,
+        )
+    except (ConfigurationError, GradiumError, ValueError) as e:
+        return False, str(e)
+    return True, f"Audio generated: {result.audio_bytes} bytes"
+
+
 def classify_provider_test_error(error_msg: str) -> Tuple[bool, str]:
     """Classify a provider connection-test exception into (success, message).
 
@@ -516,6 +580,14 @@ async def test_individual_model(model) -> Tuple[bool, str]:
         Tuple of (success: bool, message: str)
     """
     from open_notebook.ai.models import ModelManager
+
+    if model.provider == "gradium":
+        # Not an Esperanto provider (ADR-0XX).
+        try:
+            return await _test_gradium_model(model)
+        except Exception as e:
+            logger.debug(f"Test individual model error for {model.id}: {e}")
+            return False, f"Error: {str(e)[:100]}"
 
     try:
         manager = ModelManager()

@@ -35,4 +35,14 @@ Generation runs as a `generate_podcast_command` job on the surreal-commands work
 - The command resolves model configs and credentials for **all** profiles before invoking podcast-creator, and validates that `outline_llm`, `transcript_llm` and `voice_model` are set.
 - **`max_attempts: 1` — no automatic retries.** A mid-generation retry would create duplicate episode records (records are created during execution). Failed episodes are marked `failed` with an error message; retry is explicitly user-initiated via `POST /podcasts/episodes/{id}/retry`.
 - Status tracking: `get_job_status()` / `get_job_detail()` query surreal-commands and return `"unknown"` on failure rather than raising. Listing endpoints use the batched `get_job_details_for_commands()` so N episodes cost one status query, not N.
-- TTS failures fall back to silent audio rather than failing the episode.
+- TTS failures fall back to silent audio rather than failing the episode (per-turn path only; see below).
+
+## Gradium multistream path (`open_notebook/podcasts/multistream.py`)
+
+When the resolved voice model's provider is `gradium`, the command calls `create_multistream_podcast()` instead of podcast-creator's `create_podcast()` ([PDR-0XX](decisions/PDR-0XX-gradium-multistream-podcasts.md), [ADR-0XX](decisions/ADR-0XX-gradium-multistream-client.md)):
+
+- Outline and transcript come from podcast-creator's own nodes (`podcast_creator.nodes`), fed from the same `configure()`d episode and speaker profiles, so prompts, `max_tokens`, `language` and speaker-name validation behave identically.
+- The whole transcript is voiced in **one** WebSocket session (`open_notebook/ai/gradium.py`). Speaker *i* of the profile is `speaker_id` *i*, and the speakers' `voice_id`s become `voice_id` + `additional_voice_ids`. The mixed track is streamed to a PCM file on disk and encoded to MP3 with podcast-creator's encoder settings, at the same `audio/<episode>.mp3` path.
+- `check_voice_models()` runs before any LLM call: at most 3 speakers, and no per-speaker voice model other than the profile's. The command also resolves the Gradium key and base URL then (`connection_settings()`: credential config, or the `GRADIUM_*` environment when no credential is linked, never a mix). The speaker-profile router applies the speaker rules on save when the profile selects Gradium itself (`multistream_profile_problem()`).
+- A session error fails the episode; there is no silent-audio fallback. `create_multistream_podcast()` reports it in-band (`"ERROR: ..."` in `final_output_file_path`, as podcast-creator does), so the command saves the outline and transcript first. Only Gradium's capacity error is retried, with backoff, inside the session call.
+- `audio_gap_ms` is ignored. Transcript text is stripped of `[`, `]` and `*`, which the worker parses as backchannel, emotion and emphasis markup; a malformed control would end the session.

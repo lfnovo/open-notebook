@@ -49,6 +49,7 @@ The modalities are what a new configuration offers by default. If your main prov
 | Voyage AI | | ✓ | | | [dash.voyageai.com](https://dash.voyageai.com/api-keys) |
 | ElevenLabs | | | ✓ | ✓ | [elevenlabs.io](https://elevenlabs.io/app/settings/api-keys) |
 | Deepgram | | | ✓ | ✓ | [console.deepgram.com](https://console.deepgram.com/) |
+| Gradium | | | | ✓ (podcasts) | [docs.gradium.ai](https://docs.gradium.ai/guides/installation) |
 | Ollama | ✓ | ✓ | | | local, see [Ollama](ollama.md) |
 | oMLX | ✓ | ✓ | | | local, see [oMLX](omlx.md) |
 | OpenAI Compatible | ✓ | ✓ | ✓ | ✓ | your server, see [OpenAI-Compatible](openai-compatible.md) |
@@ -142,6 +143,21 @@ Text-to-speech and speech-to-text. In speaker profiles, use ElevenLabs voice ids
 ### Deepgram
 
 Text-to-speech and speech-to-text.
+
+### Gradium
+
+Podcast voices through Gradium's multistream model, `tts-multistream`. It is in private beta, so your Gradium organization needs beta access. Other voice models make one text-to-speech call per line. Gradium voices the whole conversation in one session, so the speakers hear and react to each other.
+
+- Select the Gradium model as a speaker profile's **voice model**, or as the default text-to-speech model, and use Gradium voice ids as the speakers' voice ids.
+- A Gradium speaker profile has at most **3 speakers** and no per-speaker voice models. A profile that selects Gradium itself and breaks either rule is refused when saved. A profile that gets Gradium through the default text-to-speech model is checked before generation starts, so no LLM calls are spent on it.
+- If voicing fails (no free Gradium capacity after retries, the session limit, a network error), the episode fails but keeps its outline and transcript.
+- The episode profile's gap between turns doesn't apply: the model times the turns itself.
+- An episode is one session, so its length is capped by your Gradium plan's session limit (3000 seconds on most paid plans).
+- Square brackets and asterisks in the transcript are replaced before voicing, because Gradium reads them as markup.
+- For a regional endpoint, set the credential's **Base URL** to `https://eu.api.gradium.ai/api` or `https://us.api.gradium.ai/api`.
+- **Test Connection** checks the API key. Testing the model voices one short line, which proves beta access and uses a few credits.
+
+Gradium is offered for podcasts only, not as a general text-to-speech provider.
 
 ---
 

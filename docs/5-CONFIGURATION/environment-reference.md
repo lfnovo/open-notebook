@@ -277,6 +277,7 @@ If you have them set, **Manage → Models** shows **Environment Variables Detect
 | `VOYAGE_API_KEY` | Voyage AI | yes |
 | `ELEVENLABS_API_KEY` | ElevenLabs | yes |
 | `DEEPGRAM_API_KEY` | Deepgram | yes |
+| `GRADIUM_API_KEY`, `GRADIUM_BASE_URL` | Gradium | yes (base URL into the credential's Base URL) |
 | `OLLAMA_API_BASE` | Ollama | yes |
 | `OMLX_API_BASE`, `OMLX_API_KEY` | oMLX | yes |
 | `VERTEX_PROJECT`, `VERTEX_LOCATION`, `GOOGLE_APPLICATION_CREDENTIALS` | Google Vertex AI | yes |

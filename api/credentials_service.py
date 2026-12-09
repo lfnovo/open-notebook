@@ -16,6 +16,7 @@ from pydantic import SecretStr
 
 from api.models import CredentialResponse, validate_url_key_provider_required_fields
 from open_notebook.ai.connection_tester import normalize_anthropic_compatible_base_url
+from open_notebook.ai.gradium import MULTISTREAM_MODEL
 from open_notebook.ai.model_discovery import (
     ANTHROPIC_FALLBACK_MODELS,
     audio_seed,
@@ -271,6 +272,7 @@ async def test_credential(credential_id: str) -> dict:
             _is_vertex_credentials_file_error,
             _test_anthropic_compatible_connection,
             _test_azure_connection,
+            _test_gradium_connection,
             _test_ollama_connection,
             _test_openai_compatible_connection,
             classify_provider_test_error,
@@ -318,6 +320,14 @@ async def test_credential(credential_id: str) -> dict:
             api_key = config.get("api_key")
             success, message = await _test_openai_compatible_connection(
                 base_url, api_key
+            )
+            return {"provider": provider, "success": success, "message": message}
+
+        if provider == "gradium":
+            # Not an Esperanto provider (ADR-0XX): check the key against the
+            # REST API instead of building a model.
+            success, message = await _test_gradium_connection(
+                config.get("api_key"), config.get("base_url")
             )
             return {"provider": provider, "success": success, "message": message}
 
@@ -460,6 +470,7 @@ async def discover_with_config(provider: str, config: dict) -> List[dict]:
             "whisper-base",
             "whisper-tiny",
         ],
+        "gradium": [MULTISTREAM_MODEL],
     }
 
     if provider in STATIC_MODELS:

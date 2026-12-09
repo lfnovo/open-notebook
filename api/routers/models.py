@@ -414,6 +414,7 @@ async def get_provider_availability():
             "voyage": "VOYAGE_API_KEY",
             "elevenlabs": "ELEVENLABS_API_KEY",
             "deepgram": "DEEPGRAM_API_KEY",
+            "gradium": "GRADIUM_API_KEY",
             "ollama": "OLLAMA_API_BASE",
             "omlx": "OMLX_API_BASE",
             "dashscope": "DASHSCOPE_API_KEY",

@@ -9,11 +9,16 @@ from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.exceptions import (
     ConfigurationError,
     InvalidInputError,
+    NotFoundError,
     OpenNotebookError,
     as_name_conflict,
     name_conflict,
 )
 from open_notebook.podcasts.models import SpeakerProfile
+from open_notebook.podcasts.multistream import (
+    VoiceModelRef,
+    multistream_profile_problem,
+)
 
 router = APIRouter()
 
@@ -99,25 +104,39 @@ class SpeakerProfileCreate(BaseModel):
     )
 
 
+async def _load_voice_model(model_id: Any) -> VoiceModelRef:
+    if (
+        not isinstance(model_id, str)
+        or not model_id.startswith("model:")
+        or not model_id[len("model:") :]
+    ):
+        raise InvalidInputError(f"Invalid voice model id: {model_id}")
+    try:
+        ensure_record_id(model_id)
+    except Exception:
+        raise InvalidInputError(f"Invalid voice model id: {model_id}")
+    model = await Model.get(model_id)
+    if model.type != "text_to_speech":
+        raise ConfigurationError("voice_model must be a text-to-speech model")
+    return VoiceModelRef(model_id, model.provider)
+
+
 async def _validate_voice_models(
     voice_model: Optional[str], speakers: List[Dict[str, Any]]
 ) -> None:
-    for model_id in [voice_model, *(s.get("voice_model") for s in speakers)]:
-        if model_id is None:
-            continue
-        if (
-            not isinstance(model_id, str)
-            or not model_id.startswith("model:")
-            or not model_id[len("model:") :]
-        ):
-            raise InvalidInputError(f"Invalid voice model id: {model_id}")
-        try:
-            ensure_record_id(model_id)
-        except Exception:
-            raise InvalidInputError(f"Invalid voice model id: {model_id}")
-        model = await Model.get(model_id)
-        if model.type != "text_to_speech":
-            raise ConfigurationError("voice_model must be a text-to-speech model")
+    profile_model = (
+        await _load_voice_model(voice_model) if voice_model is not None else None
+    )
+    overrides = [
+        await _load_voice_model(s["voice_model"])
+        for s in speakers
+        if s.get("voice_model") is not None
+    ]
+    # Without its own voice model the profile uses the default one, which is
+    # checked at generation time instead.
+    problem = multistream_profile_problem(profile_model, len(speakers), overrides)
+    if problem:
+        raise InvalidInputError(problem)
 
 
 @router.post("/speaker-profiles", response_model=SpeakerProfileResponse)
@@ -160,7 +179,20 @@ async def update_speaker_profile(profile_id: str, profile_data: SpeakerProfileCr
                 status_code=404, detail=f"Speaker profile '{profile_id}' not found"
             )
 
-        await _validate_voice_models(profile_data.voice_model, profile_data.speakers)
+        # Validate what will be stored: an omitted voice_model keeps the
+        # current one, which the new speakers must still fit.
+        if "voice_model" in profile_data.model_fields_set:
+            voice_model = profile_data.voice_model
+        else:
+            voice_model = str(profile.voice_model) if profile.voice_model else None
+            if voice_model:
+                try:
+                    await Model.get(voice_model)
+                except NotFoundError:
+                    # A deleted model the request didn't mention: generation
+                    # handles a dangling id, so don't fail this update on it.
+                    voice_model = None
+        await _validate_voice_models(voice_model, profile_data.speakers)
         update_data = profile_data.model_dump(exclude_unset=True)
         if "name" in update_data and await _speaker_profile_named(
             update_data["name"], str(profile.id)

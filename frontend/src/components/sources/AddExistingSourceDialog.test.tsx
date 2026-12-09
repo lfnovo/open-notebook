@@ -25,6 +25,17 @@ vi.mock('@/lib/hooks/use-sources', () => ({
 const mockSearch = vi.mocked(searchApi.search)
 const mockList = vi.mocked(sourcesApi.list)
 
+const loadedSource = {
+  id: 'source:loaded',
+  title: 'Loaded source',
+  asset: null,
+  embedded: false,
+  embedded_chunks: 0,
+  insights_count: 0,
+  created: '2026-01-01T00:00:00Z',
+  updated: '2026-01-01T00:00:00Z',
+}
+
 describe('AddExistingSourceDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -69,5 +80,125 @@ describe('AddExistingSourceDialog', () => {
     await waitFor(() => expect(mockSearch).toHaveBeenCalled())
     expect(screen.getByText('Direct source match')).toBeInTheDocument()
     expect(screen.queryByText('Insight from same source')).not.toBeInTheDocument()
+  })
+
+  it('shows the loaded sources when the query is empty', async () => {
+    mockList.mockResolvedValue([loadedSource])
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    expect(await screen.findByText('Loaded source')).toBeInTheDocument()
+    expect(mockSearch).not.toHaveBeenCalled()
+  })
+
+  it('shows an error, keeps the query, and hides the unfiltered list when search fails', async () => {
+    mockList.mockResolvedValue([loadedSource])
+    mockSearch.mockRejectedValue(new Error('search unavailable'))
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    expect(await screen.findByText('Loaded source')).toBeInTheDocument()
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder')
+    fireEvent.change(input, { target: { value: 'shared' } })
+
+    expect(await screen.findByText('sources.searchFailed')).toBeInTheDocument()
+    expect(input).toHaveValue('shared')
+    expect(screen.queryByText('Loaded source')).not.toBeInTheDocument()
+  })
+
+  it('clears the error when a later search succeeds', async () => {
+    mockList.mockResolvedValue([])
+    mockSearch
+      .mockRejectedValueOnce(new Error('search unavailable'))
+      .mockResolvedValueOnce({
+        results: [
+          {
+            id: 'source:ok',
+            parent_id: 'source:ok',
+            title: 'Recovered source',
+            final_score: 0.9,
+            created: '2026-01-01T00:00:00Z',
+            updated: '2026-01-01T00:00:00Z',
+          },
+        ],
+        total_count: 1,
+        search_type: 'text',
+      })
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    await screen.findByText('sources.noNotebooksFound')
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder')
+    fireEvent.change(input, { target: { value: 'shared' } })
+    expect(await screen.findByText('sources.searchFailed')).toBeInTheDocument()
+
+    fireEvent.change(input, { target: { value: 'shared source' } })
+
+    expect(await screen.findByText('Recovered source')).toBeInTheDocument()
+    expect(screen.queryByText('sources.searchFailed')).not.toBeInTheDocument()
+  })
+
+  it('ignores a failure from an older search that lands after a newer success', async () => {
+    mockList.mockResolvedValue([])
+    let rejectFirst: (error: Error) => void = () => {}
+    const firstSearch = new Promise<never>((_, reject) => {
+      rejectFirst = reject
+    })
+    mockSearch
+      .mockReturnValueOnce(firstSearch)
+      .mockResolvedValueOnce({
+        results: [
+          {
+            id: 'source:new',
+            parent_id: 'source:new',
+            title: 'Newer source',
+            final_score: 0.9,
+            created: '2026-01-01T00:00:00Z',
+            updated: '2026-01-01T00:00:00Z',
+          },
+        ],
+        total_count: 1,
+        search_type: 'text',
+      })
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    await screen.findByText('sources.noNotebooksFound')
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder')
+    fireEvent.change(input, { target: { value: 'first' } })
+    await waitFor(() => expect(mockSearch).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(input, { target: { value: 'second' } })
+    expect(await screen.findByText('Newer source')).toBeInTheDocument()
+
+    rejectFirst(new Error('late failure'))
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(screen.queryByText('sources.searchFailed')).not.toBeInTheDocument()
+    expect(screen.getByText('Newer source')).toBeInTheDocument()
   })
 })

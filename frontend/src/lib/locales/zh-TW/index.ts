@@ -415,6 +415,7 @@ export const zhTW = {
     searchPlaceholder: "通過名稱或 URL 搜尋來源...",
     noNotebooksFound: "未找到筆記本。",
     showingFirst100: "僅顯示前 100 個來源。請使用搜尋功能查找特定來源。",
+    searchFailed: "搜尋失敗。請重試。",
     selectedCount_one: "已選擇 {{count}} 個來源",
     selectedCount_zero: "已選擇 {{count}} 個來源",
     selectedCount_two: "已選擇 {{count}} 個來源",

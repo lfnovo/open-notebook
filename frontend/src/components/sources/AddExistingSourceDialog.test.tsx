@@ -201,4 +201,48 @@ describe('AddExistingSourceDialog', () => {
     expect(screen.queryByText('sources.searchFailed')).not.toBeInTheDocument()
     expect(screen.getByText('Newer source')).toBeInTheDocument()
   })
+
+  it('keeps search results when the initial source load finishes later', async () => {
+    let resolveList: () => void = () => {}
+    mockList.mockReturnValue(
+      new Promise(resolve => {
+        resolveList = () => resolve([loadedSource])
+      })
+    )
+    mockSearch
+      .mockResolvedValueOnce({
+        results: [
+          {
+            id: 'source:shared',
+            parent_id: 'source:shared',
+            title: 'Direct source match',
+            final_score: 0.9,
+            created: '2026-01-01T00:00:00Z',
+            updated: '2026-01-01T00:00:00Z',
+          },
+        ],
+        total_count: 1,
+        search_type: 'text',
+      })
+      // A search still pending when the list load lands: it must not be replaced.
+      .mockReturnValueOnce(new Promise<never>(() => {}))
+
+    render(
+      <AddExistingSourceDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        notebookId="notebook:1"
+      />
+    )
+
+    const input = screen.getByPlaceholderText('sources.searchPlaceholder')
+    fireEvent.change(input, { target: { value: 'shared' } })
+    expect(await screen.findByText('Direct source match')).toBeInTheDocument()
+
+    resolveList()
+
+    await waitFor(() => expect(mockSearch).toHaveBeenCalledTimes(2))
+    expect(screen.getByText('Direct source match')).toBeInTheDocument()
+    expect(screen.queryByText('Loaded source')).not.toBeInTheDocument()
+  })
 })

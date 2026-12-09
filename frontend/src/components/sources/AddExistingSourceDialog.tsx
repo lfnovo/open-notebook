@@ -58,6 +58,9 @@ export function AddExistingSourceDialog({
   const addSources = useAddSourcesToNotebook()
 
   const loadAllSources = useCallback(async () => {
+    // The initial list load can race with a search typed while it is in flight,
+    // so it shares the request id: a stale load never overwrites newer results.
+    const requestId = searchRequestIdRef.current
     try {
       setIsSearching(true)
       // Use sources API directly to get all sources (max 100 per API limit)
@@ -69,11 +72,14 @@ export function AddExistingSourceDialog({
       })
 
       setAllSources(sources)
+      if (requestId !== searchRequestIdRef.current) return
       setFilteredSources(sources)
     } catch (error) {
       console.error('Error loading sources:', error)
     } finally {
-      setIsSearching(false)
+      if (requestId === searchRequestIdRef.current) {
+        setIsSearching(false)
+      }
     }
   }, [])
 

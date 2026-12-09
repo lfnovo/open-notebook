@@ -10,6 +10,7 @@ from open_notebook.ai.gradium import api_root, connection_settings
 from open_notebook.ai.models import DefaultModels, Model
 from open_notebook.config import PODCASTS_FOLDER
 from open_notebook.database.repository import ensure_record_id, repo_query
+from open_notebook.exceptions import NotFoundError
 from open_notebook.podcasts.audio_paths import to_relative_audio_path
 from open_notebook.podcasts.models import (
     EpisodeProfile,
@@ -147,9 +148,11 @@ async def check_voice_models(
             continue
         try:
             model = await Model.get(str(override_id))
-        except Exception as e:
-            # An unresolvable override is skipped at generation too.
-            logger.warning(f"Ignoring unresolvable voice model {override_id}: {e}")
+        except NotFoundError:
+            # A deleted override is skipped at generation too. Other errors
+            # (database) propagate: validating against a guess would let an
+            # incompatible override through.
+            logger.warning(f"Ignoring deleted voice model {override_id}")
             continue
         overrides.append(VoiceModelRef(str(override_id), model.provider))
 
@@ -296,7 +299,7 @@ async def generate_podcast_command(
         await check_voice_models(speaker_profile, voice_model_id, tts_provider)
         if uses_multistream(tts_provider):
             # Missing key or bad base URL: fail before the LLM calls too.
-            _, gradium_base_url = connection_settings(tts_config)
+            _, gradium_base_url = await connection_settings(tts_config)
             api_root(gradium_base_url)
 
         # 4. Load all profiles and configure podcast-creator

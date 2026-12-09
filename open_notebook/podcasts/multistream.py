@@ -12,6 +12,7 @@ one multistream session. See PDR-0XX and ADR-0XX.
 import asyncio
 import json
 import os
+import traceback
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,9 +34,11 @@ from open_notebook.ai.gradium import (
     MAX_SPEAKERS,
     PROVIDER_NAME,
     DialogueLine,
+    GradiumError,
     connection_settings,
     synthesize_dialogue,
 )
+from open_notebook.exceptions import ConfigurationError
 
 
 @dataclass(frozen=True)
@@ -149,7 +152,7 @@ async def render_dialogue(
     tts_config: Dict[str, Any],
 ) -> Path:
     """Voice a transcript in one multistream session and write it as MP3."""
-    api_key, base_url = connection_settings(tts_config)
+    api_key, base_url = await connection_settings(tts_config)
     lines, voice_ids = _script(transcript, speakers)
 
     mp3_path.parent.mkdir(parents=True, exist_ok=True)
@@ -164,10 +167,6 @@ async def render_dialogue(
                 api_key=api_key,
                 model_name=model_name,
                 base_url=base_url,
-            )
-        if session.audio_bytes == 0:
-            raise RuntimeError(
-                f"Gradium returned no audio (Gradium request_id: {session.request_id})"
             )
         await _encode_mp3(pcm_path, mp3_path, session.sample_rate)
     finally:
@@ -256,7 +255,15 @@ async def create_multistream_podcast(
         # Report it in-band, like podcast-creator's audio step: the command
         # then saves the outline and transcript before failing the job, so
         # the LLM work is kept.
-        logger.exception(f"Gradium multistream audio failed: {e}")
+        if isinstance(e, (GradiumError, ConfigurationError, ValueError)):
+            # Self-describing (and carries the Gradium request id).
+            logger.error(f"Gradium multistream audio failed: {e}")
+        else:
+            # Unexpected: keep the stack, but as a plain traceback. Loguru's
+            # exception logging prints frame variables, which here hold the
+            # transcript.
+            trace = "".join(traceback.format_exception(e))
+            logger.error(f"Gradium multistream audio failed:\n{trace}")
         final_path = f"ERROR: {e}"
     return {
         "outline": outline,

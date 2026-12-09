@@ -513,6 +513,14 @@ async def _test_gradium_connection(
         return False, f"Connection error: {str(e)[:100]}"
 
 
+class _DiscardingSink(io.BytesIO):
+    """Seekable stream that drops what is written: the model test only needs
+    the byte count, which the session result carries."""
+
+    def write(self, data) -> int:  # type: ignore[override]
+        return len(data)
+
+
 async def _test_gradium_model(model) -> Tuple[bool, str]:
     """Voice one short line through the model: proves key, model access and voice."""
     from open_notebook.ai.gradium import (
@@ -527,15 +535,17 @@ async def _test_gradium_model(model) -> Tuple[bool, str]:
 
     _, model_name, config = await _resolve_model_config(model.id)
     try:
-        api_key, base_url = connection_settings(config)
+        api_key, base_url = await connection_settings(config)
         result = await synthesize_dialogue(
             [DialogueLine(0, "Hello from Open Notebook.")],
             [TEST_VOICE_ID],
-            io.BytesIO(),
+            _DiscardingSink(),
             api_key=api_key,
             model_name=model_name,
             base_url=base_url,
             idle_timeout_s=60,
+            # One short line: anything near this long means a broken endpoint.
+            max_audio_s=15,
             capacity_retries=0,
         )
     except (ConfigurationError, GradiumError, ValueError) as e:

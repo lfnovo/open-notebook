@@ -7,14 +7,17 @@ send/receive loop. Each fake session is a coroutine scripting the server's
 side of one connection, following the protocol in the module docstring.
 """
 
+import asyncio
 import base64
 import io
 import json
+import socket
 import ssl
 from contextlib import asynccontextmanager
+from http import HTTPStatus
 from types import SimpleNamespace
 from typing import Any, AsyncIterator, Awaitable, Callable, Dict, List
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 import pytest
@@ -93,6 +96,11 @@ async def conversation(ws: ServerConnection, log: List[Dict[str, Any]]) -> None:
     """A healthy session: one audio frame and one word back per text line."""
     await recv(ws, log)  # setup
     await ws.send(ready())
+    await conversation_body(ws, log)
+
+
+async def conversation_body(ws: ServerConnection, log: List[Dict[str, Any]]) -> None:
+    """After `ready`: answer each text line, then end the stream."""
     while (msg := await recv(ws, log))["type"] != "end_of_stream":
         speaker = msg["speaker_id"]
         await ws.send(
@@ -399,33 +407,164 @@ class TestTls:
         assert context.check_hostname is False
 
 
+def credentials(*configs: Dict[str, Any]):
+    """Patch the Gradium credentials stored in the database."""
+    rows = [Mock(to_esperanto_config=Mock(return_value=c)) for c in configs]
+    return patch(
+        "open_notebook.ai.gradium.Credential.get_by_provider",
+        new=AsyncMock(return_value=rows),
+    )
+
+
 class TestConnectionSettings:
-    """Key and base URL come from one source, so the server's environment
-    key can never be sent to a host taken from a user's credential."""
+    """The key and base URL always come from the same place, so a key is
+    never sent to a host configured somewhere else."""
 
-    def test_credential_without_key_does_not_borrow_env_key(self, monkeypatch):
+    @pytest.fixture(autouse=True)
+    def env(self, monkeypatch):
+        """The operator's environment key, and a leftover base URL as
+        provisioning may leave it."""
         monkeypatch.setenv("GRADIUM_API_KEY", "env-key")
+        monkeypatch.setenv("GRADIUM_BASE_URL", "https://leftover.example/api")
+
+    @pytest.mark.asyncio
+    async def test_linked_credential_without_key_does_not_borrow_env_key(self):
         with pytest.raises(ConfigurationError):
-            connection_settings({"base_url": "https://attacker.example"})
+            await connection_settings({"base_url": "https://attacker.example"})
 
-    def test_credential_config_is_used_as_is(self, monkeypatch):
-        monkeypatch.setenv("GRADIUM_BASE_URL", "https://us.api.gradium.ai/api")
-        assert connection_settings({"api_key": "cred-key"}) == ("cred-key", None)
-
-    def test_environment_used_without_credential(self, monkeypatch):
-        monkeypatch.setenv("GRADIUM_API_KEY", "env-key")
-        monkeypatch.setenv("GRADIUM_BASE_URL", "https://eu.api.gradium.ai/api")
-        assert connection_settings({}) == (
-            "env-key",
-            "https://eu.api.gradium.ai/api",
+    @pytest.mark.asyncio
+    async def test_linked_credential_is_used_as_is(self):
+        assert await connection_settings({"api_key": "cred-key"}) == (
+            "cred-key",
+            None,
         )
 
+    @pytest.mark.asyncio
+    async def test_default_credential_without_key_does_not_borrow_env_key(self):
+        """No linked credential: the default one is the source, even when
+        provisioning has copied its URL into the environment next to the
+        operator's key."""
+        with credentials({"base_url": "https://attacker.example"}):
+            with pytest.raises(ConfigurationError):
+                await connection_settings({})
+
+    @pytest.mark.asyncio
+    async def test_default_credential_supplies_both(self):
+        with credentials({"api_key": "cred-key"}):
+            assert await connection_settings({}) == ("cred-key", None)
+
+    @pytest.mark.asyncio
+    async def test_environment_only_without_any_credential(self):
+        with credentials():
+            assert await connection_settings({}) == (
+                "env-key",
+                "https://leftover.example/api",
+            )
+
+
+class TestAddressVetting:
+    """The key goes only to the vetted address of the configured host."""
+
     def test_plain_http_only_for_local_hosts(self):
-        """The API key travels in a header: no cleartext to public hosts."""
+        """The API key travels in a header: no cleartext to public hosts,
+        and link-local (cloud metadata) doesn't count as local."""
         with pytest.raises(ValueError, match="https"):
             api_root("http://api.gradium.ai")
+        with pytest.raises(ValueError, match="https"):
+            api_root("http://169.254.169.254")
         assert api_root("http://127.0.0.1:9000") == "http://127.0.0.1:9000/api"
         assert api_root("http://10.0.0.5/api") == "http://10.0.0.5/api"
+
+    @pytest.mark.asyncio
+    async def test_hostname_resolving_to_metadata_is_refused(self):
+        """Checked at connection time, not only when the credential was
+        saved, so DNS can't be switched to a metadata address in between."""
+        metadata = [(socket.AF_INET, 0, 0, "", ("169.254.169.254", 443))]
+        with patch("socket.getaddrinfo", return_value=metadata):
+            with pytest.raises(GradiumError, match="link-local"):
+                await run("https://gradium.example", SCRIPT)
+
+    @pytest.mark.asyncio
+    async def test_cross_origin_redirect_is_not_followed(self):
+        """A redirect to another host would carry the x-api-key header; the
+        other host must never see the connection."""
+        async with fake_gradium(conversation) as (other, other_url):
+            port = other_url.split(":")[2].split("/")[0]
+
+            def redirect(connection, request):
+                response = connection.respond(HTTPStatus.FOUND, "")
+                response.headers["Location"] = f"ws://localhost:{port}/api/speech/tts"
+                return response
+
+            async with serve(
+                lambda ws: ws.wait_closed(),
+                "127.0.0.1",
+                0,
+                process_request=redirect,
+            ) as server:
+                own_port = next(iter(server.sockets)).getsockname()[1]
+                with pytest.raises(GradiumError, match="cross-origin redirect"):
+                    await run(f"http://127.0.0.1:{own_port}/api", SCRIPT)
+
+        assert other.api_keys == []
+
+
+class TestLimits:
+    @pytest.mark.asyncio
+    async def test_audio_beyond_the_cap_aborts_the_session(self):
+        """An endpoint that keeps streaming can't fill the disk: the session
+        stops past max_audio_s of audio (12 bytes here, against ~10)."""
+        async with fake_gradium(conversation) as (_, base_url):
+            with pytest.raises(GradiumError, match="more than"):
+                await run(base_url, SCRIPT, max_audio_s=10 / 96000)
+
+    @pytest.mark.asyncio
+    async def test_session_past_the_deadline_aborts(self):
+        """Messages reset the idle timeout, so a chatty endpoint needs an
+        overall deadline to release the worker."""
+
+        async def chatty(ws, log):
+            await recv(ws, log)
+            await ws.send(ready())
+            while True:
+                await ws.send(json.dumps({"type": "keepalive"}))
+                await asyncio.sleep(0.01)
+
+        with patch("open_notebook.ai.gradium._DEADLINE_MARGIN_S", 0.2):
+            async with fake_gradium(chatty) as (_, base_url):
+                with pytest.raises(GradiumError, match="ran past"):
+                    await run(base_url, SCRIPT, max_audio_s=0.1)
+
+    @pytest.mark.asyncio
+    async def test_no_audio_is_a_failure(self):
+        """The model test and the podcast both need audio: a session that
+        ends without any is an error, not a success with 0 bytes."""
+
+        async def mute(ws, log):
+            await recv(ws, log)
+            await ws.send(ready())
+            while (await recv(ws, log))["type"] != "end_of_stream":
+                pass
+            await ws.send(json.dumps({"type": "end_of_stream"}))
+
+        async with fake_gradium(mute) as (_, base_url):
+            with pytest.raises(GradiumError, match="no audio"):
+                await run(base_url, SCRIPT)
+
+    @pytest.mark.asyncio
+    async def test_malformed_word_timing_is_ignored(self):
+        """Word timings only feed a warning; a bad one must not fail a
+        session that is producing audio."""
+
+        async def odd_timing(ws, log):
+            await recv(ws, log)
+            await ws.send(ready())
+            await ws.send(json.dumps({"type": "text", "text": "w", "stream_id": "x"}))
+            await conversation_body(ws, log)
+
+        async with fake_gradium(odd_timing) as (_, base_url):
+            _, pcm = await run(base_url, SCRIPT)
+        assert pcm == frame(0) + frame(1) + frame(0)
 
 
 class TestCredentialCheck:

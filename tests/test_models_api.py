@@ -148,6 +148,28 @@ class TestModelsProviderAvailability:
         assert "anthropic_compatible" in data["unavailable"]
         assert "anthropic_compatible" not in data["supported_types"]
 
+    @patch(
+        "api.routers.models._check_provider_has_credential",
+        new_callable=AsyncMock,
+        return_value=False,
+    )
+    @patch("api.routers.models.os.environ.get")
+    @patch("api.routers.models.AIFactory.get_available_providers")
+    def test_gradium_reports_text_to_speech(
+        self, mock_esperanto, mock_env, mock_has_credential, client
+    ):
+        """Gradium is not an Esperanto provider, so its model types come from
+        the registry: a configured Gradium offers text-to-speech, not nothing."""
+        mock_env.side_effect = lambda key: "key" if key == "GRADIUM_API_KEY" else None
+        mock_esperanto.return_value = {"text_to_speech": ["openai"]}
+
+        response = client.get("/api/models/providers")
+
+        assert response.status_code == 200
+        data = response.json()
+        assert "gradium" in data["available"]
+        assert data["supported_types"]["gradium"] == ["text_to_speech"]
+
     @patch("api.routers.models.os.environ.get")
     @patch("api.routers.models.AIFactory.get_available_providers")
     def test_generic_env_var_enables_all_modes(self, mock_esperanto, mock_env, client):

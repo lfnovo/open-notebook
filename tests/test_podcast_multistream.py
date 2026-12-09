@@ -8,6 +8,7 @@ rules, where they are enforced (profile save and generation, before any LLM
 spend), and that the command routes Gradium profiles to the multistream path.
 """
 
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from unittest.mock import AsyncMock, Mock, patch
@@ -18,7 +19,12 @@ from podcast_creator.speakers import Speaker
 
 from commands.podcast_commands import PodcastGenerationInput, generate_podcast_command
 from open_notebook.ai.gradium import GradiumError, SessionResult
-from open_notebook.exceptions import ConfigurationError, InvalidInputError
+from open_notebook.exceptions import (
+    ConfigurationError,
+    DatabaseOperationError,
+    InvalidInputError,
+    NotFoundError,
+)
 from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
 from open_notebook.podcasts.multistream import (
     VoiceModelRef,
@@ -75,11 +81,13 @@ class TestProfileRules:
             assert result is not None and problem in result
 
 
-class TestUpdateKeepsStoredVoiceModel:
-    @pytest.mark.asyncio
-    async def test_update_without_voice_model_is_checked_against_stored_one(self):
-        """A PUT that omits voice_model keeps the stored Gradium model, so a
-        fourth speaker must be refused rather than slip past validation."""
+class TestUpdateSpeakerProfile:
+    """PUT validates what will be stored: an omitted voice_model keeps the
+    stored one."""
+
+    @staticmethod
+    async def update(stored_voice_model: str, model_get: AsyncMock, speaker_count):
+        """PUT a profile without voice_model; returns the save mock."""
         from api.routers.speaker_profiles import (
             SpeakerProfileCreate,
             update_speaker_profile,
@@ -88,53 +96,14 @@ class TestUpdateKeepsStoredVoiceModel:
         stored = SpeakerProfile(
             id="speaker_profile:sp1",
             name="Hosts",
-            voice_model="model:gradium",
+            voice_model=stored_voice_model,
             speakers=speakers(2),
         )
         save = AsyncMock()
         with (
             patch.object(SpeakerProfile, "get", new=AsyncMock(return_value=stored)),
             patch.object(SpeakerProfile, "save", new=save),
-            patch(
-                "api.routers.speaker_profiles.Model.get",
-                new=AsyncMock(
-                    return_value=Mock(type="text_to_speech", provider="gradium")
-                ),
-            ),
-        ):
-            with pytest.raises(InvalidInputError, match="at most 3 speakers"):
-                await update_speaker_profile(
-                    "speaker_profile:sp1",
-                    SpeakerProfileCreate(name="Hosts", speakers=speakers(4)),
-                )
-        save.assert_not_awaited()
-
-
-class TestUpdateWithDeletedStoredModel:
-    @pytest.mark.asyncio
-    async def test_update_omitting_voice_model_ignores_a_deleted_one(self):
-        """An update that doesn't mention voice_model must not 404 because
-        the stored model was deleted since; generation handles that case."""
-        from api.routers.speaker_profiles import (
-            SpeakerProfileCreate,
-            update_speaker_profile,
-        )
-        from open_notebook.exceptions import NotFoundError
-
-        stored = SpeakerProfile(
-            id="speaker_profile:sp1",
-            name="Hosts",
-            voice_model="model:gone",
-            speakers=speakers(2),
-        )
-        save = AsyncMock()
-        with (
-            patch.object(SpeakerProfile, "get", new=AsyncMock(return_value=stored)),
-            patch.object(SpeakerProfile, "save", new=save),
-            patch(
-                "api.routers.speaker_profiles.Model.get",
-                new=AsyncMock(side_effect=NotFoundError("gone")),
-            ),
+            patch("api.routers.speaker_profiles.Model.get", new=model_get),
             patch(
                 "api.routers.speaker_profiles._speaker_profile_named",
                 new=AsyncMock(return_value=False),
@@ -142,8 +111,26 @@ class TestUpdateWithDeletedStoredModel:
         ):
             await update_speaker_profile(
                 "speaker_profile:sp1",
-                SpeakerProfileCreate(name="Renamed", speakers=speakers(2)),
+                SpeakerProfileCreate(name="Hosts", speakers=speakers(speaker_count)),
             )
+        return save
+
+    @pytest.mark.asyncio
+    async def test_omitted_voice_model_is_checked_against_stored_one(self):
+        """The stored Gradium model still applies, so a fourth speaker is
+        refused rather than slipping past validation."""
+        gradium = AsyncMock(
+            return_value=Mock(type="text_to_speech", provider="gradium")
+        )
+        with pytest.raises(InvalidInputError, match="at most 3 speakers"):
+            await self.update("model:gradium", gradium, speaker_count=4)
+
+    @pytest.mark.asyncio
+    async def test_deleted_stored_model_does_not_fail_the_update(self):
+        """An update that doesn't mention voice_model must not 404 because the
+        stored model was deleted since; generation handles that case."""
+        gone = AsyncMock(side_effect=NotFoundError("gone"))
+        save = await self.update("model:gone", gone, speaker_count=2)
         save.assert_awaited_once()
 
 
@@ -242,7 +229,11 @@ class TestRenderDialogue:
         self, tmp_path: Path, monkeypatch
     ):
         monkeypatch.delenv("GRADIUM_API_KEY", raising=False)
-        with pytest.raises(ConfigurationError, match="GRADIUM_API_KEY"):
+        no_credentials = patch(
+            "open_notebook.ai.gradium.Credential.get_by_provider",
+            new=AsyncMock(return_value=[]),
+        )
+        with no_credentials, pytest.raises(ConfigurationError, match="GRADIUM_API_KEY"):
             await render_dialogue(
                 TRANSCRIPT,
                 [Speaker(**s) for s in speakers(2)],
@@ -259,6 +250,7 @@ async def generate(
     voice_model: Optional[str] = "model:gradium",
     default_tts: Optional[str] = None,
     gradium_config: Optional[Dict[str, Any]] = None,
+    model_get: Optional[AsyncMock] = None,
 ):
     """Run generate_podcast_command with every external call mocked.
 
@@ -311,7 +303,8 @@ async def generate(
         ),
         patch(
             "commands.podcast_commands.Model.get",
-            new=AsyncMock(
+            new=model_get
+            or AsyncMock(
                 side_effect=lambda model_id: Mock(
                     provider="gradium" if model_id == "model:gradium" else "openai"
                 )
@@ -428,8 +421,8 @@ class FakeLLM:
         + "]}"
     )
     TRANSCRIPT = (
-        '{"transcript": [{"speaker": "Host 0", "dialogue": "Hello."},'
-        ' {"speaker": "Host 1", "dialogue": "Hi."}]}'
+        '{"transcript": [{"speaker": "Host 0", "dialogue": "Notebook secret one."},'
+        ' {"speaker": "Host 1", "dialogue": "Notebook secret two."}]}'
     )
 
     def __init__(self) -> None:
@@ -456,7 +449,7 @@ def podcast_creator_config():
 
 class TestCreateMultistreamPodcast:
     @staticmethod
-    async def run(output_dir: Path, render: AsyncMock) -> tuple:
+    async def run(output_dir: Path, render: Optional[AsyncMock] = None) -> tuple:
         """Configure podcast-creator, run create_multistream_podcast with a
         fake LLM and `render` as the audio step. Returns (result, llm)."""
         from podcast_creator import configure
@@ -495,8 +488,12 @@ class TestCreateMultistreamPodcast:
         llm = FakeLLM()
         with (
             patch("podcast_creator.nodes.AIFactory", new=llm),
-            patch("open_notebook.podcasts.multistream.render_dialogue", new=render),
+            ExitStack() as fakes,
         ):
+            if render is not None:
+                fakes.enter_context(
+                    patch("open_notebook.podcasts.multistream.render_dialogue", render)
+                )
             result = await create_multistream_podcast(
                 content="content",
                 briefing="brief",
@@ -555,3 +552,59 @@ class TestCreateMultistreamPodcast:
         )
         assert len(result["transcript"]) == 6
         assert result["outline"] is not None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "error", [GradiumError("Gradium error: busy"), TypeError("a bug")]
+    )
+    async def test_failed_session_keeps_transcript_out_of_logs(
+        self, tmp_path: Path, podcast_creator_config, error
+    ):
+        """The worker logs with Loguru's diagnose on, which prints the values
+        of variables in a logged traceback; the real client's frames hold the
+        script. Neither an expected nor an unexpected failure inside the
+        client may put notebook-derived dialogue in the logs."""
+        from loguru import logger
+
+        socket = AsyncMock()
+        socket.__aenter__.return_value = socket
+        records: List[str] = []
+        sink = logger.add(records.append, diagnose=True, backtrace=True)
+        try:
+            with (
+                patch(
+                    "open_notebook.ai.gradium._pinned_address",
+                    new=AsyncMock(return_value=("127.0.0.1", 443)),
+                ),
+                patch(
+                    "open_notebook.ai.gradium.connect",
+                    new=AsyncMock(return_value=socket),
+                ),
+                patch(
+                    "open_notebook.ai.gradium._converse",
+                    new=AsyncMock(side_effect=error),
+                ),
+            ):
+                result, _ = await self.run(tmp_path)
+        finally:
+            logger.remove(sink)
+
+        assert str(result["final_output_file_path"]).startswith("ERROR:")
+        logged = "".join(records)
+        assert "audio failed" in logged
+        assert "Notebook secret" not in logged
+
+
+class TestPreflightDatabaseErrors:
+    @pytest.mark.asyncio
+    async def test_database_error_on_an_override_fails_before_generation(
+        self, tmp_path: Path
+    ):
+        """Only a deleted override is skipped; a failed read must not let an
+        unchecked override through to the paid steps."""
+        with pytest.raises(Exception, match="db down"):
+            await generate(
+                tmp_path,
+                speakers(2, voice_model="model:openai"),
+                model_get=AsyncMock(side_effect=DatabaseOperationError("db down")),
+            )

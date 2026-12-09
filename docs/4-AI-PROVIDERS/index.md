@@ -80,7 +80,7 @@ If you get an answer, you're done. Add more providers the same way at any time; 
 
 ## Supported providers
 
-Open Notebook supports 24 providers. The table lists the model types each provider offers when you add a configuration. What you can actually add depends on the models in your provider account.
+Open Notebook supports 25 providers. The table lists the model types each provider offers when you add a configuration. What you can actually add depends on the models in your provider account.
 
 | Provider | Language | Embedding | Speech-to-Text | Text-to-Speech | Setup |
 |---|:-:|:-:|:-:|:-:|---|

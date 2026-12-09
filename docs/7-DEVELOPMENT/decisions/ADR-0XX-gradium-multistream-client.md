@@ -29,4 +29,4 @@ The exception covers this protocol only. Once podcast-creator offers a whole-dia
 - Depends on `podcast_creator.nodes`, which is not part of the library's exported API. `tests/test_podcast_multistream.py` drives the real nodes, so drift fails a test rather than an episode.
 - `websockets` and `imageio-ffmpeg` become direct dependencies.
 - Protocol changes in the beta need edits here, not an Esperanto bump.
-- As with Esperanto's own clients, the WebSocket connection to a credential's base URL is not DNS-pinned. The base URL is validated when the credential is saved, and the REST credential check is pinned.
+- The WebSocket goes through the same address vetting as other outbound calls to configurable URLs (`prepare_pinned_http_target`): it connects to the resolved, vetted IP, which also makes `websockets` refuse cross-origin redirects that would carry the API key.

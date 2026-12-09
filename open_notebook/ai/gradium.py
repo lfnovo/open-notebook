@@ -27,6 +27,7 @@ import ipaddress
 import json
 import os
 import ssl
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, BinaryIO, Dict, Mapping, Optional, Sequence, Tuple
@@ -36,8 +37,10 @@ from loguru import logger
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidStatus
 
+from open_notebook.domain.credential import Credential
 from open_notebook.exceptions import ConfigurationError
 from open_notebook.utils.ssl_config import httpx_verify_setting
+from open_notebook.utils.url_validation import prepare_pinned_http_target
 
 PROVIDER_NAME = "gradium"
 DEFAULT_BASE_URL = "https://api.gradium.ai/api"
@@ -57,6 +60,11 @@ _MAX_MESSAGE_BYTES = 4 * 1024 * 1024
 # 80 ms of audio is one message, so a healthy session is never quiet for long;
 # the wait for a free worker happens before `ready` and gets the same budget.
 DEFAULT_IDLE_TIMEOUT_S = 120.0
+# Upper bound on the audio a session may return: the longest session Gradium's
+# published plans allow (7200 s). Bounds disk use and the session's wall-clock
+# time, which also gets a margin for the wait before `ready`.
+DEFAULT_MAX_AUDIO_S = 7200.0
+_DEADLINE_MARGIN_S = 900.0
 # Prefix of the server's retryable "no capacity right now" error.
 _CAPACITY_ERROR = "No worker currently available"
 
@@ -102,6 +110,9 @@ def _is_local_host(host: str) -> bool:
         address = ipaddress.ip_address(host)
     except ValueError:
         return False
+    # is_private covers link-local (169.254.0.0/16, cloud metadata): exclude it.
+    if address.is_link_local:
+        return False
     return address.is_loopback or address.is_private
 
 
@@ -129,16 +140,25 @@ def websocket_url(base_url: Optional[str]) -> str:
     return f"{'wss' if scheme == 'https' else 'ws'}://{rest}/speech/tts"
 
 
-def connection_settings(config: Mapping[str, Any]) -> Tuple[str, Optional[str]]:
-    """API key and base URL for a resolved model config.
+async def connection_settings(
+    config: Mapping[str, Any],
+) -> Tuple[str, Optional[str]]:
+    """API key and base URL for a resolved model config, always as a pair.
 
-    Both come from the same place: the linked credential when there is one
-    (non-empty config), the GRADIUM_* environment otherwise. Mixing them
-    would send the server's environment key to a credential's host.
+    - A linked credential (non-empty config) supplies both.
+    - Without one, the provider's default credential supplies both. The
+      environment is not read back: provisioning writes the key and the base
+      URL into it independently, so it can hold a key from one place and a
+      URL from another.
+    - With no Gradium credential at all, GRADIUM_API_KEY and GRADIUM_BASE_URL.
 
     Raises:
-        ConfigurationError: no API key.
+        ConfigurationError: the chosen source has no API key.
     """
+    if not config:
+        credentials = await Credential.get_by_provider(PROVIDER_NAME)
+        if credentials:
+            config = credentials[0].to_esperanto_config()
     if config:
         api_key, base_url = config.get("api_key"), config.get("base_url")
     else:
@@ -190,6 +210,7 @@ async def synthesize_dialogue(
     model_name: str = MULTISTREAM_MODEL,
     base_url: Optional[str] = None,
     idle_timeout_s: float = DEFAULT_IDLE_TIMEOUT_S,
+    max_audio_s: float = DEFAULT_MAX_AUDIO_S,
     capacity_retries: int = 2,
     capacity_backoff_s: float = 10.0,
 ) -> SessionResult:
@@ -197,11 +218,13 @@ async def synthesize_dialogue(
 
     Writes the mixed track as raw PCM (s16le mono at ``sample_rate``) to
     ``pcm_out``, which must be seekable so a retried session starts clean.
+    A session returning more than ``max_audio_s`` of audio, or running past
+    that plus a margin, is aborted.
 
     Raises:
         ValueError: invalid input (no voices, too many, unknown speaker id,
             nothing to say, bad base URL). Raised before any network call.
-        GradiumError: the session failed.
+        GradiumError: the session failed or returned no audio.
     """
     if not 1 <= len(voice_ids) <= MAX_SPEAKERS:
         raise ValueError(
@@ -227,6 +250,7 @@ async def synthesize_dialogue(
 
     url = websocket_url(base_url)
     ssl_context = _ssl_context(url)
+    limits = _Limits(idle_timeout_s, max_audio_s)
     for attempt in range(capacity_retries + 1):
         pcm_out.seek(0)
         pcm_out.truncate()
@@ -239,7 +263,7 @@ async def synthesize_dialogue(
                 voice_ids,
                 script,
                 pcm_out,
-                idle_timeout_s,
+                limits,
             )
         except GradiumCapacityError:
             if attempt == capacity_retries:
@@ -253,6 +277,36 @@ async def synthesize_dialogue(
     raise AssertionError("unreachable")
 
 
+@dataclass(frozen=True)
+class _Limits:
+    idle_timeout_s: float
+    max_audio_s: float
+
+    @property
+    def deadline_s(self) -> float:
+        return self.max_audio_s + _DEADLINE_MARGIN_S
+
+
+async def _pinned_address(url: str) -> Tuple[str, int]:
+    """Resolve the WebSocket host once and vet the address, as every other
+    outbound call to a configurable URL does (prepare_pinned_http_target):
+    no link-local or metadata address, no DNS rebinding between the check
+    and the connection. Returns (ip, port) to connect to."""
+    parts = urlsplit(url)
+    secure = parts.scheme == "wss"
+    port = parts.port or (443 if secure else 80)
+    http_url = urlunsplit(
+        ("https" if secure else "http", parts.netloc, parts.path, "", "")
+    )
+    try:
+        target = await prepare_pinned_http_target(http_url, PROVIDER_NAME)
+    except ValueError as e:
+        raise GradiumError(f"Refusing to connect to {url}: {e}") from e
+    host = urlsplit(target.url).hostname
+    assert host is not None  # prepare_pinned_http_target checked it
+    return host, port
+
+
 async def _run_session(
     url: str,
     ssl_context: Optional[ssl.SSLContext],
@@ -261,7 +315,7 @@ async def _run_session(
     voice_ids: Sequence[str],
     script: Sequence[DialogueLine],
     pcm_out: BinaryIO,
-    idle_timeout_s: float,
+    limits: _Limits,
 ) -> SessionResult:
     setup = {
         "type": "setup",
@@ -272,7 +326,11 @@ async def _run_session(
         # Without a log level the server sends no warnings at all.
         "log_level": "warning",
     }
-    connect_kwargs: Dict[str, Any] = {}
+    host, port = await _pinned_address(url)
+    # An explicit host makes websockets connect to the vetted address (Host
+    # header and TLS name still come from the URL) and refuse cross-origin
+    # redirects, which would otherwise carry the x-api-key header along.
+    connect_kwargs: Dict[str, Any] = {"host": host, "port": port}
     if ssl_context is not None:
         connect_kwargs["ssl"] = ssl_context
     try:
@@ -288,6 +346,10 @@ async def _run_session(
         if status in (401, 403):
             raise GradiumError(f"Gradium rejected the API key (HTTP {status})") from e
         raise GradiumError(f"Gradium refused the connection (HTTP {status})") from e
+    except ValueError as e:
+        # websockets refusing a redirect it won't follow (cross-origin with a
+        # pinned host, or wss -> ws).
+        raise GradiumError(f"Gradium refused the connection: {e}") from e
     except (OSError, InvalidHandshake) as e:  # OSError includes TimeoutError
         raise GradiumError(f"Cannot reach Gradium at {url}: {e}") from e
 
@@ -296,7 +358,7 @@ async def _run_session(
             await ws.send(json.dumps(setup))
         except ConnectionClosed as e:
             raise _closed_error(e, None) from e
-        return await _converse(ws, voice_ids, script, pcm_out, idle_timeout_s)
+        return await _converse(ws, voice_ids, script, pcm_out, limits)
 
 
 def _closed_error(e: ConnectionClosed, request_id: Optional[str]) -> GradiumError:
@@ -316,8 +378,10 @@ async def _converse(
     voice_ids: Sequence[str],
     script: Sequence[DialogueLine],
     pcm_out: BinaryIO,
-    idle_timeout_s: float,
+    limits: _Limits,
 ) -> SessionResult:
+    deadline = time.monotonic() + limits.deadline_s
+    max_audio_bytes: Optional[int] = None
     request_id: Optional[str] = None
     result: Optional[SessionResult] = None
     words: Counter[int] = Counter()
@@ -334,11 +398,24 @@ async def _converse(
 
     try:
         while True:
-            try:
-                raw = await asyncio.wait_for(ws.recv(), timeout=idle_timeout_s)
-            except asyncio.TimeoutError:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 raise GradiumError(
-                    f"Gradium sent nothing for {idle_timeout_s:.0f}s",
+                    f"Gradium session ran past {limits.deadline_s:.0f}s",
+                    request_id=request_id,
+                )
+            try:
+                raw = await asyncio.wait_for(
+                    ws.recv(), timeout=min(limits.idle_timeout_s, remaining)
+                )
+            except asyncio.TimeoutError:
+                if time.monotonic() >= deadline:
+                    raise GradiumError(
+                        f"Gradium session ran past {limits.deadline_s:.0f}s",
+                        request_id=request_id,
+                    ) from None
+                raise GradiumError(
+                    f"Gradium sent nothing for {limits.idle_timeout_s:.0f}s",
                     request_id=request_id,
                 ) from None
             except ConnectionClosed as e:
@@ -366,6 +443,8 @@ async def _converse(
                         sample_rate=int(msg.get("sample_rate") or 48000),
                         audio_bytes=0,
                     )
+                    # s16le mono: 2 bytes per sample.
+                    max_audio_bytes = int(limits.max_audio_s * result.sample_rate * 2)
                     logger.info(
                         f"Gradium multistream session ready: request_id={request_id} "
                         f"model={msg.get('model_ext') or msg.get('model_name')}"
@@ -376,12 +455,26 @@ async def _converse(
                     if result is None or msg.get("stream_id", 0) != 0:
                         continue
                     chunk = base64.b64decode(msg["audio"], validate=True)
-                    pcm_out.write(chunk)
                     result.audio_bytes += len(chunk)
+                    if max_audio_bytes is not None and (
+                        result.audio_bytes > max_audio_bytes
+                    ):
+                        raise GradiumError(
+                            f"Gradium returned more than {limits.max_audio_s:.0f}s "
+                            "of audio",
+                            request_id=request_id,
+                        )
+                    pcm_out.write(chunk)
                 elif kind == "text":
+                    # Word timings only feed the silent-speaker warning: a
+                    # malformed one is skipped, not fatal.
+                    try:
+                        stream = int(msg.get("stream_id") or 0)
+                    except (TypeError, ValueError):
+                        continue
                     # Vocal bursts come back as "[laughter]"-style words.
                     if not str(msg.get("text", "")).startswith("["):
-                        words[int(msg.get("stream_id") or 0)] += 1
+                        words[stream] += 1
                 elif kind == "log":
                     logger.warning(
                         f"Gradium [{msg.get('level')}] "
@@ -418,6 +511,8 @@ async def _converse(
             # Retrieve its outcome so a failed send is never left unobserved.
             await asyncio.gather(sender, return_exceptions=True)
 
+    if result.audio_bytes == 0:
+        raise GradiumError("Gradium returned no audio", request_id=request_id)
     result.words_per_speaker = dict(words)
     used = {line.speaker_id for line in script}
     silent = sorted(used - set(words))

@@ -1,6 +1,6 @@
 # AI Providers - Configuration Guide
 
-Open Notebook supports 24 AI providers. You connect them in the web UI under **Manage → Models**; their keys are stored encrypted in the database.
+Open Notebook supports 25 AI providers. You connect them in the web UI under **Manage → Models**; their keys are stored encrypted in the database.
 
 > **Prerequisite:** `OPEN_NOTEBOOK_ENCRYPTION_KEY` must be set before you can save a provider key. See [Security](security.md#api-key-encryption).
 

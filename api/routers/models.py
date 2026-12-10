@@ -22,7 +22,6 @@ from open_notebook.ai.model_discovery import (
     sync_provider_models,
 )
 from open_notebook.ai.models import DefaultModels, Model
-from open_notebook.ai.provider_registry import PROVIDERS
 from open_notebook.domain.credential import Credential
 from open_notebook.exceptions import (
     InvalidInputError,
@@ -224,6 +223,13 @@ async def create_model(model_data: ModelCreate):
                 status_code=400,
                 detail=f"Invalid model type. Must be one of: {valid_types}",
             )
+
+        if model_data.provider.lower() == "gradium":
+            from open_notebook.ai.gradium import model_type_problem
+
+            problem = model_type_problem(model_data.name, model_data.type)
+            if problem:
+                raise HTTPException(status_code=400, detail=problem)
 
         # Check for duplicate model name under the same provider and type (case-insensitive)
         from open_notebook.database.repository import repo_query
@@ -517,10 +523,6 @@ async def get_provider_availability():
                     and "anthropic" in esperanto_available["language"]
                 ):
                     supported_types[provider].append("language")
-            elif provider == "gradium":
-                # Not an Esperanto provider (ADR-0XX): the registry says
-                # what it offers.
-                supported_types[provider] = list(PROVIDERS[provider].modalities)
             else:
                 # Standard provider detection
                 for model_type, providers in esperanto_available.items():

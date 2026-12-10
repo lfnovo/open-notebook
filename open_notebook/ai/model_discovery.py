@@ -158,11 +158,6 @@ DEEPGRAM_MODEL_TYPES = {
     "text_to_speech": ["aura"],
 }
 
-# Gradium is text-to-speech only; everything it offers here is TTS.
-GRADIUM_MODEL_TYPES = {
-    "text_to_speech": ["tts"],
-}
-
 DASHSCOPE_MODEL_TYPES = {
     "language": ["qwen"],
 }
@@ -231,7 +226,6 @@ def classify_model_type(model_name: str, provider: str) -> str:
         "voyage": VOYAGE_MODEL_TYPES,
         "elevenlabs": ELEVENLABS_MODEL_TYPES,
         "deepgram": DEEPGRAM_MODEL_TYPES,
-        "gradium": GRADIUM_MODEL_TYPES,
         "dashscope": DASHSCOPE_MODEL_TYPES,
         "siliconflow": SILICONFLOW_MODEL_TYPES,
         "minimax": MINIMAX_MODEL_TYPES,
@@ -688,21 +682,22 @@ async def discover_deepgram_models() -> List[DiscoveredModel]:
 
 
 async def discover_gradium_models() -> List[DiscoveredModel]:
-    """Return the Gradium multistream TTS model.
+    """Gradium's known models, from esperanto's static discovery.
 
-    Gradium has no model-listing API. Only the multistream model is offered:
-    Open Notebook calls Gradium for podcast dialogue only (ADR-0XX), and
-    single-voice Gradium TTS would need an Esperanto provider.
+    Gradium has no model-listing API: text-to-speech offers the one-voice
+    ``default`` model and ``full-duplex-tts`` (a whole podcast dialogue in one
+    session, ADR-0XX); speech-to-text offers ``default``.
     """
     if not os.environ.get("GRADIUM_API_KEY"):
         return []
 
-    from open_notebook.ai.gradium import MULTISTREAM_MODEL
+    from esperanto import AIFactory
 
+    models = await asyncio.to_thread(AIFactory.get_provider_models, "gradium")
     return [
-        DiscoveredModel(
-            name=MULTISTREAM_MODEL, provider="gradium", model_type="text_to_speech"
-        )
+        DiscoveredModel(name=m.id, provider="gradium", model_type=m.type)
+        for m in models
+        if m.type in ("text_to_speech", "speech_to_text")
     ]
 
 

@@ -1,12 +1,13 @@
 """
-Podcast generation through Gradium multistream TTS.
+Podcast generation through Gradium Full-Duplex TTS.
 
 podcast-creator voices a transcript one turn at a time, one TTS call per turn,
-then concatenates the clips. Multistream renders the whole conversation in a
+then concatenates the clips. Full-Duplex TTS renders the whole conversation in a
 single session so the speakers hear each other (timing, overlap, reactions),
 which per-turn calls cannot give. This module keeps podcast-creator's outline
-and transcript steps, then replaces its per-turn audio and concatenation with
-one multistream session. See PDR-0XX and ADR-0XX.
+and transcript steps, then voices the transcript with Esperanto's
+multi-speaker speech in one call instead of podcast-creator's per-turn audio.
+See PDR-0XX and ADR-0XX.
 """
 
 import asyncio
@@ -16,8 +17,10 @@ import traceback
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Union, cast
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union, cast
 
+from esperanto import AIFactory
+from esperanto.providers.tts.gradium import GradiumTextToSpeechModel
 from imageio_ffmpeg import get_ffmpeg_exe  # type: ignore[import-untyped]
 from loguru import logger
 from podcast_creator import (
@@ -32,91 +35,105 @@ from podcast_creator.speakers import Speaker
 
 from open_notebook.ai.gradium import (
     MAX_SPEAKERS,
+    MIN_SPEAKERS,
     PROVIDER_NAME,
-    DialogueLine,
-    GradiumError,
-    connection_settings,
-    synthesize_dialogue,
+    is_full_duplex,
+    resolve_gradium_config,
+    sanitize_text,
 )
 from open_notebook.exceptions import ConfigurationError
 
 
 @dataclass(frozen=True)
 class VoiceModelRef:
-    """A voice model as far as multistream rules care: its id and provider."""
+    """A voice model as far as Full-Duplex TTS rules care."""
 
     model_id: str
     provider: str
+    name: str
+
+    @property
+    def full_duplex(self) -> bool:
+        return is_full_duplex(self.provider, self.name)
 
 
-def uses_multistream(provider: str) -> bool:
-    return provider == PROVIDER_NAME
-
-
-def multistream_profile_problem(
+def full_duplex_profile_problem(
     profile_model: Optional[VoiceModelRef],
     speaker_count: int,
     speaker_overrides: Sequence[VoiceModelRef],
 ) -> Optional[str]:
     """Why a speaker profile can't be voiced as configured, or None.
 
-    One multistream session voices every speaker, so it can't be combined
-    with per-speaker voice models, and it serves at most MAX_SPEAKERS voices.
+    One Full-Duplex TTS session voices every speaker, so it can't be combined
+    with per-speaker voice models, and it serves MIN_SPEAKERS to MAX_SPEAKERS
+    voices.
     `profile_model` is None when the profile has no voice model of its own
     (the default text-to-speech model then applies, known only at generation).
     """
-    if profile_model is not None and uses_multistream(profile_model.provider):
+    if profile_model is not None and profile_model.full_duplex:
         if speaker_count > MAX_SPEAKERS:
             return (
-                f"Gradium multistream voices at most {MAX_SPEAKERS} speakers; "
+                f"Gradium Full-Duplex TTS voices at most {MAX_SPEAKERS} speakers; "
                 f"this speaker profile has {speaker_count}. Remove a speaker or "
                 "pick another voice model."
             )
+        if speaker_count < MIN_SPEAKERS:
+            return (
+                f"Gradium Full-Duplex TTS voices a conversation of at least "
+                f"{MIN_SPEAKERS} speakers; this speaker profile has "
+                f"{speaker_count}. Add a speaker, or use Gradium's one-voice "
+                "'default' model."
+            )
         if any(o.model_id != profile_model.model_id for o in speaker_overrides):
             return (
-                "Gradium multistream voices the whole conversation in one "
+                "Gradium Full-Duplex TTS voices the whole conversation in one "
                 "session, so speakers can't override the profile's voice model. "
                 "Clear the per-speaker voice models."
             )
         return None
-    if any(uses_multistream(o.provider) for o in speaker_overrides):
+    if any(o.full_duplex for o in speaker_overrides):
         return (
-            "Gradium multistream voices the whole conversation in one session. "
+            "Gradium Full-Duplex TTS voices the whole conversation in one session. "
             "Select it as the speaker profile's voice model, not as a "
             "per-speaker override."
         )
     return None
 
 
-def _script(
+def _dialogue(
     transcript: Sequence[Dialogue], speakers: Sequence[Speaker]
-) -> tuple[List[DialogueLine], List[str]]:
-    index = {speaker.name: i for i, speaker in enumerate(speakers)}
+) -> Tuple[str, List[Dict[str, str]]]:
+    """The transcript as Esperanto multi-speaker input.
+
+    Speakers get neutral labels (S0, S1, ...) in profile order rather than
+    their names, which may contain the ':' separator.
+    """
+    label = {speaker.name: f"S{i}" for i, speaker in enumerate(speakers)}
     lines = []
     for turn in transcript:
-        if turn.speaker not in index:
+        if turn.speaker not in label:
             # podcast-creator's transcript parser already rejects these.
             raise ValueError(f"Invalid speaker name in transcript: {turn.speaker!r}")
-        lines.append(DialogueLine(index[turn.speaker], turn.dialogue))
-    return lines, [speaker.voice_id for speaker in speakers]
+        text = sanitize_text(turn.dialogue)
+        if text:
+            lines.append(f"{label[turn.speaker]}: {text}")
+    configs = [
+        {"speaker": f"S{i}", "voice": speaker.voice_id}
+        for i, speaker in enumerate(speakers)
+    ]
+    return "\n".join(lines), configs
 
 
-async def _encode_mp3(pcm_path: Path, mp3_path: Path, sample_rate: int) -> None:
-    """Encode raw s16le mono PCM to MP3 (same encoder settings as podcast-creator)."""
+async def _encode_mp3(source: Path, mp3_path: Path) -> None:
+    """Encode audio to MP3 (same encoder settings as podcast-creator)."""
     temp_path = mp3_path.with_name(f".{mp3_path.name}.{uuid.uuid4().hex}.tmp")
     process = await asyncio.create_subprocess_exec(
         get_ffmpeg_exe(),
         "-hide_banner",
         "-nostdin",
         "-y",
-        "-f",
-        "s16le",
-        "-ar",
-        str(sample_rate),
-        "-ac",
-        "1",
         "-i",
-        str(pcm_path),
+        str(source),
         "-c:a",
         "libmp3lame",
         "-b:a",
@@ -151,35 +168,43 @@ async def render_dialogue(
     model_name: str,
     tts_config: Dict[str, Any],
 ) -> Path:
-    """Voice a transcript in one multistream session and write it as MP3."""
-    api_key, base_url = await connection_settings(tts_config)
-    lines, voice_ids = _script(transcript, speakers)
+    """Voice a transcript in one Full-Duplex TTS session and write it as MP3."""
+    config = await resolve_gradium_config(tts_config)
+    text, speaker_configs = _dialogue(transcript, speakers)
+    if not text:
+        raise ValueError("The transcript has no text to voice")
+
+    model = AIFactory.create_text_to_speech(PROVIDER_NAME, model_name, config=config)
+    if not isinstance(model, GradiumTextToSpeechModel):
+        raise ConfigurationError("Esperanto did not return a Gradium TTS model")
+    response = await model.agenerate_multi_speaker_speech(
+        text, speaker_configs, model_name=model_name
+    )
+
+    metadata = response.metadata or {}
+    if metadata.get("silent_speakers"):
+        logger.warning(
+            f"Gradium returned no words for speaker(s) {metadata['silent_speakers']} "
+            f"(request_id={metadata.get('request_id')})"
+        )
 
     mp3_path.parent.mkdir(parents=True, exist_ok=True)
-    pcm_path = mp3_path.with_name(f".{mp3_path.stem}.{uuid.uuid4().hex}.pcm")
+    wav_path = mp3_path.with_name(f".{mp3_path.stem}.{uuid.uuid4().hex}.wav")
     try:
-        # An hour of 48 kHz audio is ~350 MB of PCM: stream it to disk.
-        with pcm_path.open("w+b") as pcm_out:
-            session = await synthesize_dialogue(
-                lines,
-                voice_ids,
-                pcm_out,
-                api_key=api_key,
-                model_name=model_name,
-                base_url=base_url,
-            )
-        await _encode_mp3(pcm_path, mp3_path, session.sample_rate)
+        wav_path.write_bytes(response.audio_data)
+        await _encode_mp3(wav_path, mp3_path)
     finally:
-        pcm_path.unlink(missing_ok=True)
+        wav_path.unlink(missing_ok=True)
 
     logger.info(
-        f"Gradium multistream rendered {len(lines)} turns "
-        f"({session.audio_bytes / 2 / session.sample_rate:.1f}s) to {mp3_path}"
+        f"Gradium Full-Duplex TTS rendered {len(text.splitlines())} turns "
+        f"({response.duration or 0:.1f}s, request_id={metadata.get('request_id')}) "
+        f"to {mp3_path}"
     )
     return mp3_path
 
 
-async def create_multistream_podcast(
+async def create_full_duplex_podcast(
     *,
     content: Union[str, List[str]],
     briefing: str,
@@ -190,7 +215,7 @@ async def create_multistream_podcast(
     tts_model: str,
     tts_config: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """podcast-creator's create_podcast, with the audio voiced by multistream.
+    """podcast-creator's create_podcast, with the audio voiced by Full-Duplex TTS.
 
     Requires podcast-creator to be configured (``configure("speakers_config",
     ...)`` and ``configure("episode_config", ...)``) exactly as for
@@ -255,15 +280,16 @@ async def create_multistream_podcast(
         # Report it in-band, like podcast-creator's audio step: the command
         # then saves the outline and transcript before failing the job, so
         # the LLM work is kept.
-        if isinstance(e, (GradiumError, ConfigurationError, ValueError)):
-            # Self-describing (and carries the Gradium request id).
-            logger.error(f"Gradium multistream audio failed: {e}")
+        if isinstance(e, (RuntimeError, ConfigurationError, ValueError)):
+            # Self-describing: Gradium errors carry the request id, ffmpeg
+            # errors their output.
+            logger.error(f"Gradium Full-Duplex TTS audio failed: {e}")
         else:
             # Unexpected: keep the stack, but as a plain traceback. Loguru's
             # exception logging prints frame variables, which here hold the
             # transcript.
             trace = "".join(traceback.format_exception(e))
-            logger.error(f"Gradium multistream audio failed:\n{trace}")
+            logger.error(f"Gradium Full-Duplex TTS audio failed:\n{trace}")
         final_path = f"ERROR: {e}"
     return {
         "outline": outline,

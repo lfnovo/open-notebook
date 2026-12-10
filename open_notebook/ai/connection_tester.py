@@ -6,6 +6,7 @@ by making minimal API calls to each provider, and to test individual model
 configurations end-to-end.
 """
 
+import asyncio
 import io
 import json
 import os
@@ -333,6 +334,7 @@ DEFAULT_TEST_VOICES = {
     "openai_compatible": "alloy",
     "deepgram": "aura-2-thalia-en",
     "xai": "eve",
+    "gradium": "Bla6SbVMczYnOhfK",  # public catalog voice (Marlowe, en-US)
 }
 
 
@@ -513,44 +515,40 @@ async def _test_gradium_connection(
         return False, f"Connection error: {str(e)[:100]}"
 
 
-class _DiscardingSink(io.BytesIO):
-    """Seekable stream that drops what is written: the model test only needs
-    the byte count, which the session result carries."""
-
-    def write(self, data) -> int:  # type: ignore[override]
-        return len(data)
+_FULL_DUPLEX_TEST_TIMEOUT_S = 90.0
 
 
-async def _test_gradium_model(model) -> Tuple[bool, str]:
-    """Voice one short line through the model: proves key, model access and voice."""
-    from open_notebook.ai.gradium import (
-        TEST_VOICE_ID,
-        DialogueLine,
-        GradiumError,
-        connection_settings,
-        synthesize_dialogue,
-    )
-    from open_notebook.exceptions import ConfigurationError
-    from open_notebook.podcasts.models import _resolve_model_config
+async def _test_gradium_full_duplex(esp_model, model_name: str) -> Tuple[bool, str]:
+    """Voice a two-line dialogue: proves access to Full-Duplex TTS,
+    which single-voice speech does not exercise."""
+    from esperanto.providers.tts.gradium import GradiumTextToSpeechModel
 
-    _, model_name, config = await _resolve_model_config(model.id)
+    from open_notebook.ai.gradium import TEST_DIALOGUE_VOICE_IDS
+
+    if not isinstance(esp_model, GradiumTextToSpeechModel):
+        return False, "Model type mismatch: expected a Gradium text-to-speech model"
     try:
-        api_key, base_url = await connection_settings(config)
-        result = await synthesize_dialogue(
-            [DialogueLine(0, "Hello from Open Notebook.")],
-            [TEST_VOICE_ID],
-            _DiscardingSink(),
-            api_key=api_key,
-            model_name=model_name,
-            base_url=base_url,
-            idle_timeout_s=60,
-            # One short line: anything near this long means a broken endpoint.
-            max_audio_s=15,
-            capacity_retries=0,
+        # A request handler waits on this: bound it end to end, whatever the
+        # server sends.
+        response = await asyncio.wait_for(
+            esp_model.agenerate_multi_speaker_speech(
+                # Full-Duplex TTS needs two speakers at least.
+                "S0: Hello from Open Notebook.\nS1: Hi there.",
+                [
+                    {"speaker": f"S{i}", "voice": voice}
+                    for i, voice in enumerate(TEST_DIALOGUE_VOICE_IDS)
+                ],
+                model_name=model_name,
+                idle_timeout=30,
+                # Two short lines: anything near this long means a broken endpoint.
+                max_audio_seconds=15,
+                capacity_retries=0,
+            ),
+            timeout=_FULL_DUPLEX_TEST_TIMEOUT_S,
         )
-    except (ConfigurationError, GradiumError, ValueError) as e:
-        return False, str(e)
-    return True, f"Audio generated: {result.audio_bytes} bytes"
+    except asyncio.TimeoutError:
+        return False, f"No answer within {_FULL_DUPLEX_TEST_TIMEOUT_S:.0f}s"
+    return True, f"Audio generated: {len(response.audio_data)} bytes"
 
 
 def classify_provider_test_error(error_msg: str) -> Tuple[bool, str]:
@@ -590,14 +588,6 @@ async def test_individual_model(model) -> Tuple[bool, str]:
         Tuple of (success: bool, message: str)
     """
     from open_notebook.ai.models import ModelManager
-
-    if model.provider == "gradium":
-        # Not an Esperanto provider (ADR-0XX).
-        try:
-            return await _test_gradium_model(model)
-        except Exception as e:
-            logger.debug(f"Test individual model error for {model.id}: {e}")
-            return False, f"Error: {str(e)[:100]}"
 
     try:
         manager = ModelManager()
@@ -639,6 +629,11 @@ async def test_individual_model(model) -> Tuple[bool, str]:
                     False,
                     f"Model type mismatch: expected a text-to-speech model, got {type(esp_model).__name__}",
                 )
+            from open_notebook.ai.gradium import is_full_duplex
+
+            if is_full_duplex(model.provider, model.name):
+                return await _test_gradium_full_duplex(esp_model, model.name)
+
             # For ElevenLabs, look up first available voice (API uses voice_id, not name)
             voice = DEFAULT_TEST_VOICES.get(model.provider)
             if not voice and hasattr(esp_model, "available_voices"):

@@ -14,11 +14,11 @@ from open_notebook.exceptions import (
     as_name_conflict,
     name_conflict,
 )
-from open_notebook.podcasts.models import SpeakerProfile
-from open_notebook.podcasts.multistream import (
+from open_notebook.podcasts.full_duplex import (
     VoiceModelRef,
-    multistream_profile_problem,
+    full_duplex_profile_problem,
 )
+from open_notebook.podcasts.models import SpeakerProfile
 
 router = APIRouter()
 
@@ -118,7 +118,7 @@ async def _load_voice_model(model_id: Any) -> VoiceModelRef:
     model = await Model.get(model_id)
     if model.type != "text_to_speech":
         raise ConfigurationError("voice_model must be a text-to-speech model")
-    return VoiceModelRef(model_id, model.provider)
+    return VoiceModelRef(model_id, model.provider, model.name)
 
 
 async def _validate_voice_models(
@@ -134,7 +134,7 @@ async def _validate_voice_models(
     ]
     # Without its own voice model the profile uses the default one, which is
     # checked at generation time instead.
-    problem = multistream_profile_problem(profile_model, len(speakers), overrides)
+    problem = full_duplex_profile_problem(profile_model, len(speakers), overrides)
     if problem:
         raise InvalidInputError(problem)
 

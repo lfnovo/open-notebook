@@ -49,9 +49,7 @@ dependencies = [
     "numpy>=2.4.1",
     "pycountry>=26.2.16",
     "babel>=2.18.0",
-    # Gradium multistream TTS client (open_notebook/ai/gradium.py)
-    "websockets>=13.0",
-    # Encodes multistream podcast audio; also podcast-creator's ffmpeg
+    # Encodes Full-Duplex TTS podcast audio; also podcast-creator's ffmpeg
     "imageio-ffmpeg>=0.6.0",
 ]
 

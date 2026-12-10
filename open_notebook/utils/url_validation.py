@@ -194,6 +194,16 @@ async def prepare_pinned_http_target(url: str, provider: str) -> PinnedHttpTarge
     )
 
 
+def is_blocked_address(ip: "ipaddress.IPv4Address | ipaddress.IPv6Address") -> bool:
+    """Whether outbound requests must never reach ``ip`` (link-local, incl.
+    IPv4-mapped forms, and cloud metadata addresses)."""
+    try:
+        _reject_dangerous_ip(ip, str(ip))
+    except ValueError:
+        return True
+    return False
+
+
 async def _resolve_safe_ips(hostname: str) -> list[str]:
     """Resolve ``hostname`` and return safe IP strings; raise on blocked addresses."""
     resolved_ips = await asyncio.to_thread(socket.getaddrinfo, hostname, None)

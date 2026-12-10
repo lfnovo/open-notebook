@@ -49,7 +49,7 @@ The modalities are what a new configuration offers by default. If your main prov
 | Voyage AI | | ✓ | | | [dash.voyageai.com](https://dash.voyageai.com/api-keys) |
 | ElevenLabs | | | ✓ | ✓ | [elevenlabs.io](https://elevenlabs.io/app/settings/api-keys) |
 | Deepgram | | | ✓ | ✓ | [console.deepgram.com](https://console.deepgram.com/) |
-| Gradium | | | | ✓ (podcasts) | [docs.gradium.ai](https://docs.gradium.ai/guides/installation) |
+| Gradium | | | ✓ | ✓ | [docs.gradium.ai](https://docs.gradium.ai/guides/installation) |
 | Ollama | ✓ | ✓ | | | local, see [Ollama](ollama.md) |
 | oMLX | ✓ | ✓ | | | local, see [oMLX](omlx.md) |
 | OpenAI Compatible | ✓ | ✓ | ✓ | ✓ | your server, see [OpenAI-Compatible](openai-compatible.md) |
@@ -146,18 +146,21 @@ Text-to-speech and speech-to-text.
 
 ### Gradium
 
-Podcast voices through Gradium's multistream model, `tts-multistream`. It is in private beta, so your Gradium organization needs beta access. Other voice models make one text-to-speech call per line. Gradium voices the whole conversation in one session, so the speakers hear and react to each other.
+Text-to-speech and speech-to-text, in 15 languages. Discovery offers three models:
 
-- Select the Gradium model as a speaker profile's **voice model**, or as the default text-to-speech model, and use Gradium voice ids as the speakers' voice ids.
-- A Gradium speaker profile has at most **3 speakers** and no per-speaker voice models. A profile that selects Gradium itself and breaks either rule is refused when saved. A profile that gets Gradium through the default text-to-speech model is checked before generation starts, so no LLM calls are spent on it.
+- **`default` (text-to-speech)**: one voice per line, like other providers. Use Gradium voice ids as the speakers' voice ids.
+- **`full-duplex-tts` (text-to-speech)**: podcast voices that hear each other. Other voice models make one call per line; this one voices the whole conversation in one session, so speakers react to each other: quick replies, overlaps, a "yeah" while the other is talking. This is Gradium's [Full-Duplex TTS](https://docs.gradium.ai/guides/full-duplex-tts).
+- **`default` (speech-to-text)**: transcribes audio and video sources. Gradium decodes WAV and Ogg Opus; other formats are converted with ffmpeg, which the Docker image includes.
+
+With `full-duplex-tts` as a speaker profile's voice model:
+
+- A profile has **2 or 3 speakers** and no per-speaker voice models (for a single speaker, use the `default` model). A profile that selects the model itself and breaks either rule is refused when saved. A profile that gets it through the default text-to-speech model is checked before generation starts, so no LLM calls are spent on it.
 - If voicing fails (no free Gradium capacity after retries, the session limit, a network error), the episode fails but keeps its outline and transcript.
 - The episode profile's gap between turns doesn't apply: the model times the turns itself.
-- An episode is one session, so its length is capped by your Gradium plan's session limit (3000 seconds on most paid plans).
+- An episode is one session, so its length is capped by your Gradium plan's session limit: 3 minutes on Free, 10 on XS, 20 on S, 30 on M, 60 on L. Each plan also caps sessions running at the same time (one on Free and XS), so two episodes generated at once on those plans fail with `Concurrency limit exceeded`. See [Gradium's limits](https://docs.gradium.ai/guides/full-duplex-tts#price-and-limits).
 - Square brackets and asterisks in the transcript are replaced before voicing, because Gradium reads them as markup.
-- For a regional endpoint, set the credential's **Base URL** to `https://eu.api.gradium.ai/api` or `https://us.api.gradium.ai/api`.
-- **Test Connection** checks the API key. Testing the model voices one short line, which proves beta access and uses a few credits.
 
-Gradium is offered for podcasts only, not as a general text-to-speech provider.
+For a regional endpoint, set the credential's **Base URL** to `https://eu.api.gradium.ai/api` or `https://us.api.gradium.ai/api`. **Test Connection** checks the API key without spending credits. Testing a model voices or transcribes a short sample, which uses a few credits; for `full-duplex-tts` it voices a two-line dialogue, which proves the model is reachable with your key.
 
 ---
 

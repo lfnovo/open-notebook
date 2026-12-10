@@ -1,13 +1,14 @@
 """
-Podcasts voiced by Gradium multistream (open_notebook/podcasts/multistream.py).
+Podcasts voiced by Gradium Full-Duplex TTS (open_notebook/podcasts/full_duplex.py).
 
 A Gradium voice model renders the whole transcript in one session instead of
 one TTS call per turn, which brings rules per-turn providers don't have: at
 most three speakers and no per-speaker voice models. These tests pin the
 rules, where they are enforced (profile save and generation, before any LLM
-spend), and that the command routes Gradium profiles to the multistream path.
+spend), and that the command routes Gradium profiles to the Full-Duplex TTS path.
 """
 
+import struct
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -18,22 +19,30 @@ from podcast_creator import Dialogue
 from podcast_creator.speakers import Speaker
 
 from commands.podcast_commands import PodcastGenerationInput, generate_podcast_command
-from open_notebook.ai.gradium import GradiumError, SessionResult
 from open_notebook.exceptions import (
     ConfigurationError,
     DatabaseOperationError,
     InvalidInputError,
     NotFoundError,
 )
-from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
-from open_notebook.podcasts.multistream import (
+from open_notebook.podcasts.full_duplex import (
     VoiceModelRef,
-    multistream_profile_problem,
+    full_duplex_profile_problem,
     render_dialogue,
 )
+from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
 
-GRADIUM = VoiceModelRef("model:gradium", "gradium")
-OPENAI = VoiceModelRef("model:openai", "openai")
+GRADIUM = VoiceModelRef("model:gradium", "gradium", "full-duplex-tts")
+GRADIUM_ONE_VOICE = VoiceModelRef("model:gradium-default", "gradium", "default")
+OPENAI = VoiceModelRef("model:openai", "openai", "tts-1")
+
+
+def tts_model(provider: str, name: str) -> Mock:
+    """A Model record stand-in. (`name` can't go through Mock(): it names
+    the mock instead of setting the attribute.)"""
+    model = Mock(type="text_to_speech", provider=provider)
+    model.name = name
+    return model
 
 
 def speakers(count: int, **extra: Any) -> List[Dict[str, Any]]:
@@ -53,15 +62,19 @@ class TestProfileRules:
     @pytest.mark.parametrize(
         "profile_model, count, overrides, problem",
         [
-            # Gradium voices up to three speakers, sharing the profile's model.
+            # Gradium voices two or three speakers, sharing the profile's model.
             (GRADIUM, 3, [], None),
-            (GRADIUM, 1, [], None),
+            (GRADIUM, 2, [], None),
+            (GRADIUM, 1, [], "at least 2 speakers"),
             (GRADIUM, 2, [GRADIUM], None),
             (GRADIUM, 4, [], "at most 3 speakers"),
             (GRADIUM, 2, [OPENAI], "can't override"),
             # Gradium can't voice one speaker among per-turn voices.
             (OPENAI, 2, [GRADIUM], "not as a per-speaker override"),
             (None, 2, [GRADIUM], "not as a per-speaker override"),
+            # Gradium's one-voice model is per-turn like any other provider.
+            (GRADIUM_ONE_VOICE, 4, [OPENAI], None),
+            (OPENAI, 2, [GRADIUM_ONE_VOICE], None),
             # Other providers are untouched, including four speakers.
             (OPENAI, 4, [OPENAI], None),
             (None, 4, [], None),
@@ -74,7 +87,7 @@ class TestProfileRules:
         overrides: List[VoiceModelRef],
         problem: Optional[str],
     ):
-        result = multistream_profile_problem(profile_model, count, overrides)
+        result = full_duplex_profile_problem(profile_model, count, overrides)
         if problem is None:
             assert result is None
         else:
@@ -119,9 +132,7 @@ class TestUpdateSpeakerProfile:
     async def test_omitted_voice_model_is_checked_against_stored_one(self):
         """The stored Gradium model still applies, so a fourth speaker is
         refused rather than slipping past validation."""
-        gradium = AsyncMock(
-            return_value=Mock(type="text_to_speech", provider="gradium")
-        )
+        gradium = AsyncMock(return_value=tts_model("gradium", "full-duplex-tts"))
         with pytest.raises(InvalidInputError, match="at most 3 speakers"):
             await self.update("model:gradium", gradium, speaker_count=4)
 
@@ -143,8 +154,8 @@ class TestSaveTimeValidation:
         from api.routers.speaker_profiles import _validate_voice_models
 
         models = {
-            "model:gradium": Mock(type="text_to_speech", provider="gradium"),
-            "model:openai": Mock(type="text_to_speech", provider="openai"),
+            "model:gradium": tts_model("gradium", "full-duplex-tts"),
+            "model:openai": tts_model("openai", "tts-1"),
         }
         with patch(
             "api.routers.speaker_profiles.Model.get",
@@ -169,17 +180,42 @@ class TestSaveTimeValidation:
         await self.validate("model:gradium", speakers(3))
 
 
-async def fake_session(calls: List[Dict[str, Any]], seconds: float = 0.2):
-    """Stand-in for synthesize_dialogue that records its input and writes
-    `seconds` of 48 kHz silence."""
+def silent_wav(seconds: float = 0.2, rate: int = 48000) -> bytes:
+    pcm = b"\x00\x00" * int(rate * seconds)
+    header = b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVE"
+    header += b"fmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16)
+    return header + b"data" + struct.pack("<I", len(pcm)) + pcm
 
-    async def synthesize(lines, voice_ids, pcm_out, **kwargs):
-        calls.append({"lines": lines, "voice_ids": voice_ids, **kwargs})
-        data = b"\x00\x00" * int(48000 * seconds)
-        pcm_out.write(data)
-        return SessionResult("req-1", 48000, len(data))
 
-    return synthesize
+def fake_gradium(side_effect: Any = None):
+    """Patch Esperanto's Gradium TTS: the factory returns a real
+    GradiumTextToSpeechModel whose multi-speaker call is a mock (returning
+    0.2 s of WAV, or raising `side_effect`). Also skips the DNS re-check.
+    Yields (factory mock, multi-speaker mock)."""
+    from esperanto.common_types.tts import AudioResponse
+    from esperanto.providers.tts.gradium import GradiumTextToSpeechModel
+
+    model = GradiumTextToSpeechModel(api_key="k")
+    multi = AsyncMock(
+        side_effect=side_effect,
+        return_value=AudioResponse(
+            audio_data=silent_wav(),
+            content_type="audio/wav",
+            duration=0.2,
+            metadata={"request_id": "req-1", "silent_speakers": []},
+        ),
+    )
+    model.agenerate_multi_speaker_speech = multi  # type: ignore[method-assign]
+    factory = Mock(return_value=model)
+    stack = ExitStack()
+    stack.enter_context(
+        patch(
+            "open_notebook.podcasts.full_duplex.AIFactory.create_text_to_speech",
+            factory,
+        )
+    )
+    stack.enter_context(patch("open_notebook.ai.gradium.validate_url", AsyncMock()))
+    return stack, factory, multi
 
 
 TRANSCRIPT = [
@@ -192,37 +228,57 @@ TRANSCRIPT = [
 class TestRenderDialogue:
     @pytest.mark.asyncio
     async def test_transcript_becomes_one_session_and_an_mp3(self, tmp_path: Path):
-        """Speakers map to ids and voices in profile order (speaker 0 is the
-        profile's first speaker), the whole transcript goes in one session,
-        and the result is a playable MP3 with no PCM left behind."""
-        calls: List[Dict[str, Any]] = []
+        """The whole transcript goes to Esperanto in one multi-speaker call:
+        speakers labelled in profile order (S0 is the profile's first
+        speaker, whatever its name), voices in the same order, the
+        credential's key and normalized base URL. The result is a playable
+        MP3 with no intermediate WAV left behind."""
         mp3_path = tmp_path / "audio" / "episode.mp3"
-        with patch(
-            "open_notebook.podcasts.multistream.synthesize_dialogue",
-            new=await fake_session(calls),
-        ):
+        stack, factory, multi = fake_gradium()
+        with stack:
             out = await render_dialogue(
                 TRANSCRIPT,
                 [Speaker(**s) for s in speakers(2)],
                 mp3_path,
-                model_name="tts-multistream",
+                model_name="full-duplex-tts",
                 tts_config={"api_key": "k", "base_url": "https://eu.api.gradium.ai"},
             )
 
         assert out == mp3_path
-        assert len(calls) == 1
-        assert [(line.speaker_id, line.text) for line in calls[0]["lines"]] == [
-            (1, "Hi."),
-            (0, "Hello."),
-            (1, "Bye."),
+        factory.assert_called_once_with(
+            "gradium",
+            "full-duplex-tts",
+            config={"api_key": "k", "base_url": "https://eu.api.gradium.ai/api"},
+        )
+        multi.assert_awaited_once()
+        assert multi.await_args is not None
+        text, configs = multi.await_args.args
+        assert text == "S1: Hi.\nS0: Hello.\nS1: Bye."
+        assert configs == [
+            {"speaker": "S0", "voice": "voice-0"},
+            {"speaker": "S1", "voice": "voice-1"},
         ]
-        assert calls[0]["voice_ids"] == ["voice-0", "voice-1"]
-        assert calls[0]["api_key"] == "k"
-        assert calls[0]["base_url"] == "https://eu.api.gradium.ai"
-        assert calls[0]["model_name"] == "tts-multistream"
+        assert multi.await_args.kwargs == {"model_name": "full-duplex-tts"}
         data = mp3_path.read_bytes()
         assert data[:3] == b"ID3" or data[0] == 0xFF  # ID3 tag or MPEG frame sync
         assert sorted(p.name for p in mp3_path.parent.iterdir()) == ["episode.mp3"]
+
+    @pytest.mark.asyncio
+    async def test_speaker_names_with_colons_are_safe(self, tmp_path: Path):
+        """Lines are 'Speaker: text'; a name containing ':' must not shift the
+        split, hence neutral labels instead of names."""
+        stack, _, multi = fake_gradium()
+        odd = [{**s, "name": f"Dr. {i}: The Host"} for i, s in enumerate(speakers(2))]
+        with stack:
+            await render_dialogue(
+                [Dialogue(speaker="Dr. 1: The Host", dialogue="Ratio 3:1 [laughs]")],
+                [Speaker(**s) for s in odd],
+                tmp_path / "e.mp3",
+                model_name="full-duplex-tts",
+                tts_config={"api_key": "k"},
+            )
+        assert multi.await_args is not None
+        assert multi.await_args.args[0] == "S1: Ratio 3:1 (laughs)"
 
     @pytest.mark.asyncio
     async def test_missing_api_key_is_a_configuration_error(
@@ -238,7 +294,7 @@ class TestRenderDialogue:
                 TRANSCRIPT,
                 [Speaker(**s) for s in speakers(2)],
                 tmp_path / "episode.mp3",
-                model_name="tts-multistream",
+                model_name="full-duplex-tts",
                 tts_config={},
             )
 
@@ -256,7 +312,7 @@ async def generate(
 
     `model:gradium` resolves to Gradium (with `gradium_config`, default a
     credential holding a key), any other model to OpenAI. Returns the result
-    and the multistream / per-turn generation mocks."""
+    and the Full-Duplex TTS / per-turn generation mocks."""
     speaker_profile = SpeakerProfile(
         id="speaker_profile:sp1",
         name="Hosts",
@@ -276,7 +332,7 @@ async def generate(
 
     async def resolve(model_id, **kwargs):
         if model_id == "model:gradium":
-            return ("gradium", "tts-multistream", config)
+            return ("gradium", "full-duplex-tts", config)
         return ("openai", "gpt", {})
 
     async def repo_query(query, *args, **kwargs):
@@ -286,7 +342,7 @@ async def generate(
 
     audio = tmp_path / "ep-dir" / "audio" / "ep-dir.mp3"
     outputs = {"final_output_file_path": audio, "transcript": [], "outline": None}
-    multistream = AsyncMock(return_value=outputs)
+    full_duplex = AsyncMock(return_value=outputs)
     per_turn = AsyncMock(return_value=outputs)
     resolve_mock = AsyncMock(side_effect=resolve)
 
@@ -305,16 +361,16 @@ async def generate(
             "commands.podcast_commands.Model.get",
             new=model_get
             or AsyncMock(
-                side_effect=lambda model_id: Mock(
-                    provider="gradium" if model_id == "model:gradium" else "openai"
-                )
+                side_effect=lambda model_id: tts_model("gradium", "full-duplex-tts")
+                if model_id == "model:gradium"
+                else tts_model("openai", "tts-1")
             ),
         ),
         patch("open_notebook.podcasts.models._resolve_model_config", new=resolve_mock),
         patch("commands.podcast_commands._resolve_model_config", new=resolve_mock),
         patch("commands.podcast_commands.repo_query", new=repo_query),
         patch("commands.podcast_commands.configure"),
-        patch("commands.podcast_commands.create_multistream_podcast", new=multistream),
+        patch("commands.podcast_commands.create_full_duplex_podcast", new=full_duplex),
         patch("commands.podcast_commands.create_podcast", new=per_turn),
         patch("open_notebook.podcasts.audio_paths.PODCASTS_FOLDER", str(tmp_path)),
         patch(
@@ -328,37 +384,37 @@ async def generate(
                 episode_profile="Episode", episode_name="Ep 1", content="content"
             )
         )
-    return result, multistream, per_turn
+    return result, full_duplex, per_turn
 
 
 class TestCommandRouting:
     @pytest.mark.asyncio
-    async def test_gradium_profile_uses_the_multistream_path(self, tmp_path: Path):
+    async def test_gradium_profile_uses_the_full_duplex_path(self, tmp_path: Path):
         """A Gradium voice model takes the one-session path, with the voice
         model's name and credential config; the per-turn path is not used."""
-        result, multistream, per_turn = await generate(tmp_path, speakers(2))
+        result, full_duplex, per_turn = await generate(tmp_path, speakers(2))
 
         assert result.success is True
         assert result.audio_file_path == "ep-dir/audio/ep-dir.mp3"
         per_turn.assert_not_awaited()
-        assert multistream.await_args is not None
-        kwargs = multistream.await_args.kwargs
-        assert kwargs["tts_model"] == "tts-multistream"
+        assert full_duplex.await_args is not None
+        kwargs = full_duplex.await_args.kwargs
+        assert kwargs["tts_model"] == "full-duplex-tts"
         assert kwargs["tts_config"] == {"api_key": "k"}
         assert kwargs["speaker_config"] == "Hosts"
         assert kwargs["episode_profile"] == "Episode"
 
     @pytest.mark.asyncio
-    async def test_gradium_default_model_uses_the_multistream_path(
+    async def test_gradium_default_model_uses_the_full_duplex_path(
         self, tmp_path: Path
     ):
         """A profile without a voice model of its own, with Gradium as the
-        default text-to-speech model, is voiced by multistream too."""
-        result, multistream, per_turn = await generate(
+        default text-to-speech model, is voiced by Full-Duplex TTS too."""
+        result, full_duplex, per_turn = await generate(
             tmp_path, speakers(2), voice_model=None, default_tts="model:gradium"
         )
         assert result.success is True
-        multistream.assert_awaited_once()
+        full_duplex.assert_awaited_once()
         per_turn.assert_not_awaited()
 
     @pytest.mark.asyncio
@@ -376,14 +432,6 @@ class TestCommandRouting:
                 None,
                 None,
                 "can't override",
-            ),
-            # A credential with a base URL but no key.
-            (
-                speakers(2),
-                "model:gradium",
-                None,
-                {"base_url": "https://eu.api.gradium.ai"},
-                "No Gradium API key",
             ),
         ],
     )
@@ -447,14 +495,14 @@ def podcast_creator_config():
     manager._config = saved
 
 
-class TestCreateMultistreamPodcast:
+class TestCreateFullDuplexPodcast:
     @staticmethod
     async def run(output_dir: Path, render: Optional[AsyncMock] = None) -> tuple:
-        """Configure podcast-creator, run create_multistream_podcast with a
+        """Configure podcast-creator, run create_full_duplex_podcast with a
         fake LLM and `render` as the audio step. Returns (result, llm)."""
         from podcast_creator import configure
 
-        from open_notebook.podcasts.multistream import create_multistream_podcast
+        from open_notebook.podcasts.full_duplex import create_full_duplex_podcast
 
         configure(
             "speakers_config",
@@ -462,7 +510,7 @@ class TestCreateMultistreamPodcast:
                 "profiles": {
                     "Hosts": {
                         "tts_provider": "gradium",
-                        "tts_model": "tts-multistream",
+                        "tts_model": "full-duplex-tts",
                         "speakers": speakers(2),
                     }
                 }
@@ -492,16 +540,16 @@ class TestCreateMultistreamPodcast:
         ):
             if render is not None:
                 fakes.enter_context(
-                    patch("open_notebook.podcasts.multistream.render_dialogue", render)
+                    patch("open_notebook.podcasts.full_duplex.render_dialogue", render)
                 )
-            result = await create_multistream_podcast(
+            result = await create_full_duplex_podcast(
                 content="content",
                 briefing="brief",
                 episode_name="ep",
                 output_dir=str(output_dir),
                 speaker_config="Hosts",
                 episode_profile="Episode",
-                tts_model="tts-multistream",
+                tts_model="full-duplex-tts",
                 tts_config={"api_key": "k"},
             )
         return result, llm
@@ -510,7 +558,7 @@ class TestCreateMultistreamPodcast:
     async def test_runs_podcast_creator_steps_then_one_session(
         self, tmp_path: Path, podcast_creator_config
     ):
-        """The multistream path reuses podcast-creator's outline and
+        """The Full-Duplex TTS path reuses podcast-creator's outline and
         transcript steps (with the episode profile's models and configs) and
         voices the full transcript once. Runs the real podcast-creator nodes,
         so an upgrade that changes what they expect fails here."""
@@ -530,7 +578,7 @@ class TestCreateMultistreamPodcast:
         assert [s.voice_id for s in spk] == ["voice-0", "voice-1"]
         assert path == tmp_path / "audio" / "ep.mp3"
         assert render.await_args.kwargs == {
-            "model_name": "tts-multistream",
+            "model_name": "full-duplex-tts",
             "tts_config": {"api_key": "k"},
         }
         assert result["final_output_file_path"] == path
@@ -544,47 +592,38 @@ class TestCreateMultistreamPodcast:
         """A voicing failure comes after the LLM work: it is reported in-band
         ("ERROR: ...", podcast-creator's convention) with the outline and
         transcript, so the command saves them before failing the episode."""
-        render = AsyncMock(side_effect=GradiumError("Gradium error: session too long"))
+        render = AsyncMock(
+            side_effect=RuntimeError("Gradium API error: session too long")
+        )
         result, _ = await self.run(tmp_path, render)
 
         assert result["final_output_file_path"] == (
-            "ERROR: Gradium error: session too long"
+            "ERROR: Gradium API error: session too long"
         )
         assert len(result["transcript"]) == 6
         assert result["outline"] is not None
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
-        "error", [GradiumError("Gradium error: busy"), TypeError("a bug")]
+        "error", [RuntimeError("Gradium API error: busy"), TypeError("a bug")]
     )
     async def test_failed_session_keeps_transcript_out_of_logs(
         self, tmp_path: Path, podcast_creator_config, error
     ):
         """The worker logs with Loguru's diagnose on, which prints the values
-        of variables in a logged traceback; the real client's frames hold the
-        script. Neither an expected nor an unexpected failure inside the
-        client may put notebook-derived dialogue in the logs."""
+        of variables in a logged traceback, and the client's frames hold the
+        dialogue. Neither an expected nor an unexpected failure may put
+        notebook-derived dialogue (or any frame variable) in the logs."""
         from loguru import logger
 
-        socket = AsyncMock()
-        socket.__aenter__.return_value = socket
+        async def failing_client(text, speaker_configs, **kwargs):
+            raise type(error)(str(error) + text[:0])  # the dialogue is a local here
+
         records: List[str] = []
         sink = logger.add(records.append, diagnose=True, backtrace=True)
         try:
-            with (
-                patch(
-                    "open_notebook.ai.gradium._pinned_address",
-                    new=AsyncMock(return_value=("127.0.0.1", 443)),
-                ),
-                patch(
-                    "open_notebook.ai.gradium.connect",
-                    new=AsyncMock(return_value=socket),
-                ),
-                patch(
-                    "open_notebook.ai.gradium._converse",
-                    new=AsyncMock(side_effect=error),
-                ),
-            ):
+            stack, _, _ = fake_gradium(side_effect=failing_client)
+            with stack:
                 result, _ = await self.run(tmp_path)
         finally:
             logger.remove(sink)
@@ -593,6 +632,7 @@ class TestCreateMultistreamPodcast:
         logged = "".join(records)
         assert "audio failed" in logged
         assert "Notebook secret" not in logged
+        assert "└" not in logged  # Loguru's frame-variable annotations
 
 
 class TestPreflightDatabaseErrors:

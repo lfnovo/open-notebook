@@ -224,7 +224,7 @@ describe('AddExistingSourceDialog', () => {
         total_count: 1,
         search_type: 'text',
       })
-      // A search still pending when the list load lands: it must not be replaced.
+      // The list load re-runs the query; this never-settling search must not replace the results.
       .mockReturnValueOnce(new Promise<never>(() => {}))
 
     render(

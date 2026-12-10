@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Citations in a note are now clickable.** A note written by a model, or saved from a chat answer, kept showing its `[source:abc123]` / `[note:xyz]` markers as plain text while the same text rendered as a link in the chat. The note editor's preview now renders those markers as compact citations (`[source]`, `[note]`, `[insight]`) that open the referenced source, note or insight, and a note card shows the compact marker instead of the raw id. Markdown inside code blocks is left alone (#1647)
 - **Text search no longer scans the whole library.** The notebook scope added in migration 24 made SurrealDB ignore the full-text indexes, so every text search read every row of the tables it searches, embeddings included, even when nothing matched. Migration 29 restores the indexes for scoped and unscoped searches; results and their order are unchanged (#1636)
+- **`make stop-all` and `make worker-restart` work on Linux.** Their `pkill -f` lines also matched the `sh -c` shell running them, so make stopped at the first one: `stop-all` left the worker and the API running and never ran `docker compose down`, and `worker-restart` never started the worker again. The patterns now use the bracket form `make status` already uses
 
 ## [1.16.0] - 2026-11-29
 

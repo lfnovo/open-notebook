@@ -41,11 +41,14 @@ export function AddExistingSourceDialog({
   const [debouncedSearchQuery] = useDebounce(searchQuery, 300)
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([])
   const [allSources, setAllSources] = useState<SourceListResponse[]>([])
-  const [filteredSources, setFilteredSources] = useState<SourceListResponse[]>([])
+  const [searchResults, setSearchResults] = useState<SourceListResponse[]>([])
+  const [isLoadingSources, setIsLoadingSources] = useState(false)
   const [isSearching, setIsSearching] = useState(false)
   const [searchError, setSearchError] = useState(false)
   const latestSearchRequestRef = useRef(0)
-  const allSourcesRef = useRef<SourceListResponse[]>([])
+  const query = debouncedSearchQuery.trim()
+  const visibleSources = query ? searchResults : allSources
+  const isLoading = query ? isSearching : isLoadingSources
 
   // Get sources already in this notebook
   const { data: currentNotebookSources } = useSources(notebookId)
@@ -58,7 +61,7 @@ export function AddExistingSourceDialog({
 
   const loadAllSources = useCallback(async () => {
     try {
-      setIsSearching(true)
+      setIsLoadingSources(true)
       // Use sources API directly to get all sources (max 100 per API limit)
       const sources = await sourcesApi.list({
         limit: 100,
@@ -67,23 +70,19 @@ export function AddExistingSourceDialog({
         sort_order: 'desc',
       })
 
-      allSourcesRef.current = sources
       setAllSources(sources)
-      setFilteredSources(sources)
     } catch (error) {
       console.error('Error loading sources:', error)
     } finally {
-      setIsSearching(false)
+      setIsLoadingSources(false)
     }
   }, [])
 
   const performSearch = useCallback(async () => {
-    const query = debouncedSearchQuery.trim()
     if (!query) {
-      // Empty query - show all sources
       latestSearchRequestRef.current += 1
       setSearchError(false)
-      setFilteredSources(allSourcesRef.current)
+      setSearchResults([])
       setIsSearching(false)
       return
     }
@@ -123,20 +122,20 @@ export function AddExistingSourceDialog({
         updated: r.updated,
       })) as SourceListResponse[]
 
-      setFilteredSources(sources)
+      setSearchResults(sources)
     } catch (error) {
       if (requestId !== latestSearchRequestRef.current) {
         return
       }
       console.error('Error searching sources:', error)
       setSearchError(true)
-      setFilteredSources([])
+      setSearchResults([])
     } finally {
       if (requestId === latestSearchRequestRef.current) {
         setIsSearching(false)
       }
     }
-  }, [debouncedSearchQuery])
+  }, [query])
 
   // Load all sources initially
   useEffect(() => {
@@ -147,18 +146,10 @@ export function AddExistingSourceDialog({
 
   // Filter sources when search query changes
   useEffect(() => {
-    if (!debouncedSearchQuery) {
-      latestSearchRequestRef.current += 1
-      setSearchError(false)
-      setFilteredSources(allSourcesRef.current)
-      setIsSearching(false)
-      return
-    }
-
     performSearch()
-  }, [debouncedSearchQuery, performSearch])
+  }, [performSearch])
 
-  const showSearchError = searchError && Boolean(debouncedSearchQuery.trim())
+  const showSearchError = searchError && Boolean(query)
 
   const handleToggleSource = (sourceId: string) => {
     setSelectedSourceIds(prev =>
@@ -224,14 +215,14 @@ export function AddExistingSourceDialog({
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
             />
-            {isSearching && (
+            {isLoading && (
               <LoaderIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
             )}
           </div>
 
           {/* Source List */}
           <ScrollArea className="h-[400px] border rounded-md">
-            {isSearching && filteredSources.length === 0 ? (
+            {isLoading && visibleSources.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                 <LoaderIcon className="h-12 w-12 mb-2 animate-spin" />
                 <p>{t('common.loading')}</p>
@@ -244,14 +235,14 @@ export function AddExistingSourceDialog({
                 <AlertCircle className="h-12 w-12 mb-2 opacity-80" />
                 <p>{t('sources.searchFailed')}</p>
               </div>
-            ) : filteredSources.length === 0 ? (
+            ) : visibleSources.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                 <FileText className="h-12 w-12 mb-2 opacity-50" />
                 <p>{t('sources.noNotebooksFound')}</p>
               </div>
             ) : (
               <div className="space-y-2 p-4">
-                {filteredSources.map((source) => {
+                {visibleSources.map((source) => {
                   const isAlreadyLinked = currentSourceIds.has(source.id)
                   const isSelected = selectedSourceIds.includes(source.id)
 
@@ -294,7 +285,7 @@ export function AddExistingSourceDialog({
           </ScrollArea>
 
           {/* Truncation Warning */}
-          {allSources.length >= 100 && !debouncedSearchQuery && (
+          {allSources.length >= 100 && !query && (
             <p className="text-xs text-muted-foreground">
               {t('sources.showingFirst100')}
             </p>

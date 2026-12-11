@@ -110,6 +110,40 @@ describe('AddExistingSourceDialog', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('keeps search results when reopening refreshes the full source list', async () => {
+    const props = { onOpenChange: vi.fn(), notebookId: 'notebook:1' }
+    const { rerender } = render(<AddExistingSourceDialog {...props} open />)
+
+    fireEvent.change(screen.getByPlaceholderText('sources.searchPlaceholder'), {
+      target: { value: 'shared' },
+    })
+    await screen.findByText('Direct source match')
+
+    rerender(<AddExistingSourceDialog {...props} open={false} />)
+    mockList.mockResolvedValue([{
+      id: 'source:unfiltered',
+      title: 'Refreshed unfiltered source',
+      topics: [],
+      asset: null,
+      embedded: false,
+      embedded_chunks: 0,
+      insights_count: 0,
+      created: '2026-01-01T00:00:00Z',
+      updated: '2026-01-01T00:00:00Z',
+    }])
+
+    rerender(<AddExistingSourceDialog {...props} open />)
+    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2))
+    expect(screen.getByPlaceholderText('sources.searchPlaceholder')).toHaveValue('shared')
+    expect(screen.getByText('Direct source match')).toBeInTheDocument()
+    expect(screen.queryByText('Refreshed unfiltered source')).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText('sources.searchPlaceholder'), {
+      target: { value: '' },
+    })
+    await screen.findByText('Refreshed unfiltered source')
+  })
+
   it('ignores stale search failures after a newer successful search', async () => {
     let rejectStale: ((error: Error) => void) | undefined
     mockSearch

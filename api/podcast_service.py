@@ -8,7 +8,7 @@ from surreal_commands import get_command_status, submit_command
 from commands.podcast_commands import pick_voice_model
 from open_notebook.ai.models import DefaultModels
 from open_notebook.domain.notebook import Notebook
-from open_notebook.exceptions import InvalidInputError, OpenNotebookError
+from open_notebook.exceptions import InvalidInputError, NotFoundError, OpenNotebookError
 from open_notebook.podcasts.models import EpisodeProfile, PodcastEpisode, SpeakerProfile
 
 
@@ -50,13 +50,17 @@ class PodcastService:
             # Validate episode profile exists
             episode_profile = await EpisodeProfile.get_by_name(episode_profile_name)
             if not episode_profile:
-                raise ValueError(f"Episode profile '{episode_profile_name}' not found")
+                raise NotFoundError(
+                    f"Episode profile '{episode_profile_name}' not found"
+                )
 
             # Resolve the user-facing speaker profile name to a record ID at
             # the API boundary (#630) - everything downstream works with IDs.
             speaker_profile = await SpeakerProfile.resolve(speaker_profile_name)
             if not speaker_profile:
-                raise ValueError(f"Speaker profile '{speaker_profile_name}' not found")
+                raise NotFoundError(
+                    f"Speaker profile '{speaker_profile_name}' not found"
+                )
 
             # Reject incomplete profiles here: the worker would fail before
             # creating the episode, so nothing would show in the list (#1400).
@@ -102,7 +106,7 @@ class PodcastService:
                     content = f"Notebook ID: {notebook_id}"
 
             if not content:
-                raise ValueError(
+                raise InvalidInputError(
                     "Content is required - provide either content or notebook_id"
                 )
 

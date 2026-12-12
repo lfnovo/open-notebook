@@ -417,6 +417,7 @@ export const plPL = {
     searchPlaceholder: "Szukaj źródeł po nazwie lub adresie URL...",
     noNotebooksFound: "Nie znaleziono notatników.",
     showingFirst100: "Wyświetlanie pierwszych 100 źródeł. Użyj wyszukiwania, aby znaleźć konkretne.",
+    searchFailed: "Wyszukiwanie nie powiodło się. Spróbuj ponownie.",
     selectedCount_one: "Zaznaczono źródeł: {{count}}",
     selectedCount_zero: "Zaznaczono źródeł: {{count}}",
     selectedCount_two: "Zaznaczono źródeł: {{count}}",

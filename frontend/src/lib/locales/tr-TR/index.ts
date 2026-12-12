@@ -417,6 +417,7 @@ export const trTR = {
     searchPlaceholder: "Kaynakları ad veya URL ile arayın...",
     noNotebooksFound: "Defter bulunamadı.",
     showingFirst100: "İlk 100 kaynak gösteriliyor. Belirli olanları bulmak için arama yapın.",
+    searchFailed: "Arama başarısız. Tekrar deneyin.",
     selectedCount_one: "{{count}} kaynak seçildi",
     selectedCount_zero: "{{count}} kaynak seçildi",
     selectedCount_two: "{{count}} kaynak seçildi",

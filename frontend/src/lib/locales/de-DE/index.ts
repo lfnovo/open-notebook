@@ -420,6 +420,7 @@ export const deDE = {
     searchPlaceholder: "Quellen nach Name oder URL suchen...",
     noNotebooksFound: "Keine Notebooks gefunden.",
     showingFirst100: "Die ersten 100 Quellen werden angezeigt. Nutze die Suche, um bestimmte Quellen zu finden.",
+    searchFailed: "Suche fehlgeschlagen. Versuche es erneut.",
     selectedCount_one: "{{count}} Quelle ausgewählt",
     selectedCount_zero: "{{count}} Quellen ausgewählt",
     selectedCount_two: "{{count}} Quellen ausgewählt",

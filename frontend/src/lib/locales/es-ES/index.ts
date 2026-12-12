@@ -417,6 +417,7 @@ export const esES = {
     searchPlaceholder: "Buscar fuentes por nombre o URL...",
     noNotebooksFound: "No se encontraron cuadernos.",
     showingFirst100: "Mostrando las primeras 100 fuentes. Usa la búsqueda para encontrar una específica.",
+    searchFailed: "La búsqueda falló. Inténtalo de nuevo.",
     selectedCount_one: "{{count}} fuente seleccionada",
     selectedCount_zero: "{{count}} fuentes seleccionadas",
     selectedCount_two: "{{count}} fuentes seleccionadas",

@@ -415,6 +415,7 @@ export const enUS = {
     searchPlaceholder: "Search sources by name or URL...",
     noNotebooksFound: "No notebooks found.",
     showingFirst100: "Showing first 100 sources. Use search to find specific ones.",
+    searchFailed: "Search failed. Try again.",
     selectedCount_one: "{{count}} source selected",
     selectedCount_zero: "{{count}} sources selected",
     selectedCount_two: "{{count}} sources selected",

@@ -417,6 +417,7 @@ export const zhCN = {
     searchPlaceholder: "通过名称或 URL 搜索来源...",
     noNotebooksFound: "未找到笔记本。",
     showingFirst100: "仅显示前 100 个来源。请使用搜索功能查找特定来源。",
+    searchFailed: "搜索失败。请重试。",
     selectedCount_one: "已选择 {{count}} 个来源",
     selectedCount_zero: "已选择 {{count}} 个来源",
     selectedCount_two: "已选择 {{count}} 个来源",

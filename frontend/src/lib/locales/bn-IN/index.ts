@@ -417,6 +417,7 @@ export const bnIN = {
     searchPlaceholder: "নাম বা URL দিয়ে উৎস অনুসন্ধান করুন...",
     noNotebooksFound: "কোন নোটবুক পাওয়া যায়নি।",
     showingFirst100: "প্রথম ১০০টি উৎস দেখানো হচ্ছে। নির্দিষ্ট খুঁজতে অনুসন্ধান ব্যবহার করুন।",
+    searchFailed: "অনুসন্ধান ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
     selectedCount_one: "{{count}}টি উৎস নির্বাচিত",
     selectedCount_zero: "{{count}}টি উৎস নির্বাচিত",
     selectedCount_two: "{{count}}টি উৎস নির্বাচিত",

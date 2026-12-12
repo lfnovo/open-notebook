@@ -417,6 +417,7 @@ export const caES = {
     searchPlaceholder: "Cerca fonts per nom o URL...",
     noNotebooksFound: "No s'ha trobat cap quadern.",
     showingFirst100: "Es mostren les primeres 100 fonts. Utilitza la cerca per trobar-ne d'específiques.",
+    searchFailed: "La cerca ha fallat. Torna-ho a provar.",
     selectedCount_one: "{{count}} font seleccionada",
     selectedCount_zero: "{{count}} fonts seleccionades",
     selectedCount_two: "{{count}} fonts seleccionades",

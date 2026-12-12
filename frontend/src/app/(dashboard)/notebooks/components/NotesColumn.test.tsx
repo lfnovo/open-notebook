@@ -8,7 +8,14 @@ interface MockNoteEditorDialogProps {
   onOpenChange: (open: boolean) => void
   notebookId: string
   note?: NoteResponse
+  onReferenceClick?: (type: string, id: string) => void
 }
+
+const { openModal } = vi.hoisted(() => ({ openModal: vi.fn() }))
+
+vi.mock('@/lib/hooks/use-modal-manager', () => ({
+  useModalManager: () => ({ openModal, closeModal: vi.fn(), modalType: null, modalId: null, isOpen: false }),
+}))
 
 vi.mock('./NoteEditorDialog', () => ({
   NoteEditorDialog: ({
@@ -16,6 +23,7 @@ vi.mock('./NoteEditorDialog', () => ({
     onOpenChange,
     notebookId,
     note,
+    onReferenceClick,
   }: MockNoteEditorDialogProps) => (
     <div
       data-testid="note-editor-dialog"
@@ -24,6 +32,8 @@ vi.mock('./NoteEditorDialog', () => ({
       data-note-id={note?.id ?? ''}
     >
       <button onClick={() => onOpenChange(false)}>close editor</button>
+      <button onClick={() => onReferenceClick?.('source', 'abc123')}>cite source</button>
+      <button onClick={() => onReferenceClick?.('source_insight', 'q1')}>cite insight</button>
     </div>
   ),
 }))
@@ -123,5 +133,36 @@ describe('NotesColumn', () => {
 
     expect(editor).toHaveAttribute('data-open', 'true')
     expect(editor).toHaveAttribute('data-note-id', '')
+  })
+
+  it('shows citation markers in the card preview as compact labels, not raw markers', () => {
+    renderNotes([
+      {
+        ...existingNote,
+        content: 'Unit 5 covers hashing [source:mqa344kts3n3xenye5hu], see also [note:abc].',
+      },
+    ])
+
+    expect(
+      screen.getByText('Unit 5 covers hashing [source], see also [note].', { exact: false })
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/mqa344kts3n3xenye5hu/)).not.toBeInTheDocument()
+  })
+
+  it('maps a citation clicked in the note editor onto the matching modal', () => {
+    const editor = renderNotes([existingNote])
+
+    fireEvent.click(screen.getByText(existingNote.title!))
+    expect(editor).toHaveAttribute('data-open', 'true')
+
+    fireEvent.click(screen.getByText('cite source'))
+    expect(openModal).toHaveBeenCalledWith('source', 'abc123')
+
+    // source_insight maps onto the insight modal, as in the chat.
+    fireEvent.click(screen.getByText('cite insight'))
+    expect(openModal).toHaveBeenCalledWith('insight', 'q1')
+
+    // The editor stays open, so unsaved edits survive the reference modal.
+    expect(editor).toHaveAttribute('data-open', 'true')
   })
 })

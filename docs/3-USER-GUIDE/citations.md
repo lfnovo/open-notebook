@@ -18,6 +18,7 @@ Citations don't carry page numbers, sections or highlighted passages. To find th
 
 - **Notebook chat and source chat**: inline numbers like **[1]**, with a **References** list at the end of the answer. Click a number or a reference to open the item in a dialog.
 - **Ask**: inline links in the answer; click one to open the item.
+- **Notes**: a note's preview shows a compact citation (`[source]`, `[note]`, `[insight]`) instead of the marker the model wrote; click one to open the item. The note card in the notes column shows the same compact citation as plain text. Note that a citation written inside a code block stays exactly as typed.
 
 If a cited item was deleted after the answer was written, the dialog says *This content no longer exists*.
 

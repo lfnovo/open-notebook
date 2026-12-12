@@ -236,8 +236,8 @@ async def get_notebook_delete_preview(notebook_id: str):
         )
 
 
-def _notebook_record_id(notebook_id: str) -> RecordID:
-    """Parse a notebook id, raising InvalidInputError (mapped to 400) if malformed.
+def _parse_record_id(record_id: str, table: str) -> RecordID:
+    """Parse a record id, raising InvalidInputError (mapped to 400) if malformed.
 
     `ensure_record_id` lets SurrealDB's parse error escape, and the catch-all
     below would report it as a 500 leaking a driver message. A malformed id is a
@@ -246,7 +246,7 @@ def _notebook_record_id(notebook_id: str) -> RecordID:
     arm re-raises it and the global handler answers 400.
     """
     try:
-        return ensure_record_id(notebook_id)
+        return ensure_record_id(record_id)
     except Exception as e:
         # Parsing is pure, so any failure here means "not a record id". A
         # parseable id is left alone: unknown records still 404.
@@ -258,7 +258,7 @@ def _notebook_record_id(notebook_id: str) -> RecordID:
         # (api/routers/credentials.py, api/routers/models.py); naming the
         # expected format says the same thing in a fixed length.
         raise InvalidInputError(
-            "Invalid notebook id (expected the format 'notebook:<id>')"
+            f"Invalid {table} id (expected the format '{table}:<id>')"
         ) from e
 
 
@@ -274,7 +274,7 @@ async def get_notebook(notebook_id: str):
             FROM $notebook_id
         """
         result = await repo_query(
-            query, {"notebook_id": _notebook_record_id(notebook_id)}
+            query, {"notebook_id": _parse_record_id(notebook_id, "notebook")}
         )
 
         if not result:
@@ -425,7 +425,7 @@ async def remove_source_from_notebook(notebook_id: str, source_id: str):
             "DELETE FROM reference WHERE out = $notebook_id AND in = $source_id",
             {
                 "notebook_id": ensure_record_id(notebook_id),
-                "source_id": ensure_record_id(source_id),
+                "source_id": _parse_record_id(source_id, "source"),
             },
         )
 

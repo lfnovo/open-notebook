@@ -462,6 +462,7 @@ export const plPL = {
       partial_lost: "Nie udało się zapisać częściowej odpowiedzi.",
     },
     sessions: "Sesje",
+    newChat: "Nowy czat",
     sessionTitlePlaceholder: "Wpisz tutaj tytuł...",
     noSessions: "Brak sesji czatu",
     deleteSession: "Usuń sesję",

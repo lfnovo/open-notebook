@@ -462,6 +462,7 @@ export const caES = {
       partial_lost: "No s'ha pogut desar la resposta parcial.",
     },
     sessions: "Sessions",
+    newChat: "Nou xat",
     sessionTitlePlaceholder: "Escriu un títol aquí...",
     noSessions: "Encara no hi ha sessions de xat",
     deleteSession: "Suprimeix la sessió",

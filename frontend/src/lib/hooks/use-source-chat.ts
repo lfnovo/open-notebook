@@ -22,6 +22,9 @@ export function useSourceChat(sourceId: string) {
   const [isStreaming, setIsStreaming] = useState(false)
   // Same as isStreaming, but readable from the session effect without re-running it
   const streamingRef = useRef(false)
+  // Set while the user asked for a new chat. Without it the auto-select effect
+  // would pull the most recent session straight back in.
+  const newChatRef = useRef(false)
   const [contextIndicators, setContextIndicators] = useState<SourceChatContextIndicator | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
 
@@ -50,9 +53,10 @@ export function useSourceChat(sourceId: string) {
     setContextIndicators(currentSession?.context_indicators ?? null)
   }, [currentSession])
 
-  // Auto-select most recent session when sessions are loaded
+  // Auto-select most recent session when sessions are loaded, unless the user
+  // asked for a new chat.
   useEffect(() => {
-    if (sessions.length > 0 && !currentSessionId) {
+    if (sessions.length > 0 && !currentSessionId && !newChatRef.current) {
       // Find most recent session (sessions are sorted by created date desc from API)
       const mostRecentSession = sessions[0]
       setCurrentSessionId(mostRecentSession.id)
@@ -65,6 +69,7 @@ export function useSourceChat(sourceId: string) {
       sourceChatApi.createSession(sourceId, data),
     onSuccess: (newSession) => {
       queryClient.invalidateQueries({ queryKey: ['sourceChatSessions', sourceId] })
+      newChatRef.current = false
       setCurrentSessionId(newSession.id)
       toast.success(t('chat.sessionCreated'))
     },
@@ -122,6 +127,7 @@ export function useSourceChat(sourceId: string) {
           const defaultTitle = message.length > 30 ? `${message.substring(0, 30)}...` : message
           const newSession = await sourceChatApi.createSession(sourceId, { title: defaultTitle })
           sessionId = newSession.id
+          newChatRef.current = false
           setCurrentSessionId(sessionId)
           queryClient.invalidateQueries({ queryKey: ['sourceChatSessions', sourceId] })
         } catch (err: unknown) {
@@ -233,7 +239,17 @@ export function useSourceChat(sourceId: string) {
 
   // Switch session
   const switchSession = useCallback((sessionId: string) => {
+    newChatRef.current = false
     setCurrentSessionId(sessionId)
+    setContextIndicators(null)
+  }, [])
+
+  // Start a new chat: clear the thread without creating a session. The first
+  // message creates it through the same auto-create path an untouched chat uses.
+  const startNewChat = useCallback(() => {
+    newChatRef.current = true
+    setCurrentSessionId(null)
+    setMessages([])
     setContextIndicators(null)
   }, [])
 
@@ -267,6 +283,7 @@ export function useSourceChat(sourceId: string) {
     updateSession,
     deleteSession,
     switchSession,
+    startNewChat,
     sendMessage,
     cancelStreaming,
     refetchSessions

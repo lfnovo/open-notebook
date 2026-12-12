@@ -462,6 +462,7 @@ export const zhCN = {
       partial_lost: "部分回答无法保存。",
     },
     sessions: "会话",
+    newChat: "新对话",
     sessionTitlePlaceholder: "在此输入标题...",
     noSessions: "暂无会话",
     deleteSession: "删除会话",

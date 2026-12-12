@@ -462,6 +462,7 @@ export const frFR = {
       partial_lost: "La réponse partielle n'a pas pu être enregistrée.",
     },
     sessions: "Sessions",
+    newChat: "Nouveau chat",
     sessionTitlePlaceholder: "Saisissez un titre ici...",
     noSessions: "Aucune session de chat pour le moment",
     deleteSession: "Supprimer la session",

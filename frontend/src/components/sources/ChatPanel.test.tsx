@@ -255,3 +255,32 @@ describe('ChatPanel sessions button', () => {
     expect(sessionsButton).toBeDisabled()
   })
 })
+
+describe('ChatPanel new chat button', () => {
+  beforeEach(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+  })
+
+  const props = {
+    messages: [],
+    contextIndicators: null,
+    onSendMessage: vi.fn(),
+  }
+
+  it('is not rendered without a handler', () => {
+    render(<ChatPanel {...props} isStreaming={false} />)
+    expect(screen.queryByRole('button', { name: /chat.newChat/ })).toBeNull()
+  })
+
+  // Clearing mid-reply would drop the answer that is still arriving (#1713).
+  it('clears the thread on click and waits until the reply is done', () => {
+    const onNewChat = vi.fn()
+    const { rerender } = render(<ChatPanel {...props} isStreaming={false} onNewChat={onNewChat} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /chat.newChat/ }))
+    expect(onNewChat).toHaveBeenCalledTimes(1)
+
+    rerender(<ChatPanel {...props} isStreaming={true} onNewChat={onNewChat} />)
+    expect(screen.getByRole('button', { name: /chat.newChat/ })).toBeDisabled()
+  })
+})

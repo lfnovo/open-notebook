@@ -462,6 +462,7 @@ export const jaJP = {
       partial_lost: "途中までの回答を保存できませんでした。",
     },
     sessions: "セッション",
+    newChat: "新しいチャット",
     sessionTitlePlaceholder: "タイトルを入力...",
     noSessions: "チャットセッションがまだありません",
     deleteSession: "セッションを削除",

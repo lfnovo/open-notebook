@@ -462,6 +462,7 @@ export const ruRU = {
       partial_lost: "Не удалось сохранить частичный ответ.",
     },
     sessions: "Сессии",
+    newChat: "Новый чат",
     sessionTitlePlaceholder: "Введите название...",
     noSessions: "Пока нет сессий чата",
     deleteSession: "Удалить сессию",

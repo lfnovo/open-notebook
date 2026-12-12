@@ -167,4 +167,28 @@ describe('useSourceChat', () => {
 
     expect(result.current.isStreaming).toBe(false)
   })
+
+  // New chat clears the thread and keeps it empty until the first message
+  // creates a session, even though older sessions exist (#1713).
+  it('keeps a new chat empty instead of selecting the latest session', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({
+      ...session,
+      messages: [{ id: 'm1', type: 'human', content: 'hello' }],
+      context_indicators: { sources: ['source:xyz'], insights: [], notes: [] },
+    })
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+
+    act(() => result.current.startNewChat())
+
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+    expect(result.current.contextIndicators).toBeNull()
+
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+    expect(result.current.currentSessionId).toBeNull()
+  })
 })

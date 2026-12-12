@@ -462,6 +462,7 @@ export const trTR = {
       partial_lost: "Kısmi yanıt kaydedilemedi.",
     },
     sessions: "Oturumlar",
+    newChat: "Yeni sohbet",
     sessionTitlePlaceholder: "Buraya bir başlık yazın...",
     noSessions: "Henüz sohbet oturumu yok",
     deleteSession: "Oturumu Sil",

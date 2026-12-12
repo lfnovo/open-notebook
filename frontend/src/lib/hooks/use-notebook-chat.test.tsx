@@ -459,4 +459,55 @@ describe('useNotebookChat', () => {
       value: originalLocation,
     })
   })
+
+  // New chat clears to an empty thread; the auto-select effect must not pull the
+  // latest session back in underneath it (#1713).
+  it('keeps a new chat empty instead of selecting the latest session', async () => {
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(chatApi.getSession).mockResolvedValue({
+      ...session,
+      messages: [{ id: 'm1', type: 'human', content: 'previous question' }],
+    })
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+
+    act(() => result.current.startNewChat())
+
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+    expect(result.current.currentSessionId).toBeNull()
+  })
+
+  // The empty chat behaves like one that never had a session: the first message
+  // creates it and titles it from the message (#1713).
+  it('creates the session from the first message after a new chat', async () => {
+    const created = { ...session, id: 'chat_session:2', title: 'hello' }
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(chatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(chatApi.createSession).mockResolvedValue(created)
+    vi.mocked(chatApi.sendMessageStream).mockResolvedValue(
+      sseStream([{ type: 'token', content: 'hi' }, { type: 'complete', content: 'hi' }])
+    )
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => result.current.startNewChat())
+    await act(async () => {
+      expect(await result.current.sendMessage('hello')).toBe(true)
+    })
+
+    expect(chatApi.createSession).toHaveBeenCalledWith(
+      expect.objectContaining({ notebook_id: 'notebook:1', title: 'hello' })
+    )
+    expect(chatApi.sendMessageStream).toHaveBeenCalledWith(
+      expect.objectContaining({ session_id: 'chat_session:2' }),
+      expect.anything()
+    )
+    expect(result.current.currentSessionId).toBe('chat_session:2')
+  })
 })

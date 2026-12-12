@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Chat, source chat and Ask know today's date.** Their prompts now include the current date (ISO date and weekday) from the server clock, so questions like "which tasks are late as of today?" are answered against the right day. The date follows the server's time zone: set `TZ` where the container defaults to UTC. The unused `get_current_timestamp` tool is removed (#1714)
+
 ### Changed
 - **Docling options follow the document engine.** In Settings → Content Processing, OCR, formulas, image descriptions and the vision endpoint fields are disabled while the document engine is **Simple**, which never uses them, with a hint explaining why. Their saved values are kept (#1651)
 

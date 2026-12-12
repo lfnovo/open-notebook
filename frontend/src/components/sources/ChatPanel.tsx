@@ -132,11 +132,12 @@ export function ChatPanel({
                   size="sm"
                   className="gap-2 text-muted-foreground"
                   onClick={() => setSessionManagerOpen(true)}
+                  aria-label={t('chat.sessions')}
                   // Switching mid-reply would show the old session's messages (#1391)
                   disabled={loadingSessions || isStreaming}
                 >
                   <Clock className="h-4 w-4" />
-                  <span className="text-xs">{t('chat.sessions')}</span>
+                  <span className="hidden text-xs sm:inline">{t('chat.sessions')}</span>
                 </Button>
                 <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden">
                   <DialogTitle className="sr-only">{t('chat.sessionsTitle')}</DialogTitle>
@@ -161,11 +162,12 @@ export function ChatPanel({
                 size="sm"
                 className="gap-2 text-muted-foreground"
                 onClick={onNewChat}
+                aria-label={t('chat.newChat')}
                 // Clearing mid-reply would drop the answer that is still arriving (#1391)
                 disabled={isStreaming}
               >
                 <MessageSquarePlus className="h-4 w-4" />
-                <span className="text-xs">{t('chat.newChat')}</span>
+                <span className="hidden text-xs sm:inline">{t('chat.newChat')}</span>
               </Button>
             )}
           </div>

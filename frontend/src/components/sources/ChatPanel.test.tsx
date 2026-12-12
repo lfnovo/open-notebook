@@ -283,4 +283,24 @@ describe('ChatPanel new chat button', () => {
     rerender(<ChatPanel {...props} isStreaming={true} onNewChat={onNewChat} />)
     expect(screen.getByRole('button', { name: /chat.newChat/ })).toBeDisabled()
   })
+
+  // The labels collapse to icons below `sm`, so both actions need an explicit
+  // accessible name.
+  it('keeps an accessible name when the label is collapsed', () => {
+    render(
+      <ChatPanel
+        {...props}
+        isStreaming={false}
+        onNewChat={vi.fn()}
+        sessions={[]}
+        onSelectSession={vi.fn()}
+        onCreateSession={vi.fn()}
+        onDeleteSession={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'chat.newChat' }))
+      .toHaveAttribute('aria-label', 'chat.newChat')
+    expect(screen.getByRole('button', { name: 'chat.sessions' }))
+      .toHaveAttribute('aria-label', 'chat.sessions')
+  })
 })

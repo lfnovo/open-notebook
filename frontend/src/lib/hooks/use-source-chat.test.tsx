@@ -191,4 +191,31 @@ describe('useSourceChat', () => {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
     expect(result.current.currentSessionId).toBeNull()
   })
+
+  // A create started from the Sessions dialog can resolve after the user has
+  // already pressed New chat; the late result must not reopen the thread.
+  it('ignores a session create that resolves after a new chat', async () => {
+    const created = { ...session, id: 'chat_session:late', title: 'typed' }
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    let resolveCreate!: (value: typeof created) => void
+    vi.mocked(sourceChatApi.createSession).mockReturnValue(
+      new Promise(resolve => { resolveCreate = resolve })
+    )
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => { result.current.createSession({ title: 'typed' }) })
+    act(() => result.current.startNewChat())
+
+    await act(async () => {
+      resolveCreate(created)
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    expect(sourceChatApi.createSession).toHaveBeenCalled()
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+  })
 })

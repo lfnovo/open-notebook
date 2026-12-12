@@ -61,6 +61,9 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   // Set while the user asked for a new chat. Without it the auto-select effect
   // would pull the most recent session straight back in.
   const newChatRef = useRef(false)
+  // Bumped on every New chat. A session create that was already in flight must
+  // not select its session once the user has cleared the thread again.
+  const newChatGenerationRef = useRef(0)
   // The in-flight turn's controller. Cleanup is scoped to it, so a send made
   // right after a Stop is not clobbered by the aborted turn's late cleanup.
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -118,10 +121,15 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   const createSessionMutation = useMutation({
     mutationFn: (data: CreateNotebookChatSessionRequest) =>
       chatApi.createSession(data),
-    onSuccess: (newSession) => {
+    onMutate: () => ({ newChatGeneration: newChatGenerationRef.current }),
+    onSuccess: (newSession, _data, context) => {
       queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.notebookChatSessions(notebookId)
       })
+      // A New chat pressed while this request was in flight wins.
+      if (context?.newChatGeneration !== newChatGenerationRef.current) {
+        return
+      }
       newChatRef.current = false
       setCurrentSessionId(newSession.id)
       toast.success(t('chat.sessionCreated'))
@@ -505,6 +513,7 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   // message creates it through the same auto-create path an untouched chat uses.
   const startNewChat = useCallback(() => {
     newChatRef.current = true
+    newChatGenerationRef.current += 1
     setCurrentSessionId(null)
     setMessages([])
   }, [])

@@ -484,13 +484,21 @@ async def create_insight_command(
         if not insight_id:
             raise ValueError("Failed to create insight - no ID in result")
 
-        # 2. Submit embedding command (fire-and-forget)
-        submit_command(
-            "open_notebook",
-            "embed_insight",
-            {"insight_id": insight_id},
-        )
-        logger.debug(f"Submitted embed_insight command for {insight_id}")
+        # 2. Submit embedding command (fire-and-forget).
+        # The insight is already durably saved above, so a transient
+        # submission failure here must not trigger a retry of CREATE (#1665).
+        try:
+            submit_command(
+                "open_notebook",
+                "embed_insight",
+                {"insight_id": insight_id},
+            )
+            logger.debug(f"Submitted embed_insight command for {insight_id}")
+        except Exception as e:
+            logger.error(
+                f"Insight {insight_id} created for source {input_data.source_id}, "
+                f"but failed to submit embed_insight command: {e}"
+            )
 
         processing_time = time.time() - start_time
         logger.info(

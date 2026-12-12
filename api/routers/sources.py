@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import os
 import re
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse, urlunparse
@@ -1169,9 +1170,41 @@ async def update_source(source_id: str, source_update: SourceUpdate):
         raise HTTPException(status_code=500, detail="Error updating source")
 
 
+# A retry checks that the source's job is no longer active, submits a new job
+# and only then saves its id on the source. Two retries of one source
+# interleaving that sequence both see the old job finished and both enqueue a
+# job, so retries of a source run under its lock and the later one sees the job
+# the earlier one queued. The API runs as a single process, so an in-process
+# lock covers it. Entries are reference-counted and evicted by the last holder.
+_retry_locks: Dict[str, asyncio.Lock] = {}
+_retry_holders: Dict[str, int] = {}
+
+
+@asynccontextmanager
+async def _source_retry_lock(source_id: str):
+    key = source_id if ":" in source_id else f"source:{source_id}"
+    _retry_holders[key] = _retry_holders.get(key, 0) + 1
+    lock = _retry_locks.setdefault(key, asyncio.Lock())
+    try:
+        async with lock:
+            yield
+    finally:
+        holders = _retry_holders.get(key, 1) - 1
+        if holders <= 0:
+            _retry_holders.pop(key, None)
+            _retry_locks.pop(key, None)
+        else:
+            _retry_holders[key] = holders
+
+
 @router.post("/sources/{source_id}/retry", response_model=SourceResponse)
 async def retry_source_processing(source_id: str):
     """Retry processing for a failed or stuck source."""
+    async with _source_retry_lock(source_id):
+        return await _retry_source_processing(source_id)
+
+
+async def _retry_source_processing(source_id: str) -> SourceResponse:
     try:
         # First, verify source exists
         source = await Source.get(source_id)
@@ -1190,7 +1223,9 @@ async def retry_source_processing(source_id: str):
                 # Continue with retry if we can't check status
 
             # Raised outside the try so the broad except above can't swallow it.
-            if status in ["running", "queued"]:
+            # surreal-commands reports a job still waiting in the queue as "new"
+            # (its statuses are new/running/completed/failed/canceled).
+            if status in ["new", "running"]:
                 raise HTTPException(
                     status_code=400,
                     detail="Source is already processing. Cannot retry while processing is active.",

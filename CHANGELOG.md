@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docling options follow the document engine.** In Settings → Content Processing, OCR, formulas, image descriptions and the vision endpoint fields are disabled while the document engine is **Simple**, which never uses them, with a hint explaining why. Their saved values are kept (#1651)
 
 ### Fixed
+- **Collapsing a column on desktop no longer hides it on mobile.** A Sources or Notes column collapsed on desktop opened as a narrow strip in the notebook's mobile tabs, and expanding it there changed the desktop preference. The mobile tabs now always show the full list (#1689)
 - **Citations in a note are now clickable.** A note written by a model, or saved from a chat answer, kept showing its `[source:abc123]` / `[note:xyz]` markers as plain text while the same text rendered as a link in the chat. The note editor's preview now renders those markers as compact citations (`[source]`, `[note]`, `[insight]`) that open the referenced source, note or insight, and a note card shows the compact marker instead of the raw id. Markdown inside code blocks is left alone (#1647)
 - **Text search no longer scans the whole library.** The notebook scope added in migration 24 made SurrealDB ignore the full-text indexes, so every text search read every row of the tables it searches, embeddings included, even when nothing matched. Migration 29 restores the indexes for scoped and unscoped searches; results and their order are unchanged (#1636)
 

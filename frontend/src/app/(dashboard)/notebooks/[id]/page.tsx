@@ -204,6 +204,7 @@ export default function NotebookPage() {
                     hasNextPage={hasNextPage}
                     isFetchingNextPage={isFetchingNextPage}
                     fetchNextPage={fetchNextPage}
+                    collapsible={false}
                   />
                 )}
                 {mobileActiveTab === 'notes' && (
@@ -213,6 +214,7 @@ export default function NotebookPage() {
                     notebookId={notebookId}
                     contextSelections={contextSelections.notes}
                     onContextModeChange={handleNoteContextModeChange}
+                    collapsible={false}
                     onBulkContextModeChange={handleBulkNoteContext}
                   />
                 )}

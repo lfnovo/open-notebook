@@ -41,9 +41,9 @@ cp .env.example .env
 Then edit two values in `.env`:
 
 ```bash
-# .env.example points at the Docker Compose hostname "surrealdb", which does not
-# resolve from your host. The API and worker run on the host, so use localhost:
-SURREAL_URL=ws://localhost:8000/rpc
+# The API and worker run on the host. Use the IPv4 address that Compose
+# publishes SurrealDB on. The hostname "surrealdb" works inside Compose.
+SURREAL_URL=ws://127.0.0.1:8000/rpc
 
 # Required to store provider credentials. Any string works; there is no default.
 OPEN_NOTEBOOK_ENCRYPTION_KEY=some-local-dev-secret
@@ -123,7 +123,7 @@ Publishing images is a maintainer task: see [.github/RELEASE_PROCESS.md](../../.
 
 **Sources stay "Queued", embeddings or podcasts never finish.** The worker isn't running. Start it with `make worker-start` and check its log.
 
-**The API can't connect to SurrealDB.** Check that `SURREAL_URL` in `.env` uses `localhost`, not `surrealdb`, and that the container is up (`docker compose ps surrealdb`). The API retries the connection on startup, so it may log a few failures while SurrealDB starts.
+**The API can't connect to SurrealDB.** Set `SURREAL_URL=ws://127.0.0.1:8000/rpc` in `.env` when using `make database`, and check that the container is up (`docker compose ps surrealdb`). The API retries the connection on startup, so it may log a few failures while SurrealDB starts.
 
 **A port is already in use.** Another project may own 3000, 5055 or 8000. Run the frontend on another port with `PORT=3001 npm run dev` (inside `frontend/`), or the API with `API_PORT=5056 make api` (then set `INTERNAL_API_URL=http://localhost:5056` for the frontend).
 

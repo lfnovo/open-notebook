@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Citations in a note are now clickable.** A note written by a model, or saved from a chat answer, kept showing its `[source:abc123]` / `[note:xyz]` markers as plain text while the same text rendered as a link in the chat. The note editor's preview now renders those markers as compact citations (`[source]`, `[note]`, `[insight]`) that open the referenced source, note or insight, and a note card shows the compact marker instead of the raw id. Markdown inside code blocks is left alone (#1647)
 - **Text search no longer scans the whole library.** The notebook scope added in migration 24 made SurrealDB ignore the full-text indexes, so every text search read every row of the tables it searches, embeddings included, even when nothing matched. Migration 29 restores the indexes for scoped and unscoped searches; results and their order are unchanged (#1636)
+- **A provider with no credit left no longer blocks the queue.** When the AI provider reports exhausted credit or quota (OpenAI `insufficient_quota`, Anthropic "credit balance is too low", …), source processing, transformations and embeddings fail on the first attempt with a message saying so, instead of retrying for minutes as if it were a rate limit. Plain rate limits, including Gemini's per-minute quota, are still retried (#1660)
 
 ## [1.16.0] - 2026-11-29
 

@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useDebounce } from 'use-debounce'
-import { Search, Link2, LoaderIcon, FileText, Link as LinkIcon, Upload } from 'lucide-react'
+import { Search, Link2, LoaderIcon, FileText, Link as LinkIcon, Upload, AlertCircle } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { searchApi } from '@/lib/api/search'
 import { sourcesApi } from '@/lib/api/sources'
@@ -43,6 +44,9 @@ export function AddExistingSourceDialog({
   const [allSources, setAllSources] = useState<SourceListResponse[]>([])
   const [filteredSources, setFilteredSources] = useState<SourceListResponse[]>([])
   const [isSearching, setIsSearching] = useState(false)
+  const [searchError, setSearchError] = useState(false)
+  // Monotonic id so a slow, older search can never overwrite a newer one.
+  const searchRequestIdRef = useRef(0)
 
   // Get sources already in this notebook
   const { data: currentNotebookSources } = useSources(notebookId)
@@ -54,6 +58,9 @@ export function AddExistingSourceDialog({
   const addSources = useAddSourcesToNotebook()
 
   const loadAllSources = useCallback(async () => {
+    // The initial list load can race with a search typed while it is in flight,
+    // so it shares the request id: a stale load never overwrites newer results.
+    const requestId = searchRequestIdRef.current
     try {
       setIsSearching(true)
       // Use sources API directly to get all sources (max 100 per API limit)
@@ -65,24 +72,32 @@ export function AddExistingSourceDialog({
       })
 
       setAllSources(sources)
+      if (requestId !== searchRequestIdRef.current) return
       setFilteredSources(sources)
     } catch (error) {
       console.error('Error loading sources:', error)
     } finally {
-      setIsSearching(false)
+      if (requestId === searchRequestIdRef.current) {
+        setIsSearching(false)
+      }
     }
   }, [])
 
   const performSearch = useCallback(async () => {
     if (!debouncedSearchQuery.trim()) {
       // Empty query - show all sources
+      searchRequestIdRef.current++
       setFilteredSources(allSources)
+      setSearchError(false)
       setIsSearching(false)
       return
     }
 
+    const requestId = ++searchRequestIdRef.current
+
     try {
       setIsSearching(true)
+      setSearchError(false)
       const response = await searchApi.search({
         query: debouncedSearchQuery,
         type: 'text',
@@ -109,13 +124,18 @@ export function AddExistingSourceDialog({
         updated: r.updated,
       })) as SourceListResponse[]
 
+      if (requestId !== searchRequestIdRef.current) return
       setFilteredSources(sources)
     } catch (error) {
       console.error('Error searching sources:', error)
-      // On error, fall back to showing all sources
-      setFilteredSources(allSources)
+      if (requestId !== searchRequestIdRef.current) return
+      // Never fall back to the unfiltered list: it would look like a result.
+      setFilteredSources([])
+      setSearchError(true)
     } finally {
-      setIsSearching(false)
+      if (requestId === searchRequestIdRef.current) {
+        setIsSearching(false)
+      }
     }
   }, [debouncedSearchQuery, allSources])
 
@@ -129,7 +149,9 @@ export function AddExistingSourceDialog({
   // Filter sources when search query changes
   useEffect(() => {
     if (!debouncedSearchQuery) {
+      searchRequestIdRef.current++
       setFilteredSources(allSources)
+      setSearchError(false)
       setIsSearching(false)
       return
     }
@@ -145,6 +167,15 @@ export function AddExistingSourceDialog({
     )
   }
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      // Invalidate any in-flight search and clear its error when closing.
+      searchRequestIdRef.current++
+      setSearchError(false)
+    }
+    onOpenChange(nextOpen)
+  }
+
   const handleAddSelected = async () => {
     if (selectedSourceIds.length === 0) return
 
@@ -157,7 +188,7 @@ export function AddExistingSourceDialog({
       // Reset state
       setSelectedSourceIds([])
       setSearchQuery('')
-      onOpenChange(false)
+      handleOpenChange(false)
       onSuccess?.()
     } catch (error) {
       // Error handled by the hook's onError
@@ -179,7 +210,7 @@ export function AddExistingSourceDialog({
   const formatDate = (dateString: string) => formatLocalizedDate(dateString, language)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-2xl sm:max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -208,7 +239,14 @@ export function AddExistingSourceDialog({
 
           {/* Source List */}
           <ScrollArea className="h-[400px] border rounded-md">
-            {isSearching && filteredSources.length === 0 ? (
+            {searchError ? (
+              <div className="p-4">
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{t('sources.searchFailed')}</AlertDescription>
+                </Alert>
+              </div>
+            ) : isSearching && filteredSources.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
                 <LoaderIcon className="h-12 w-12 mb-2 animate-spin" />
                 <p>{t('common.loading')}</p>
@@ -280,7 +318,7 @@ export function AddExistingSourceDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => handleOpenChange(false)}
             disabled={addSources.isPending}
           >
             {t('common.cancel')}

@@ -278,13 +278,26 @@ describe('MarkdownRenderer citations', () => {
     expect(onReferenceClick).toHaveBeenCalledWith('note', 'xyz')
   })
 
-  it('renders a citation as an inert marker (no dead #ref anchor) without a handler', () => {
+  it('renders tokens like source:Wikipedia verbatim in the source full text (no handler)', () => {
+    const { container } = render(
+      <MarkdownRenderer>
+        {'Read more at source:Wikipedia and note:important.'}
+      </MarkdownRenderer>
+    )
+
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.querySelector('button')).toBeNull()
+    expect(container.textContent).toContain('source:Wikipedia')
+    expect(container.textContent).toContain('note:important')
+  })
+
+  it('keeps a bracketed citation literal (no dead #ref anchor) without a handler', () => {
     const { container } = render(<MarkdownRenderer>{'Taken from [source:abc123].'}</MarkdownRenderer>)
 
     expect(container.querySelector('a')).toBeNull()
-    expect(container.textContent).toContain('[Quelle]')
-    // The raw marker with its id must be gone - that is the bug being fixed.
-    expect(container.textContent).not.toContain('abc123')
+    // Verbatim rendering: the full text is the user's own document, not model
+    // output, so nothing in it is consumed or rewritten.
+    expect(container.textContent).toContain('[source:abc123]')
   })
 
   it('leaves citation markers inside code spans and code blocks untouched', () => {
@@ -303,7 +316,7 @@ describe('MarkdownRenderer citations', () => {
       <a data-testid="custom-link">{children}</a>
     )
     const { container } = render(
-      <MarkdownRenderer components={{ a: customLink }}>{'[source:abc123]'}</MarkdownRenderer>
+      <MarkdownRenderer onReferenceClick={vi.fn()} components={{ a: customLink }}>{'[source:abc123]'}</MarkdownRenderer>
     )
 
     expect(container.querySelector('[data-testid="custom-link"]')?.textContent).toBe('[source]')

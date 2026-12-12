@@ -309,7 +309,7 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
           )}
         />
         {errors.type && (
-          <p className="text-sm text-destructive mt-1">{errors.type.message}</p>
+          <p className="text-sm text-destructive mt-1">{t(errors.type.message ?? '')}</p>
         )}
       </FormSection>
 
@@ -330,7 +330,7 @@ export function SourceTypeStep({ control, register, setValue, errors, urlValidat
             autoComplete="off"
           />
           {errors.title && (
-            <p className="text-sm text-destructive mt-1">{errors.title.message}</p>
+            <p className="text-sm text-destructive mt-1">{t(errors.title.message ?? '')}</p>
           )}
         </FormSection>
       )}

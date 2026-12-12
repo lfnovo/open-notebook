@@ -1,0 +1,140 @@
+CHANGELOG.md
+  h_b951d72cb60ead 10-12,15-16,22
+api/routers/_chat_shared.py
+  h_b951d72cb60ead 13,16-18,64-110
+api/routers/_sse.py
+  h_b951d72cb60ead 1-449
+api/routers/chat.py
+  h_b951d72cb60ead 3,6-8,13,19-34,39-40,44,48,50-51,53-55,366-479,482,492-601,603-607,610-644,646-654,656-692,700-718
+docs/3-USER-GUIDE/citations.md
+  h_b951d72cb60ead 21
+docs/7-DEVELOPMENT/api-reference.md
+  h_b951d72cb60ead 50,92-93,96-103
+docs/7-DEVELOPMENT/architecture.md
+  h_b951d72cb60ead 41,85,90
+docs/7-DEVELOPMENT/contributing.md
+  h_b951d72cb60ead 68-76
+docs/7-DEVELOPMENT/decisions/ADR-015-graph-streamed-chat-turns.md
+  h_b951d72cb60ead 1-34
+docs/7-DEVELOPMENT/decisions/ADR-016-citation-rendering-remark-plugin.md
+  h_b951d72cb60ead 1-39
+docs/7-DEVELOPMENT/decisions/README.md
+  h_b951d72cb60ead 58-59
+docs/7-DEVELOPMENT/frontend.md
+  h_b951d72cb60ead 24-26
+frontend/package-lock.json
+  h_b951d72cb60ead 6057-6059,6061,6884-6886
+frontend/src/app/(dashboard)/notebooks/components/ChatColumn.tsx
+  h_b951d72cb60ead 100
+frontend/src/app/(dashboard)/notebooks/components/NoteEditorDialog.test.tsx
+  h_b951d72cb60ead 16-31,131-161
+frontend/src/app/(dashboard)/notebooks/components/NoteEditorDialog.tsx
+  h_b951d72cb60ead 18,32-39,42,188
+frontend/src/app/(dashboard)/notebooks/components/NotesColumn.test.tsx
+  h_b951d72cb60ead 11,14-19,26,35-36,118-148
+frontend/src/app/(dashboard)/notebooks/components/NotesColumn.tsx
+  h_b951d72cb60ead 3,29-30,56-71,231,252
+frontend/src/app/(dashboard)/settings/components/SettingsForm.test.tsx
+  h_b951d72cb60ead 230-313
+frontend/src/app/(dashboard)/settings/components/SettingsForm.tsx
+  h_b951d72cb60ead 90-91,206-209,220,239,258,273,283,293
+frontend/src/app/api/_sse-proxy.ts
+  h_b951d72cb60ead 5-11,16-39,50
+frontend/src/app/api/chat/execute/stream/route.ts
+  h_b951d72cb60ead 1-9
+frontend/src/components/sources/ChatPanel.test.tsx
+  h_b951d72cb60ead 177,185,190-193,197-229
+frontend/src/components/sources/ChatPanel.tsx
+  h_b951d72cb60ead 10,41-42,67,109-113,176,232,248-249,257,273-274,328-329,333-358
+frontend/src/components/sources/SourceInsightDialog.test.tsx
+  h_b951d72cb60ead 36-37,39,226-258
+frontend/src/components/sources/SourceInsightDialog.tsx
+  h_b951d72cb60ead 3,16,60-66,149
+frontend/src/components/ui/markdown-editor.test.tsx
+  h_b951d72cb60ead 2,8,236-296
+frontend/src/components/ui/markdown-editor.tsx
+  h_b951d72cb60ead 4,13-14,54,58-75,86-87,91,94-97,112
+frontend/src/components/ui/markdown-renderer.test.tsx
+  h_b951d72cb60ead 20-36,264-348
+frontend/src/components/ui/markdown-renderer.tsx
+  h_b951d72cb60ead 48-50,64-76,93,105-110,112-155,160
+frontend/src/lib/api/chat.ts
+  h_b951d72cb60ead 2,14-32,89-132
+frontend/src/lib/hooks/use-notebook-chat.test.tsx
+  h_b951d72cb60ead 7,15-27,46-73,106,128,156,187,192-194,204-205,215-220,236-238,242-244,251-462
+frontend/src/lib/hooks/use-notebook-chat.ts
+  h_b951d72cb60ead 8,26-45,54-57,61-63,91-93,99,214-253,258,260-275,277-300,328,334-335,339,344,346-348,350-390,394-459,462-468,474,479-480,484-491,532-538,569
+frontend/src/lib/locales/bn-IN/index.ts
+  h_b951d72cb60ead 453-459,467,815
+frontend/src/lib/locales/ca-ES/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/de-DE/index.ts
+  h_b951d72cb60ead 456-462,470,817
+frontend/src/lib/locales/en-US/index.ts
+  h_b951d72cb60ead 451-457,465,814
+frontend/src/lib/locales/es-ES/index.ts
+  h_b951d72cb60ead 453-459,467,815
+frontend/src/lib/locales/fr-FR/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/it-IT/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/ja-JP/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/pl-PL/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/pt-BR/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/ru-RU/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/tr-TR/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/zh-CN/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/locales/zh-TW/index.ts
+  h_b951d72cb60ead 453-459,467,814
+frontend/src/lib/utils/remark-citations.test.ts
+  h_b951d72cb60ead 1-144
+frontend/src/lib/utils/remark-citations.ts
+  h_b951d72cb60ead 1-215
+frontend/src/lib/utils/source-references.test.ts
+  h_b951d72cb60ead 2-8,33-103
+frontend/src/lib/utils/source-references.tsx
+  h_b951d72cb60ead 4-6,9-29,450-526,537-540,548-549,551-555,564-576,583,588,593,595-600
+open_notebook/AGENTS.md
+  h_b951d72cb60ead 31
+open_notebook/ai/provision.py
+  h_b951d72cb60ead 11,18-22,28-30
+open_notebook/database/async_migrate.py
+  h_b951d72cb60ead 127,214-216
+open_notebook/database/migrations/29.surrealql
+  h_b951d72cb60ead 1-117
+open_notebook/database/migrations/29_down.surrealql
+  h_b951d72cb60ead 1-88
+open_notebook/graphs/chat.py
+  h_b951d72cb60ead 16,29-46,48,53-57,59,85,88-90
+open_notebook/utils/checkpointing.py
+  h_b951d72cb60ead 1-88
+open_notebook/utils/graph_utils.py
+  h_b951d72cb60ead 2-3,5,52-54,65-208
+tests/test_chat_streaming.py
+  h_b951d72cb60ead 1-841
+tests/test_empty_model_reply.py
+  h_b951d72cb60ead 21,26,31,38,40,46,49-62,65-66,72,74,90,141-143
+tests/test_provision_streaming.py
+  h_b951d72cb60ead 1-66
+tests/test_text_search_index.py
+  h_b951d72cb60ead 1-217
+uv.lock
+  h_b951d72cb60ead 1739-1782,1792,1797,1799
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a1237cc29bb0ead2fa5ed87130489ad2c6e63c8",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

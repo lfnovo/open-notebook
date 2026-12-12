@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useEffect } from 'react'
+import { useCallback, useMemo, useState, useEffect } from 'react'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -91,13 +91,19 @@ export function DiscoverModelsDialog({
   }, [searchQuery])
 
   // OpenRouter discovery returns typed entries, so filter by type there. Other providers
-  // keep their previous behaviour (Ollama only types models by a name heuristic).
+  // keep their previous behaviour (Ollama only types models by a name heuristic), so their
+  // models stay listed under every type - and the selection must not be pruned by type either.
+  const filtersModelsByType = credential.provider === 'openrouter'
+
+  const matchesType = useCallback(
+    (model: DiscoveredModel, type: string) =>
+      !filtersModelsByType || !model.model_type || model.model_type === type,
+    [filtersModelsByType]
+  )
+
   const typeModels = useMemo(
-    () =>
-      credential.provider === 'openrouter'
-        ? discoveredModels.filter(m => !m.model_type || m.model_type === selectedType)
-        : discoveredModels,
-    [credential.provider, discoveredModels, selectedType]
+    () => discoveredModels.filter(m => matchesType(m, selectedType)),
+    [discoveredModels, matchesType, selectedType]
   )
 
   // Filter discovered models by search query
@@ -116,11 +122,12 @@ export function DiscoverModelsDialog({
 
   const handleTypeChange = (type: string) => {
     setSelectedType(type)
+    // Only OpenRouter hides models outside the selected type, so only there can a
+    // selection become invisible and need pruning.
+    if (!filtersModelsByType) return
     setSelectedModels(prev => {
       const visible = new Set(
-        discoveredModels
-          .filter(m => !m.model_type || m.model_type === type)
-          .map(m => m.name)
+        discoveredModels.filter(m => matchesType(m, type)).map(m => m.name)
       )
       return new Set([...prev].filter(name => visible.has(name)))
     })

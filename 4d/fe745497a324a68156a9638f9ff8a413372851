@@ -1,0 +1,14 @@
+AGENTS.md
+  h_b951d72cb60ead 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4dfe745497a324a68156a9638f9ff8a413372851",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

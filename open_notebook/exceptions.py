@@ -73,6 +73,13 @@ class ContextLengthExceededError(ExternalServiceError):
     pass
 
 
+class QuotaExceededError(ExternalServiceError):
+    """The provider account has no remaining credit or quota. Retrying cannot
+    help, so background commands must not retry this."""
+
+    pass
+
+
 class RateLimitError(OpenNotebookError):
     """Raised when a rate limit is exceeded."""
 

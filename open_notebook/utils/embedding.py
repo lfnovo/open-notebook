@@ -17,6 +17,9 @@ from typing import List, Optional
 import numpy as np
 from loguru import logger
 
+from open_notebook.exceptions import QuotaExceededError
+from open_notebook.utils.error_classifier import classify_error
+
 from .chunking import CHUNK_SIZE, ContentType, chunk_text
 from .token_utils import token_count
 
@@ -122,6 +125,7 @@ async def generate_embeddings(
 
     Raises:
         ValueError: If no embedding model is configured
+        QuotaExceededError: If the provider reports no remaining credit or quota
         RuntimeError: If embedding generation fails
     """
     if not texts:
@@ -178,6 +182,16 @@ async def generate_embeddings(
                 break
             except Exception as e:
                 cmd_context = f" (command: {command_id})" if command_id else ""
+                # Exhausted credit/quota is permanent: retrying the batch cannot
+                # fix it, and raising it unwrapped lets the commands' stop_on
+                # see it.
+                error_class, user_message = classify_error(e)
+                if error_class is QuotaExceededError:
+                    logger.error(
+                        f"Embedding batch {batch_idx + 1}/{total_batches} failed "
+                        f"using model '{model_name}'{cmd_context}: {e}"
+                    )
+                    raise QuotaExceededError(user_message) from e
                 if attempt < EMBEDDING_MAX_RETRIES:
                     logger.debug(
                         f"Embedding batch {batch_idx + 1}/{total_batches} "

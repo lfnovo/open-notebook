@@ -415,6 +415,7 @@ export const ptBR = {
     searchPlaceholder: "Buscar fontes por nome ou URL...",
     noNotebooksFound: "Nenhum caderno encontrado.",
     showingFirst100: "Mostrando as primeiras 100 fontes. Use a busca para encontrar específicas.",
+    searchFailed: "A busca falhou. Tente novamente.",
     selectedCount_one: "{{count}} fonte selecionada",
     selectedCount_zero: "{{count}} fonte selecionada",
     selectedCount_two: "{{count}} fontes selecionadas",

@@ -415,6 +415,7 @@ export const jaJP = {
     searchPlaceholder: "名前またはURLでソースを検索...",
     noNotebooksFound: "ノートブックが見つかりません。",
     showingFirst100: "最初の100件を表示中。検索で特定のソースを探してください。",
+    searchFailed: "検索に失敗しました。もう一度お試しください。",
     selectedCount_one: "{{count}}件選択中",
     selectedCount_zero: "{{count}}件選択中",
     selectedCount_two: "{{count}}件選択中",

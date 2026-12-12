@@ -64,7 +64,7 @@ Set all five `SURREAL_*` variables explicitly, as the shipped compose file does.
 
 | Variable | Default when unset | Read by | Description |
 |----------|--------------------|---------|-------------|
-| `SURREAL_URL` | built from `SURREAL_ADDRESS`/`SURREAL_PORT` | API + Worker | WebSocket URL, e.g. `ws://surrealdb:8000/rpc` (compose) or `ws://localhost:8000/rpc` (from source). See [Database](database.md) |
+| `SURREAL_URL` | built from `SURREAL_ADDRESS`/`SURREAL_PORT` | API + Worker | WebSocket URL, e.g. `ws://surrealdb:8000/rpc` (compose) or `ws://127.0.0.1:8000/rpc` (from source with `make database`). See [Database](database.md) |
 | `SURREAL_USER` | none in the API (sign-in fails); `test` in the job queue | API + Worker | SurrealDB user. Must match the `--user` the database was started with |
 | `SURREAL_PASSWORD` | `root` in the API; `test` in the job queue | API + Worker | SurrealDB password. Must match `--pass`. Change it before exposing the instance |
 | `SURREAL_NAMESPACE` | `open_notebook` | API + Worker | SurrealDB namespace |

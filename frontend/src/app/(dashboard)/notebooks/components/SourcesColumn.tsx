@@ -26,6 +26,8 @@ import { useNotebookColumnsStore } from '@/lib/stores/notebook-columns-store'
 import { useTranslation } from '@/lib/hooks/use-translation'
 
 interface SourcesColumnProps {
+  /** False on the mobile tabs: the desktop collapse preference does not apply there. */
+  collapsible?: boolean
   sources?: SourceListResponse[]
   isLoading: boolean
   notebookId: string
@@ -51,6 +53,7 @@ export function SourcesColumn({
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
+  collapsible = true,
 }: SourcesColumnProps) {
   const { t } = useTranslation()
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -67,7 +70,8 @@ export function SourcesColumn({
   const removeFromNotebook = useRemoveSourceFromNotebook()
 
   // Collapsible column state
-  const { sourcesCollapsed, toggleSources } = useNotebookColumnsStore()
+  const { sourcesCollapsed: storedSourcesCollapsed, toggleSources } = useNotebookColumnsStore()
+  const sourcesCollapsed = collapsible && storedSourcesCollapsed
   const collapseButton = useMemo(
     () => createCollapseButton(toggleSources, t('navigation.sources')),
     [toggleSources, t('navigation.sources')]

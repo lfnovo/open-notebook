@@ -195,6 +195,10 @@ class ObjectModel(BaseModel):
         except ValidationError as e:
             logger.error(f"Validation failed: {e}")
             raise
+        except InvalidInputError:
+            # A model validator's own typed error (e.g. an empty note) is the
+            # caller's mistake, not a database failure.
+            raise
         except RuntimeError:
             # Transaction conflicts should propagate for retry
             raise

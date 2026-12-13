@@ -2,7 +2,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from loguru import logger
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from open_notebook.ai.models import Model
 from open_notebook.database.repository import ensure_record_id, repo_query
@@ -141,6 +141,9 @@ async def create_speaker_profile(profile_data: SpeakerProfileCreate):
         raise
     except OpenNotebookError:
         raise
+    except ValidationError as e:
+        errors = "; ".join(err["msg"] for err in e.errors())
+        raise InvalidInputError(f"Invalid speaker profile: {errors}") from e
     except Exception as e:
         conflict = as_name_conflict(e, "speaker profile", profile_data.name)
         if conflict is not None:
@@ -176,6 +179,9 @@ async def update_speaker_profile(profile_id: str, profile_data: SpeakerProfileCr
         raise
     except OpenNotebookError:
         raise
+    except ValidationError as e:
+        errors = "; ".join(err["msg"] for err in e.errors())
+        raise InvalidInputError(f"Invalid speaker profile: {errors}") from e
     except Exception as e:
         conflict = as_name_conflict(e, "speaker profile", profile_data.name)
         if conflict is not None:

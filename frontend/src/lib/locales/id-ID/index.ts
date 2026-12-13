@@ -1,3 +1,5 @@
+import type { TranslationShape } from '../en-US'
+
 export const idID = {
   common: {
     search: "Cari...",
@@ -10,6 +12,8 @@ export const idID = {
     signOut: "Keluar",
     noMatches: "Tidak ditemukan kecocokan",
     tryDifferentSearch: "Coba gunakan istilah pencarian yang berbeda.",
+    collapseColumn: "Ciutkan {{name}}",
+    expandColumn: "Perluas {{name}}",
     light: "Terang",
     dark: "Gelap",
     system: "Sistem",
@@ -207,7 +211,8 @@ export const idID = {
     notebooks: "Buku Catatan",
     askAndSearch: "Tanya dan Cari",
     podcasts: "Podcast",
-    models: "Model",    transformations: "Transformasi",
+    models: "Model",
+    transformations: "Transformasi",
     transformation: "Transformasi",
     settings: "Pengaturan",
     advanced: "Lanjutan",
@@ -411,6 +416,7 @@ export const idID = {
     addExistingDesc: "Pilih sumber yang sudah ada dari seluruh buku catatan Anda untuk ditambahkan ke buku catatan saat ini.",
     searchPlaceholder: "Cari sumber berdasarkan nama atau URL...",
     noNotebooksFound: "Tidak ada buku catatan yang ditemukan.",
+    searchFailed: "Pencarian gagal. Coba lagi.",
     showingFirst100: "Menampilkan 100 sumber pertama. Gunakan pencarian untuk menemukan sumber tertentu.",
     selectedCount_one: "{{count}} sumber dipilih",
     selectedCount_zero: "{{count}} sumber dipilih",
@@ -425,6 +431,7 @@ export const idID = {
     processDescription: "Konten akan diproses dan dianalisis oleh AI.",
     processingFiles: "Memproses berkas Anda...",
     titleRequired: "Judul wajib diisi untuk konten teks",
+    sourceContentRequired: "Harap berikan konten yang diperlukan untuk jenis sumber yang dipilih",
     titleGenerated: "Jika dikosongkan, judul akan dibuat secara otomatis dari konten",
     batchCount: "{{count}} {{type}} akan diproses",
     enableEmbedding: "Aktifkan penyematan untuk pencarian",
@@ -447,6 +454,13 @@ export const idID = {
     maxFilesAllowed: "Maksimal {{count}} berkas diizinkan per batch",
   },
   chat: {
+    errors: {
+      timeout: "Model tidak selesai tepat waktu.",
+      timeout_partial_kept: "Model tidak selesai tepat waktu. Jawaban sebagian dipertahankan.",
+      timeout_partial_lost: "Model tidak selesai tepat waktu, dan jawaban sebagian tidak dapat disimpan.",
+      empty_reply: "Model mengembalikan respons kosong. Coba lagi, atau pilih model lain jika ini terus terjadi.",
+      partial_lost: "Jawaban sebagian tidak dapat disimpan.",
+    },
     sessions: "Sesi",
     sessionTitlePlaceholder: "Ketik judul di sini...",
     noSessions: "Belum ada sesi obrolan",
@@ -454,6 +468,7 @@ export const idID = {
     deleteSessionDesc: "Apakah Anda yakin ingin menghapus sesi obrolan ini? Tindakan ini tidak dapat dibatalkan.",
     sendPlaceholder: "Tanyakan apa saja tentang sumber Anda...",
     send: "Kirim pesan",
+    stop: "Berhenti",
     noChatModel: "Tidak ada model obrolan yang dipilih. Atur di halaman Model untuk mulai mengobrol.",
     sessionsTitle: "Sesi Obrolan",
     chatWith: "Mengobrol dengan {{name}}",
@@ -813,6 +828,7 @@ export const idID = {
     fileManagement: "Manajemen Berkas",
     fileManagementDesc: "Konfigurasikan penanganan berkas dan opsi penyimpanan",
     autoDeleteFiles: "Hapus Berkas Otomatis",
+    doclingSimpleEngineHint: "Opsi Docling hanya berlaku jika mesin dokumen diatur ke Docling atau Otomatis.",
     ocrEnabled: "Aktifkan OCR",
     ocrHelp: "Ekstrak teks dari PDF pindaian dan gambar saat menggunakan mesin Docling. Pemrosesan lebih lambat.",
     formulasEnabled: "Ekstrak rumus",
@@ -1014,6 +1030,7 @@ export const idID = {
     apiKeyEditHint: "Biarkan kosong untuk mempertahankan kunci API yang sudah ada",
     decryptionError: "Kesalahan Dekripsi",
     decryptionErrorDescription: "Kunci API dari kredensial ini tidak dapat didekripsi. Kunci enkripsi mungkin telah berubah. Hapus kredensial ini dan buat ulang dengan kunci yang benar.",
+    selectCredential: "Pilih kredensial",
   },
   setupBanner: {
     encryptionRequired: "Kunci enkripsi tidak dikonfigurasi",
@@ -1030,4 +1047,4 @@ export const idID = {
     noPasswordDescription: "Siapa pun yang dapat mengakses port 8502 atau 5055 dapat menggunakan instans ini tanpa masuk. Atur OPEN_NOTEBOOK_PASSWORD atau ikat port yang dipublikasikan ke 127.0.0.1.",
     securityGuide: "Baca panduan keamanan",
   },
-}
+} satisfies TranslationShape;

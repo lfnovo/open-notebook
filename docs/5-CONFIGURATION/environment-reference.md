@@ -128,7 +128,7 @@ Chat, source chat and Ask tell the model today's date. It comes from the server 
 
 | Variable | Default | Read by | Description |
 |----------|---------|---------|-------------|
-| `TZ` | `UTC` in the Docker image; the host time zone from source | API + Worker | IANA time zone name, e.g. `Europe/Berlin` or `America/New_York`. The current date in the chat, source chat and Ask prompts follows it. Restart the API and worker after changing it |
+| `TZ` | `UTC` in the Docker image; the host time zone from source | API + Worker | IANA time zone name, e.g. `Europe/Berlin` or `America/New_York`. The current date in the chat, source chat and Ask prompts follows it. After changing `TZ` in the Compose service’s `environment:` block, run `docker compose up -d`. For a source install, restart the API and worker with the new environment. |
 
 ---
 

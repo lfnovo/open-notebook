@@ -1,5 +1,6 @@
 """Tests for duplicate source detection and warning (#257)."""
 
+import unicodedata
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -8,6 +9,8 @@ from fastapi.testclient import TestClient
 from api.routers.sources import (
     content_hash,
     find_duplicate_sources,
+    generate_unique_filename,
+    normalize_filename,
     normalize_source_url,
 )
 
@@ -83,6 +86,19 @@ class TestNormalizeSourceUrl:
         assert normalize_source_url("::::") == "::::"
 
 
+def test_normalize_korean_filename():
+    nfc = "한글파일.pdf"
+    nfd = unicodedata.normalize("NFD", nfc)
+    assert normalize_filename(nfd) == normalize_filename(nfc) == nfc
+
+
+def test_upload_reserves_composed_korean_filename(tmp_path):
+    nfc = "한글파일.pdf"
+    nfd = unicodedata.normalize("NFD", nfc)
+    assert generate_unique_filename(nfd, str(tmp_path)) == str(tmp_path.resolve() / nfc)
+    assert (tmp_path / nfc).is_file()
+
+
 class TestContentHash:
     def test_whitespace_insensitive(self):
         assert content_hash("hello   world\n") == content_hash("hello world")
@@ -127,6 +143,34 @@ class TestFindDuplicateSources:
         assert [d.id for d in dups] == ["source:2"]
         assert dups[0].match_reason == "filename"
         assert dups[0].filename == "notes.pdf"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "stored_form, candidate_form", [("NFC", "NFD"), ("NFD", "NFC")]
+    )
+    @patch("api.routers.sources.repo_query", new_callable=AsyncMock)
+    async def test_korean_filename_match(self, mock_query, stored_form, candidate_form):
+        nfc = "한글파일.pdf"
+        stored = unicodedata.normalize(stored_form, nfc)
+        candidate = unicodedata.normalize(candidate_form, nfc)
+        mock_query.return_value = [
+            {
+                **EXISTING[1],
+                "title": stored,
+                "asset": {"file_path": f"/uploads/{stored}"},
+            }
+        ]
+
+        dups = await find_duplicate_sources(source_type="upload", filename=candidate)
+
+        assert [(d.id, d.match_reason) for d in dups] == [("source:2", "filename")]
+        query, params = mock_query.await_args.args
+        assert "$weak_title_nfd" in query
+        assert "$weak_file_nfd" in query
+        assert params["weak_title"] == nfc
+        assert params["weak_title_nfd"] == unicodedata.normalize("NFD", nfc)
+        assert params["weak_file"] == "한글파일"
+        assert params["weak_file_nfd"] == unicodedata.normalize("NFD", "한글파일")
 
     @pytest.mark.asyncio
     @patch("api.routers.sources.repo_query", new_callable=AsyncMock)

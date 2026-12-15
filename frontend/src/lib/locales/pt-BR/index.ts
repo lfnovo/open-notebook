@@ -461,6 +461,7 @@ export const ptBR = {
       empty_reply: "O modelo retornou uma resposta vazia. Tente novamente ou escolha outro modelo se isso continuar.",
       partial_lost: "Não foi possível salvar a resposta parcial.",
     },
+    newChat: "Novo chat",
     sessions: "Sessões",
     sessionTitlePlaceholder: "Digite um título aqui...",
     noSessions: "Nenhuma sessão de chat ainda",

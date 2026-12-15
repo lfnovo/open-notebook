@@ -461,6 +461,7 @@ export const trTR = {
       empty_reply: "Model boş bir yanıt döndürdü. Tekrar deneyin veya bu sürerse başka bir model seçin.",
       partial_lost: "Kısmi yanıt kaydedilemedi.",
     },
+    newChat: "Yeni sohbet",
     sessions: "Oturumlar",
     sessionTitlePlaceholder: "Buraya bir başlık yazın...",
     noSessions: "Henüz sohbet oturumu yok",

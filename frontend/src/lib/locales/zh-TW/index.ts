@@ -461,6 +461,7 @@ export const zhTW = {
       empty_reply: "模型回傳了空回答。請重試，若持續發生請換一個模型。",
       partial_lost: "部分回答無法儲存。",
     },
+    newChat: "新增聊天",
     sessions: "對話",
     sessionTitlePlaceholder: "在此輸入標題...",
     noSessions: "暫無對話",

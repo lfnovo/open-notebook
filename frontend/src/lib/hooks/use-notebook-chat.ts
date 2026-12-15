@@ -47,6 +47,7 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null)
+  const skipAutoSelectRef = useRef(false)
   const [messages, setMessages] = useState<NotebookChatMessage[]>([])
   const [isSending, setIsSending] = useState(false)
   // Same as isSending, but readable from the session effect without re-running it
@@ -103,7 +104,7 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
 
   // Auto-select most recent session when sessions are loaded
   useEffect(() => {
-    if (sessions.length > 0 && !currentSessionId) {
+    if (sessions.length > 0 && !currentSessionId && !skipAutoSelectRef.current) {
       // Sessions are sorted by created date desc from API
       const mostRecentSession = sessions[0]
       setCurrentSessionId(mostRecentSession.id)
@@ -113,12 +114,17 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   // Create session mutation
   const createSessionMutation = useMutation({
     mutationFn: (data: CreateNotebookChatSessionRequest) =>
-      chatApi.createSession(data),
+      chatApi.createSession({
+        ...data,
+        model_override: data.model_override ?? pendingModelOverride ?? undefined
+      }),
     onSuccess: (newSession) => {
       queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.notebookChatSessions(notebookId)
       })
+      skipAutoSelectRef.current = false
       setCurrentSessionId(newSession.id)
+      setPendingModelOverride(null)
       toast.success(t('chat.sessionCreated'))
     },
     onError: (err: unknown) => {
@@ -157,6 +163,7 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
         queryKey: QUERY_KEYS.notebookChatSessions(notebookId)
       })
       if (currentSessionId === deletedId) {
+        skipAutoSelectRef.current = false
         setCurrentSessionId(null)
         setMessages([])
       }
@@ -259,6 +266,7 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
 
     const baseline = messages.length
     let sessionId = currentSessionId
+    let createdSession = false
     let answer = ''
     let aiId = ''
     let aiStarted = false
@@ -311,6 +319,8 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
             model_override: pendingModelOverride ?? undefined
           })
           sessionId = newSession.id
+          createdSession = true
+          skipAutoSelectRef.current = false
           setCurrentSessionId(sessionId)
           // Clear pending model override now that it's applied to the session
           setPendingModelOverride(null)
@@ -340,7 +350,13 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
         session_id: sessionId,
         message,
         context,
-        model_override: modelOverride ?? (currentSession?.model_override ?? undefined)
+        model_override: modelOverride ?? (
+          createdSession
+            ? pendingModelOverride ?? undefined
+            : currentSession?.id === sessionId
+              ? currentSession.model_override ?? undefined
+              : undefined
+        )
       }, controller.signal)
 
       const reader = body.getReader()
@@ -491,7 +507,20 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
 
   // Switch session
   const switchSession = useCallback((sessionId: string) => {
+    skipAutoSelectRef.current = false
+    setPendingModelOverride(null)
     setCurrentSessionId(sessionId)
+  }, [])
+
+  // Start a blank conversation without creating a session until its first message.
+  const startNewChat = useCallback(() => {
+    if (sendingRef.current) return
+    skipAutoSelectRef.current = true
+    preserveMessagesAfterSendRef.current = false
+    setCurrentSessionId(null)
+    setMessages([])
+    setTokenCount(0)
+    setCharCount(0)
   }, [])
 
   // Create session
@@ -519,6 +548,7 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   const setModelOverride = useCallback((model: string | null) => {
     if (currentSessionId) {
       // Session exists - update it directly
+      setPendingModelOverride(null)
       updateSessionMutation.mutate({
         sessionId: currentSessionId,
         data: { model_override: model }
@@ -565,6 +595,7 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
     updateSession,
     deleteSession,
     switchSession,
+    startNewChat,
     sendMessage,
     stopStreaming,
     setModelOverride,

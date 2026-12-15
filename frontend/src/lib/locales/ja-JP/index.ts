@@ -461,6 +461,7 @@ export const jaJP = {
       empty_reply: "モデルが空の回答を返しました。もう一度試すか、続く場合は別のモデルを選んでください。",
       partial_lost: "途中までの回答を保存できませんでした。",
     },
+    newChat: "新しいチャット",
     sessions: "セッション",
     sessionTitlePlaceholder: "タイトルを入力...",
     noSessions: "チャットセッションがまだありません",

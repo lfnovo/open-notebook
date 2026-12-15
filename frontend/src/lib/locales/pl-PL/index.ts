@@ -461,6 +461,7 @@ export const plPL = {
       empty_reply: "Model zwrócił pustą odpowiedź. Spróbuj ponownie lub wybierz inny model, jeśli to się powtarza.",
       partial_lost: "Nie udało się zapisać częściowej odpowiedzi.",
     },
+    newChat: "Nowy czat",
     sessions: "Sesje",
     sessionTitlePlaceholder: "Wpisz tutaj tytuł...",
     noSessions: "Brak sesji czatu",

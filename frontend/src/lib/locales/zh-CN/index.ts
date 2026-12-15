@@ -461,6 +461,7 @@ export const zhCN = {
       empty_reply: "模型返回了空回答。请重试，若持续出现请换一个模型。",
       partial_lost: "部分回答无法保存。",
     },
+    newChat: "新建聊天",
     sessions: "会话",
     sessionTitlePlaceholder: "在此输入标题...",
     noSessions: "暂无会话",

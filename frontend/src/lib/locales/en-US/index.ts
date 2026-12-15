@@ -459,6 +459,7 @@ export const enUS = {
       empty_reply: "The model returned an empty response. Try again, or pick a different model if this keeps happening.",
       partial_lost: "The partial answer could not be saved.",
     },
+    newChat: "New chat",
     sessions: "Sessions",
     sessionTitlePlaceholder: "Type a title here...",
     noSessions: "No chat sessions yet",

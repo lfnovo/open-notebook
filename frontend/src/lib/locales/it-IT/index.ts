@@ -461,6 +461,7 @@ export const itIT = {
       empty_reply: "Il modello ha restituito una risposta vuota. Riprova o scegli un altro modello se continua.",
       partial_lost: "Non è stato possibile salvare la risposta parziale.",
     },
+    newChat: "Nuova chat",
     sessions: "Sessioni",
     sessionTitlePlaceholder: "Digita un titolo qui...",
     noSessions: "Ancora nessuna sessione chat",

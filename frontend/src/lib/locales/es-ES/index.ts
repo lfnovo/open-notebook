@@ -461,6 +461,7 @@ export const esES = {
       empty_reply: "El modelo devolvió una respuesta vacía. Inténtalo de nuevo o elige otro modelo si sigue pasando.",
       partial_lost: "No se pudo guardar la respuesta parcial.",
     },
+    newChat: "Nuevo chat",
     sessions: "Sesiones",
     sessionTitlePlaceholder: "Escribe un título aquí...",
     noSessions: "Aún no hay sesiones de chat",

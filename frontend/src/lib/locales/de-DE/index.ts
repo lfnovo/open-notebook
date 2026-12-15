@@ -464,6 +464,7 @@ export const deDE = {
       empty_reply: "Das Modell hat eine leere Antwort geliefert. Versuche es erneut oder wähle ein anderes Modell, wenn das weiterhin passiert.",
       partial_lost: "Die Teilantwort konnte nicht gespeichert werden.",
     },
+    newChat: "Neuer Chat",
     sessions: "Sitzungen",
     sessionTitlePlaceholder: "Titel hier eingeben...",
     noSessions: "Noch keine Chat-Sitzungen",

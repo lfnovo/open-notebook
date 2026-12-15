@@ -11,6 +11,7 @@ vi.mock('@/lib/api/chat', () => ({
     listSessions: vi.fn(),
     getSession: vi.fn(),
     createSession: vi.fn(),
+    deleteSession: vi.fn(),
     buildContext: vi.fn(),
     sendMessageStream: vi.fn(),
   },
@@ -116,6 +117,103 @@ describe('useNotebookChat', () => {
     expect(sent).toBe(false)
     expect(toast.error).toHaveBeenCalled()
     expect(result.current.messages).toEqual([])
+  })
+
+  it('starts a blank chat and lazily creates a session while keeping prior sessions selectable', async () => {
+    const newSession = { ...session, id: 'chat_session:2', title: 'first question' }
+    const history = [{ id: 'old-message', type: 'human' as const, content: 'previous question' }]
+    const previousSession = { ...session, model_override: 'model:previous' }
+    vi.mocked(chatApi.buildContext).mockResolvedValue({
+      context: { sources: [], notes: [] },
+      token_count: 41,
+      char_count: 99,
+    })
+    vi.mocked(chatApi.listSessions).mockResolvedValue([previousSession])
+    vi.mocked(chatApi.getSession).mockImplementation(async (sessionId) => ({
+      ...(sessionId === session.id ? previousSession : newSession),
+      messages: sessionId === session.id ? history : [],
+    }))
+    vi.mocked(chatApi.createSession).mockResolvedValue(newSession)
+    vi.mocked(chatApi.sendMessageStream).mockResolvedValue(
+      sseStream([{ type: 'token', content: 'answer' }, { type: 'complete', content: 'answer' }])
+    )
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+    await waitFor(() => expect(result.current.messages).toEqual(history))
+    await waitFor(() => expect(result.current.tokenCount).toBe(41))
+
+    act(() => result.current.startNewChat())
+
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+    expect(result.current.tokenCount).toBe(0)
+    expect(result.current.charCount).toBe(0)
+    expect(chatApi.createSession).not.toHaveBeenCalled()
+    expect(chatApi.deleteSession).not.toHaveBeenCalled()
+    act(() => result.current.setModelOverride('model:selected'))
+
+    await act(async () => {
+      expect(await result.current.sendMessage('first question')).toBe(true)
+    })
+
+    expect(chatApi.createSession).toHaveBeenCalledWith(expect.objectContaining({
+      notebook_id: params.notebookId,
+      title: 'first question',
+      model_override: 'model:selected',
+    }))
+    expect(chatApi.sendMessageStream).toHaveBeenCalledWith(
+      expect.objectContaining({ model_override: 'model:selected' }),
+      expect.any(AbortSignal)
+    )
+    expect(chatApi.deleteSession).not.toHaveBeenCalled()
+    expect(result.current.currentSessionId).toBe(newSession.id)
+
+    act(() => result.current.switchSession(session.id))
+    await waitFor(() => expect(result.current.messages).toEqual(history))
+  })
+
+  it('does not restore the previous session when lazy session creation fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(chatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(chatApi.createSession).mockRejectedValue(new Error('Network Error'))
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => result.current.startNewChat())
+    await act(async () => {
+      expect(await result.current.sendMessage('first question')).toBe(false)
+    })
+
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+    expect(chatApi.deleteSession).not.toHaveBeenCalled()
+  })
+
+  it('automatically selects the most recent session on initial load', async () => {
+    const olderSession = { ...session, id: 'chat_session:older' }
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session, olderSession])
+    vi.mocked(chatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+  })
+
+  it('resets the fresh-chat selection guard after manually creating a session', async () => {
+    const namedSession = { ...session, id: 'chat_session:named', title: 'Named session' }
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(chatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(chatApi.createSession).mockResolvedValue(namedSession)
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+    act(() => result.current.startNewChat())
+
+    act(() => result.current.createSession('Named session'))
+    await waitFor(() => expect(result.current.currentSessionId).toBe(namedSession.id))
   })
 
   // The chat must count as sending while its session is still being created,

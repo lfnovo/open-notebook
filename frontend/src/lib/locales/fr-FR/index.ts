@@ -461,6 +461,7 @@ export const frFR = {
       empty_reply: "Le modèle a renvoyé une réponse vide. Réessayez ou choisissez un autre modèle si cela persiste.",
       partial_lost: "La réponse partielle n'a pas pu être enregistrée.",
     },
+    newChat: "Nouveau chat",
     sessions: "Sessions",
     sessionTitlePlaceholder: "Saisissez un titre ici...",
     noSessions: "Aucune session de chat pour le moment",

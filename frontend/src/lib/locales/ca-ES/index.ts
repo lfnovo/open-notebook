@@ -461,6 +461,7 @@ export const caES = {
       empty_reply: "El model ha retornat una resposta buida. Torna-ho a provar o tria un altre model si continua passant.",
       partial_lost: "No s'ha pogut desar la resposta parcial.",
     },
+    newChat: "Xat nou",
     sessions: "Sessions",
     sessionTitlePlaceholder: "Escriu un títol aquí...",
     noSessions: "Encara no hi ha sessions de xat",

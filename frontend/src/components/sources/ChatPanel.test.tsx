@@ -242,6 +242,7 @@ describe('ChatPanel sessions button', () => {
       messages: [],
       contextIndicators: null,
       onSendMessage: vi.fn(),
+      onNewChat: vi.fn(),
       sessions: [],
       onSelectSession: vi.fn(),
       onCreateSession: vi.fn(),
@@ -249,9 +250,28 @@ describe('ChatPanel sessions button', () => {
     }
     const { rerender } = render(<ChatPanel {...props} isStreaming={false} />)
     const sessionsButton = screen.getByRole('button', { name: /chat.sessions/ })
+    const newChatButton = screen.getByRole('button', { name: 'chat.newChat' })
     expect(sessionsButton).toBeEnabled()
+    expect(newChatButton).toBeEnabled()
 
     rerender(<ChatPanel {...props} isStreaming={true} />)
     expect(sessionsButton).toBeDisabled()
+    expect(newChatButton).toBeDisabled()
+  })
+
+  it('calls the new-chat callback', () => {
+    const onNewChat = vi.fn()
+    render(
+      <ChatPanel
+        messages={[]}
+        isStreaming={false}
+        contextIndicators={null}
+        onSendMessage={vi.fn()}
+        onNewChat={onNewChat}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'chat.newChat' }))
+    expect(onNewChat).toHaveBeenCalledTimes(1)
   })
 })

@@ -172,8 +172,8 @@ async def write_final_answer(state: ThreadState, config: RunnableConfig) -> dict
     try:
         prompt_data = {**state, "current_date": current_date_label()}
         system_prompt = Prompter(prompt_template="ask/final_answer").render(
-            data=prompt_data
-        )  # type: ignore[arg-type]
+            data=prompt_data  # type: ignore[arg-type]
+        )
         model = await provision_langchain_model(
             system_prompt,
             config.get("configurable", {}).get("final_answer_model"),

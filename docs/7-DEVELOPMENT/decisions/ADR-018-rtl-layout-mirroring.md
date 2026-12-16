@@ -1,12 +1,12 @@
-# ADR-0YY: Layouts mirror through logical utilities and the direction context
+# ADR-018: Layouts mirror through logical utilities and the direction context
 
 - **Status**: Accepted
 - **Date**: 2026-12
-- **Related**: [ADR-0XX](ADR-0XX-document-language-direction.md), discussion [#1338](https://github.com/lfnovo/open-notebook/discussions/1338), [PR #1432](https://github.com/lfnovo/open-notebook/pull/1432)
+- **Related**: [ADR-017](ADR-017-document-language-direction.md), discussion [#1338](https://github.com/lfnovo/open-notebook/discussions/1338), [PR #1432](https://github.com/lfnovo/open-notebook/pull/1432)
 
 ## Context
 
-ADR-0XX gives every route a document direction and a Radix direction context. That alone does not mirror the layout: components written with physical Tailwind utilities (`ml-2`, `border-l`, `text-left`, `right-3`) stay left-to-right, arrows and chevrons keep pointing the same way, and a few libraries (Sonner, Radix Progress, tooltip and menu `side`) take direction as a prop or work in physical coordinates.
+ADR-017 gives every route a document direction and a Radix direction context. That alone does not mirror the layout: components written with physical Tailwind utilities (`ml-2`, `border-l`, `text-left`, `right-3`) stay left-to-right, arrows and chevrons keep pointing the same way, and a few libraries (Sonner, Radix Progress, tooltip and menu `side`) take direction as a prop or work in physical coordinates.
 
 ## Decision
 

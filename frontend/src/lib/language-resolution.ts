@@ -1,6 +1,8 @@
 // Keep this function self-contained: the head script embeds it before the
 // client bundle loads so startup and the browser detector use the same rules.
-export function resolveLanguage(preference: string, available: readonly string[]): string {
+// Returns undefined when no registered translation fits, so the caller can try
+// the next preference before falling back.
+export function resolveLanguage(preference: string, available: readonly string[]): string | undefined {
   try {
     // baseName drops extension and private-use subtags, which never select a
     // translation (fr-CA-u-nu-latn is still fr-CA).
@@ -20,9 +22,9 @@ export function resolveLanguage(preference: string, available: readonly string[]
     const variants = available.filter(candidate => candidate.split('-')[0] === parts[0])
     if (variants.length === 1) return variants[0]
   } catch {
-    // Invalid or unavailable preferences use the registered English fallback.
+    // An invalid or unavailable preference matches nothing.
   }
-  return 'en-US'
+  return undefined
 }
 
 // Like resolveLanguage, this is embedded in the head script and must not

@@ -105,6 +105,28 @@ describe('document language before hydration', () => {
     expect(document.documentElement.dir).toBe('rtl')
   })
 
+  it.each([
+    [['ko-KR', 'fr-FR'], 'fr-FR', 'ltr'],
+    [['ko-KR', 'ar-EG', 'fr-FR'], 'ar-SA', 'rtl'],
+    // A region alone does not pick a Chinese variant, so the next entry decides.
+    [['zh-HK', 'pt-PT'], 'pt-BR', 'ltr'],
+    [['ko-KR', 'he-IL'], 'en-US', 'ltr'],
+  ])('skips unsupported browser preferences in %j and uses %s', async (languages, language, direction) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages)
+    new Function(languageScript)()
+    expect(document.documentElement.lang).toBe(language)
+    expect(document.documentElement.dir).toBe(direction)
+    expect(await detectLanguage()).toBe(language)
+  })
+
+  it('uses the browser preference when the saved language has no translation', async () => {
+    localStorage.setItem('i18nextLng', 'ko-KR')
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-CA', 'en-US'])
+    new Function(languageScript)()
+    expect(document.documentElement.lang).toBe('fr-FR')
+    expect(await detectLanguage()).toBe('fr-FR')
+  })
+
   it('still applies the browser preference before hydration when storage is denied', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('Storage unavailable', 'SecurityError')

@@ -5,10 +5,18 @@ import { languageToDirection, resolveLanguage } from './language-resolution'
 // embedded, not translation bundles or untrusted localStorage values.
 export const languageScript = `
 (function() {
-  var preference;
-  try { preference = localStorage.getItem('i18nextLng'); } catch (e) {}
-  preference = preference || (navigator.languages && navigator.languages[0]) || navigator.language;
-  var language = (${resolveLanguage.toString()})(preference, ${JSON.stringify(Object.keys(resources))});
+  var preferences = [];
+  try { preferences.push(localStorage.getItem('i18nextLng')); } catch (e) {}
+  preferences = preferences.concat(navigator.languages || [], navigator.language);
+  var resolve = ${resolveLanguage.toString()};
+  var available = ${JSON.stringify(Object.keys(resources))};
+  var language;
+  // Same order as the browser detector: the saved language, then each browser
+  // preference, then English.
+  for (var i = 0; i < preferences.length && !language; i++) {
+    if (preferences[i]) language = resolve(preferences[i], available);
+  }
+  language = language || 'en-US';
   document.documentElement.lang = language;
   document.documentElement.dir = (${languageToDirection.toString()})(language);
 })();

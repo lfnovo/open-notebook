@@ -1,4 +1,4 @@
-"""A bad podcast generation request answers 404 or 400, not a generic 500.
+"""A bad podcast generation request answers 400, not a generic 500.
 
 `PodcastService.submit_generation_job` turns any error that is not an
 `OpenNotebookError` into a 500 "Failed to submit podcast generation job", so a
@@ -39,21 +39,21 @@ def _profiles(episode_profile, speaker_profile):
     )
 
 
-def test_unknown_episode_profile_returns_404(client):
+def test_unknown_episode_profile_returns_400(client):
     episode_patch, speaker_patch = _profiles(None, Mock())
     with episode_patch, speaker_patch:
         response = client.post("/api/podcasts/generate", json=GENERATE_BODY)
 
-    assert response.status_code == 404
+    assert response.status_code == 400
     assert response.json()["detail"] == "Episode profile 'Deep Dive' not found"
 
 
-def test_unknown_speaker_profile_returns_404(client):
+def test_unknown_speaker_profile_returns_400(client):
     episode_patch, speaker_patch = _profiles(Mock(), None)
     with episode_patch, speaker_patch:
         response = client.post("/api/podcasts/generate", json=GENERATE_BODY)
 
-    assert response.status_code == 404
+    assert response.status_code == 400
     assert response.json()["detail"] == "Speaker profile 'Tech Experts' not found"
 
 

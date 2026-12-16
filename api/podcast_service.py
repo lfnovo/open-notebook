@@ -8,7 +8,7 @@ from surreal_commands import get_command_status, submit_command
 from commands.podcast_commands import pick_voice_model
 from open_notebook.ai.models import DefaultModels
 from open_notebook.domain.notebook import Notebook
-from open_notebook.exceptions import InvalidInputError, NotFoundError, OpenNotebookError
+from open_notebook.exceptions import InvalidInputError, OpenNotebookError
 from open_notebook.podcasts.models import EpisodeProfile, PodcastEpisode, SpeakerProfile
 
 
@@ -50,7 +50,7 @@ class PodcastService:
             # Validate episode profile exists
             episode_profile = await EpisodeProfile.get_by_name(episode_profile_name)
             if not episode_profile:
-                raise NotFoundError(
+                raise InvalidInputError(
                     f"Episode profile '{episode_profile_name}' not found"
                 )
 
@@ -58,7 +58,7 @@ class PodcastService:
             # the API boundary (#630) - everything downstream works with IDs.
             speaker_profile = await SpeakerProfile.resolve(speaker_profile_name)
             if not speaker_profile:
-                raise NotFoundError(
+                raise InvalidInputError(
                     f"Speaker profile '{speaker_profile_name}' not found"
                 )
 

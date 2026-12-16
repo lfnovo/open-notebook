@@ -1,0 +1,25 @@
+CHANGELOG.md
+  s_ba610ad1926914::t_279f698a3a0302 12
+frontend/src/lib/locales/id-ID/index.ts
+  s_ba610ad1926914::t_8e56ebf46bea8c 1-1050
+frontend/src/lib/locales/index.ts
+  s_ba610ad1926914::t_d76399da00825a 15,32,59,62
+frontend/src/lib/utils/date-locale.ts
+  s_ba610ad1926914::t_fdd489d4a7e96e 2,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0521eb6cae6b172c1e15702270ff6a9ab27c7dbc",
+  "prompts": {},
+  "sessions": {
+    "s_ba610ad1926914": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d6991f6-a185-4eb5-a97c-b28568f8bedd",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

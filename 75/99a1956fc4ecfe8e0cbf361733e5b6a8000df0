@@ -1,0 +1,27 @@
+docs/7-DEVELOPMENT/change-playbooks.md
+  s_e6886310ad9286::t_01abc6920d052c 168
+docs/7-DEVELOPMENT/decisions/ADR-017-document-language-direction.md
+  s_e6886310ad9286::t_8249d53a84d062 1
+docs/7-DEVELOPMENT/decisions/ADR-018-rtl-layout-mirroring.md
+  s_e6886310ad9286::t_471456ca2596aa 1,5,9
+docs/7-DEVELOPMENT/decisions/README.md
+  s_e6886310ad9286::t_309d85f78f780a 60-61
+frontend/AGENTS.md
+  s_e6886310ad9286::t_92ab60212b50e8 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7599a1956fc4ecfe8e0cbf361733e5b6a8000df0",
+  "prompts": {},
+  "sessions": {
+    "s_e6886310ad9286": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cad86181-eacd-4551-86bf-ec2e724d7f3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

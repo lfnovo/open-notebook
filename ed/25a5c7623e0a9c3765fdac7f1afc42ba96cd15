@@ -1,0 +1,22 @@
+CHANGELOG.md
+  h_b951d72cb60ead 12-13
+docs/5-CONFIGURATION/openai-compatible.md
+  h_b951d72cb60ead 49-58
+frontend/src/lib/locales/id-ID/index.ts
+  h_b951d72cb60ead 1-1050
+frontend/src/lib/locales/index.ts
+  h_b951d72cb60ead 15,32,59,62
+frontend/src/lib/utils/date-locale.ts
+  h_b951d72cb60ead 2,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ed25a5c7623e0a9c3765fdac7f1afc42ba96cd15",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

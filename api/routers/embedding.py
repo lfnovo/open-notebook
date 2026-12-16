@@ -41,11 +41,11 @@ async def embed_content(embed_request: EmbedRequest):
 
         logger.info(f"Using domain model path for {item_type} {item_id}")
 
-        command_id = None
-
         # Get the item and submit embedding job
         if item_type == "source":
             source_item = await Source.get(item_id)
+            if not isinstance(source_item, Source):
+                raise InvalidInputError("Item ID does not match item type")
 
             # Same refusal as POST /sources/{id}/insights: there is nothing
             # to embed, and vectorize() would raise a plain ValueError (500).
@@ -56,21 +56,12 @@ async def embed_content(embed_request: EmbedRequest):
             command_id = await source_item.vectorize()
             message = "Source embedding job submitted"
 
-        elif item_type == "note":
+        else:
             note_item = await Note.get(item_id)
+            if not isinstance(note_item, Note):
+                raise InvalidInputError("Item ID does not match item type")
 
-            # Note.save() internally submits embed_note command and
-            # returns command_id. Unlike Source.vectorize(), save()'s
-            # embed submission is best-effort (a hiccup there shouldn't
-            # fail an otherwise-successful note save) - but this
-            # endpoint's whole point is submitting the embedding job,
-            # so a submission failure here (content present, no
-            # command_id) must still surface as a failure.
-            command_id = await note_item.save()
-            if not command_id and note_item.content and note_item.content.strip():
-                raise HTTPException(
-                    status_code=500, detail="Failed to submit note embedding job"
-                )
+            command_id = await note_item.vectorize()
             message = "Note embedding job submitted"
 
         return EmbedResponse(

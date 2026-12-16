@@ -610,6 +610,9 @@ class Source(ObjectModel):
                 {"source_id": str(self.id)},
             )
 
+            if not command_id:
+                raise RuntimeError("Failed to submit source embedding job")
+
             command_id_str = str(command_id)
             logger.info(
                 f"Embed source job submitted for source {self.id}: "
@@ -765,40 +768,37 @@ class Note(ObjectModel):
             raise InvalidInputError("Note content cannot be empty")
         return v
 
+    async def vectorize(self) -> Optional[str]:
+        """Queue embedding without saving the note. Return None only for empty content."""
+        if not self.content or not self.content.strip():
+            return None
+        if not self.id:
+            raise InvalidInputError("Cannot embed an unsaved note")
+
+        try:
+            command_id = submit_command(
+                "open_notebook",
+                "embed_note",
+                {"note_id": str(self.id)},
+            )
+        except Exception as e:
+            raise DatabaseOperationError("Failed to submit note embedding job") from e
+
+        if not command_id:
+            raise DatabaseOperationError("Failed to submit note embedding job")
+        logger.debug(f"Submitted embed_note command {command_id} for {self.id}")
+        return str(command_id)
+
     async def save(self) -> Optional[str]:
-        """
-        Save the note and submit embedding command.
-
-        Overrides ObjectModel.save() to submit an async embed_note command
-        after saving, instead of inline embedding.
-
-        Returns:
-            Optional[str]: The command_id if embedding was submitted, None
-                otherwise (either no content to embed, or submission failed)
-        """
-        # Call parent save (without embedding)
+        """Save the note and return the embedding command ID if queued."""
         await super().save()
 
-        # Submit embedding command (fire-and-forget) if note has content.
-        # Unlike Source.vectorize()/add_insight() (explicit, dedicated calls
-        # whose whole point is the submission), this runs automatically
-        # inside save() - the note itself is already durably saved above,
-        # so a submission hiccup here shouldn't fail an otherwise-successful
-        # save with a 500. Best-effort: log and move on.
-        if self.id and self.content and self.content.strip():
-            try:
-                command_id = submit_command(
-                    "open_notebook",
-                    "embed_note",
-                    {"note_id": str(self.id)},
-                )
-                logger.debug(f"Submitted embed_note command {command_id} for {self.id}")
-                return command_id
-            except Exception as e:
-                logger.error(f"Failed to submit embed_note command for {self.id}: {e}")
-                return None
-
-        return None
+        # Embedding is best-effort once the note has been saved.
+        try:
+            return await self.vectorize()
+        except Exception as e:
+            logger.error(f"Failed to submit embed_note command for {self.id}: {e}")
+            return None
 
     async def add_to_notebook(self, notebook_id: str) -> Any:
         if not notebook_id:

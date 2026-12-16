@@ -1,0 +1,29 @@
+CHANGELOG.md
+  s_e6886310ad9286::t_31e17c68c2c7db 19
+docs/7-DEVELOPMENT/decisions/ADR-017-document-language-direction.md
+  s_e6886310ad9286::t_ed8e5376f4620a 16,28
+frontend/src/lib/language-detection.ts
+  s_e6886310ad9286::t_e9737e03b36751 7-10
+frontend/src/lib/language-resolution.ts
+  s_e6886310ad9286::t_ab48c659f4abbe 3-5,25,27
+frontend/src/lib/language-script.test.ts
+  s_e6886310ad9286::t_477219b4780d65 102-123
+frontend/src/lib/language-script.ts
+  s_e6886310ad9286::t_1c99c7fe3c22c8 8-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e4faa1abb380c1e30c2d928a43727bd3b554fbee",
+  "prompts": {},
+  "sessions": {
+    "s_e6886310ad9286": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cad86181-eacd-4551-86bf-ec2e724d7f3e",
+        "model": "unknown"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

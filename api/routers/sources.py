@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import os
 import re
+import unicodedata
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -184,8 +185,8 @@ def normalize_source_url(url: str) -> str:
 
 
 def normalize_filename(name: Optional[str]) -> str:
-    """Normalize a filename/title for weak duplicate matching."""
-    return (name or "").strip().lower()
+    """Normalize filenames and titles to NFC so macOS NFD and NFC forms compare equal."""
+    return unicodedata.normalize("NFC", name or "").strip().lower()
 
 
 def content_hash(text: Optional[str]) -> Optional[str]:
@@ -261,12 +262,16 @@ async def find_duplicate_sources(
         params["max_len"] = raw_len * 2 + 512
     if weak:
         clauses.append(
-            "((title != NONE AND string::lowercase(string::trim(title)) = $weak_title) "
-            "OR (asset.file_path != NONE AND "
-            "string::contains(string::lowercase(asset.file_path), $weak_file)))"
+            "((title != NONE AND (string::lowercase(string::trim(title)) = $weak_title "
+            "OR string::lowercase(string::trim(title)) = $weak_title_nfd)) "
+            "OR (asset.file_path != NONE AND ("
+            "string::contains(string::lowercase(asset.file_path), $weak_file) "
+            "OR string::contains(string::lowercase(asset.file_path), $weak_file_nfd))))"
         )
         params["weak_title"] = weak
+        params["weak_title_nfd"] = unicodedata.normalize("NFD", weak)
         params["weak_file"] = weak.rsplit(".", 1)[0] if "." in weak else weak
+        params["weak_file_nfd"] = unicodedata.normalize("NFD", params["weak_file"])
     if not clauses:
         return []
     # Select full_text only for rows that can content-match; filename/URL-only
@@ -331,6 +336,7 @@ def generate_unique_filename(original_filename: str, upload_folder: str) -> str:
     safe_filename = os.path.basename(original_filename)
     if not safe_filename:
         raise ValueError("Invalid filename")
+    safe_filename = unicodedata.normalize("NFC", safe_filename)
 
     # Split filename and extension
     stem = Path(safe_filename).stem

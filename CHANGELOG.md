@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Indonesian (`id-ID`) UI translation.** Added Bahasa Indonesia localization in `frontend/src/lib/locales/id-ID/` and registered it in the frontend language selector.
 
 ### Changed
+- **A browser language from another region now picks the available translation.** A browser or saved language such as `pt-PT`, `fr-CA`, `es-MX` or `de-AT` used to fall back to English; it now selects the translation of that language (`pt-BR`, `fr-FR`, `es-ES`, `de-DE`). Chinese is the exception when the preference names neither the script nor a registered region (`zh-HK`): no variant is picked, because two exist. The browser's language list is now read in order, so a first choice without a translation no longer forces English when a later one has it (`ko-KR` then `fr-FR` gives French). The interface also sets the page language and text direction on every route before first paint, which prepares it for right-to-left languages (#1367)
 - **Docling options follow the document engine.** In Settings → Content Processing, OCR, formulas, image descriptions and the vision endpoint fields are disabled while the document engine is **Simple**, which never uses them, with a hint explaining why. Their saved values are kept (#1651)
 
 ### Fixed

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Indonesian (`id-ID`) UI translation.** Added Bahasa Indonesia localization in `frontend/src/lib/locales/id-ID/` and registered it in the frontend language selector.
 
 ### Changed
+- **esperanto is pinned to an exact version.** `pyproject.toml` now requires `esperanto==2.28.0` instead of `>=2.28.0,<3`, so a PyPI install gets the esperanto release Open Notebook was tested with, and a new release (for example one that changes a provider's default model or error behavior) only reaches users through a deliberate upgrade here. Dependabot proposes esperanto version updates in their own PR instead of inside the weekly `all-python` group; security updates still arrive in `python-security` (#1728)
 - **Docling options follow the document engine.** In Settings → Content Processing, OCR, formulas, image descriptions and the vision endpoint fields are disabled while the document engine is **Simple**, which never uses them, with a hint explaining why. Their saved values are kept (#1651)
 
 ### Fixed

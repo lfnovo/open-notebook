@@ -1,0 +1,84 @@
+CHANGELOG.md
+  h_b951d72cb60ead 10-14,19,23,29,33,66
+api/credentials_service.py
+  h_b951d72cb60ead 740-767,773,775-780
+api/models.py
+  h_b951d72cb60ead 294
+api/podcast_service.py
+  h_b951d72cb60ead 53-55,61-63,109
+api/routers/credentials.py
+  h_b951d72cb60ead 449
+api/routers/embedding.py
+  h_b951d72cb60ead 9,91-95
+api/routers/embedding_rebuild.py
+  h_b951d72cb60ead 134
+api/routers/notebooks.py
+  h_b951d72cb60ead 239-240,248,250,253,261-264,279,381-384,389,394,423-424
+api/routers/sources.py
+  h_b951d72cb60ead 1112-1113
+docs/1-INSTALLATION/docker-compose.md
+  h_b951d72cb60ead 113
+docs/5-CONFIGURATION/environment-reference.md
+  h_b951d72cb60ead 125-134
+docs/5-CONFIGURATION/openai-compatible.md
+  h_b951d72cb60ead 49-58
+docs/7-DEVELOPMENT/prompts.md
+  h_b951d72cb60ead 11-15
+frontend/src/app/(dashboard)/advanced/components/RebuildEmbeddings.test.tsx
+  h_b951d72cb60ead 1-81
+frontend/src/app/(dashboard)/advanced/components/RebuildEmbeddings.tsx
+  h_b951d72cb60ead 103,230,236
+frontend/src/components/settings/DiscoverModelsDialog.test.tsx
+  h_b951d72cb60ead 1-147
+frontend/src/components/settings/DiscoverModelsDialog.tsx
+  h_b951d72cb60ead 3,93-108,111,113-114,116,120-134,137,213
+frontend/src/lib/api/embedding.ts
+  h_b951d72cb60ead 52-53
+frontend/src/lib/locales/id-ID/index.ts
+  h_b951d72cb60ead 1-1050
+frontend/src/lib/locales/index.ts
+  h_b951d72cb60ead 15,32,59,62
+frontend/src/lib/utils/date-locale.ts
+  h_b951d72cb60ead 2,23
+open_notebook/graphs/ask.py
+  h_b951d72cb60ead 20,71,73,173-176
+open_notebook/graphs/chat.py
+  h_b951d72cb60ead 17,37-38
+open_notebook/graphs/source_chat.py
+  h_b951d72cb60ead 22,145
+open_notebook/utils/date_utils.py
+  h_b951d72cb60ead 3-12,15-19,21-22
+prompts/ask/entry.jinja
+  h_b951d72cb60ead 7-9
+prompts/ask/final_answer.jinja
+  h_b951d72cb60ead 7-9
+prompts/chat/system.jinja
+  h_b951d72cb60ead 4-6
+prompts/source_chat/system.jinja
+  h_b951d72cb60ead 4-6
+tests/test_credentials_api.py
+  h_b951d72cb60ead 158-246
+tests/test_embed_empty_source.py
+  h_b951d72cb60ead 1-62
+tests/test_graphs.py
+  h_b951d72cb60ead 176
+tests/test_notebook_id_validation.py
+  h_b951d72cb60ead 138-237
+tests/test_podcast_submit_errors.py
+  h_b951d72cb60ead 1-70
+tests/test_prompt_current_date.py
+  h_b951d72cb60ead 1-111
+tests/test_sources_api.py
+  h_b951d72cb60ead 344-364
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19522a759cb90966a196a31733972589bb52639e",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

@@ -53,7 +53,7 @@ describe('document language before hydration', () => {
       expect(await detectLanguage()).toBe(language)
     }
   })
-  it.each([['ar', 'ar-SA', 'rtl'], ['fr', 'fr-FR', 'ltr']])(
+  it.each([['ar', 'ar-SA', 'rtl'], ['fa', 'fa-IR', 'rtl'], ['fr', 'fr-FR', 'ltr']])(
     'uses the available translation for regionless %s', async (saved, language, direction) => {
       localStorage.setItem('i18nextLng', saved)
       new Function(languageScript)()
@@ -65,7 +65,7 @@ describe('document language before hydration', () => {
   it.each([
     ['ar-EG', 'ar-SA', 'rtl'], ['ar-AE', 'ar-SA', 'rtl'],
     ['ar-SA-u-nu-arab', 'ar-SA', 'rtl'], ['ar-EG-u-nu-latn', 'ar-SA', 'rtl'],
-    ['fr-CA', 'fr-FR', 'ltr'], ['pt-PT', 'pt-BR', 'ltr'],
+    ['fa-AF', 'fa-IR', 'rtl'], ['fr-CA', 'fr-FR', 'ltr'], ['pt-PT', 'pt-BR', 'ltr'],
     // Two Chinese variants are registered, so a region alone does not pick one.
     ['zh-HK', 'en-US', 'ltr'], ['he-IL', 'en-US', 'ltr'],
   ])('resolves regional or extended preference %s to %s on startup and detection', async (preference, language, direction) => {

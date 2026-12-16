@@ -86,9 +86,10 @@ class TestNormalizeSourceUrl:
         assert normalize_source_url("::::") == "::::"
 
 
-def test_normalize_korean_filename():
-    nfc = "한글파일.pdf"
+@pytest.mark.parametrize("nfc", ["한글파일.pdf", "relatório.pdf", "quy định.pdf"])
+def test_normalize_filename_matches_nfd_and_nfc(nfc):
     nfd = unicodedata.normalize("NFD", nfc)
+    assert nfd != nfc
     assert normalize_filename(nfd) == normalize_filename(nfc) == nfc
 
 

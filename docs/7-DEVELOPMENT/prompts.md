@@ -8,7 +8,11 @@ Templates are grouped by workflow — `ask/`, `chat/`, `source_chat/`, `podcast/
 
 ```python
 from ai_prompter import Prompter
-prompt = Prompter(prompt_template="ask/entry", parser=parser).render(data=state)
+from open_notebook.utils.date_utils import current_date_label
+
+prompt = Prompter(prompt_template="ask/entry", parser=parser).render(
+    data={**state, "current_date": current_date_label()}
+)
 ```
 
 Mechanical rules (path syntax, `data=` key matching, parser injection, no inheritance, cache → restart) are in [`open_notebook/AGENTS.md`](../../open_notebook/AGENTS.md). This page covers the *patterns*.

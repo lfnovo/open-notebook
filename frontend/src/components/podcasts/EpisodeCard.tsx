@@ -48,6 +48,10 @@ const getSTATUS_META = (t: TFunction): Record<
   EpisodeStatus | 'unknown',
   { label: string; className: string }
 > => ({
+  new: {
+    label: t('podcasts.pendingLabel'),
+    className: 'bg-teal-tint text-teal border-teal/30',
+  },
   running: {
     label: t('podcasts.processingLabel'),
     className: 'bg-warn-tint text-warn border-warn/30',

@@ -263,3 +263,12 @@ describe('episodeAudioFilename', () => {
     expect(episodeAudioFilename('...')).toBe('podcast-episode.mp3')
   })
 })
+
+describe('EpisodeCard status badge', () => {
+  // surreal-commands reports a job still waiting in the queue as "new".
+  it('shows an episode whose job is still queued as pending', () => {
+    render(<EpisodeCard episode={makeEpisode({ job_status: 'new' })} onDelete={vi.fn()} />)
+
+    expect(screen.getByText('podcasts.pendingLabel')).toBeInTheDocument()
+  })
+})

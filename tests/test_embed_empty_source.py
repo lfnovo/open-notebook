@@ -1,5 +1,4 @@
-"""POST /embed refuses a source with no text with a 400, like
-POST /sources/{id}/insights, instead of a 500, and queues nothing."""
+"""POST /embed validates items before queuing jobs for either flag value."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -7,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from open_notebook.domain.notebook import Source
+from open_notebook.exceptions import NotFoundError
 
 
 @pytest.fixture
@@ -16,8 +16,11 @@ def client():
     return TestClient(app)
 
 
+@pytest.mark.parametrize("async_processing", [True, False])
 @pytest.mark.parametrize("full_text", [None, "", "  \n "])
-def test_embed_source_without_text_returns_400_and_queues_nothing(client, full_text):
+def test_embed_source_without_text_returns_400_and_queues_nothing(
+    client, full_text, async_processing
+):
     source = Source(id="source:abc", title="Empty", full_text=full_text)
     with (
         patch(
@@ -30,7 +33,12 @@ def test_embed_source_without_text_returns_400_and_queues_nothing(client, full_t
         ) as mock_submit,
     ):
         response = client.post(
-            "/api/embed", json={"item_id": "source:abc", "item_type": "source"}
+            "/api/embed",
+            json={
+                "item_id": "source:abc",
+                "item_type": "source",
+                "async_processing": async_processing,
+            },
         )
 
     assert response.status_code == 400
@@ -38,7 +46,40 @@ def test_embed_source_without_text_returns_400_and_queues_nothing(client, full_t
     mock_submit.assert_not_called()
 
 
-def test_embed_source_with_text_is_queued(client):
+@pytest.mark.parametrize("async_processing", [True, False])
+@pytest.mark.parametrize("item_type", ["source", "note"])
+def test_embed_missing_item_returns_400_and_queues_nothing(
+    client, item_type, async_processing
+):
+    with (
+        patch(
+            "api.routers.embedding.model_manager.get_embedding_model",
+            new=AsyncMock(return_value=object()),
+        ),
+        patch(
+            f"api.routers.embedding.{item_type.capitalize()}.get",
+            new=AsyncMock(side_effect=NotFoundError("not found")),
+        ),
+        patch(
+            "open_notebook.domain.notebook.submit_command", new=MagicMock()
+        ) as mock_submit,
+    ):
+        response = client.post(
+            "/api/embed",
+            json={
+                "item_id": f"{item_type}:gone",
+                "item_type": item_type,
+                "async_processing": async_processing,
+            },
+        )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == f"{item_type} not found"
+    mock_submit.assert_not_called()
+
+
+@pytest.mark.parametrize("async_processing", [True, False])
+def test_embed_source_with_text_is_queued(client, async_processing):
     source = Source(id="source:abc", title="Full", full_text="some text")
     with (
         patch(
@@ -52,10 +93,16 @@ def test_embed_source_with_text_is_queued(client):
         ) as mock_submit,
     ):
         response = client.post(
-            "/api/embed", json={"item_id": "source:abc", "item_type": "source"}
+            "/api/embed",
+            json={
+                "item_id": "source:abc",
+                "item_type": "source",
+                "async_processing": async_processing,
+            },
         )
 
     assert response.status_code == 200
+    assert response.json()["message"] == "Source embedding job submitted"
     assert response.json()["command_id"] == "command:1"
     mock_submit.assert_called_once_with(
         "open_notebook", "embed_source", {"source_id": "source:abc"}

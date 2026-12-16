@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Rapid-MLX setup notes.** The [OpenAI-Compatible guide](docs/5-CONFIGURATION/openai-compatible.md#rapid-mlx) now covers Rapid-MLX, a local inference server for Apple Silicon: the serve command, base URLs from Docker and from source, and a port that avoids SurrealDB's 8000 (#1668)
 - **Indonesian (`id-ID`) UI translation.** Added Bahasa Indonesia localization in `frontend/src/lib/locales/id-ID/` and registered it in the frontend language selector.
 
 ### Changed

@@ -17,6 +17,7 @@ from open_notebook.exceptions import (
     OpenNotebookError,
 )
 from open_notebook.utils import clean_thinking_content
+from open_notebook.utils.date_utils import current_date_label
 from open_notebook.utils.error_classifier import classify_error
 from open_notebook.utils.text_utils import extract_text_content
 
@@ -67,8 +68,9 @@ async def call_model_with_messages(state: ThreadState, config: RunnableConfig) -
         parser: PydanticOutputParser[Strategy] = PydanticOutputParser(
             pydantic_object=Strategy
         )
+        prompt_data = {**state, "current_date": current_date_label()}
         system_prompt = Prompter(prompt_template="ask/entry", parser=parser).render(  # type: ignore[arg-type]
-            data=state  # type: ignore[arg-type]
+            data=prompt_data  # type: ignore[arg-type]
         )
         model = await provision_langchain_model(
             system_prompt,
@@ -168,7 +170,10 @@ async def provide_answer(state: SubGraphState, config: RunnableConfig) -> dict:
 
 async def write_final_answer(state: ThreadState, config: RunnableConfig) -> dict:
     try:
-        system_prompt = Prompter(prompt_template="ask/final_answer").render(data=state)  # type: ignore[arg-type]
+        prompt_data = {**state, "current_date": current_date_label()}
+        system_prompt = Prompter(prompt_template="ask/final_answer").render(
+            data=prompt_data  # type: ignore[arg-type]
+        )
         model = await provision_langchain_model(
             system_prompt,
             config.get("configurable", {}).get("final_answer_model"),

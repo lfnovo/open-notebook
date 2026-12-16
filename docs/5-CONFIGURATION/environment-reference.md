@@ -122,6 +122,16 @@ NO_PROXY=localhost,127.0.0.1,host.docker.internal,surrealdb,.local
 
 ---
 
+## Time and dates
+
+Chat, source chat and Ask tell the model today's date. It comes from the server clock, so it follows the process time zone. Containers default to UTC; set `TZ` to match where you are.
+
+| Variable | Default | Read by | Description |
+|----------|---------|---------|-------------|
+| `TZ` | `UTC` in the Docker image; the host time zone from source | API + Worker | IANA time zone name, e.g. `Europe/Berlin` or `America/New_York`. The current date in the chat, source chat and Ask prompts follows it. After changing `TZ` in the Compose service’s `environment:` block, run `docker compose up -d`. For a source install, restart the API and worker with the new environment. |
+
+---
+
 ## SSL for AI providers
 
 | Variable | Default | Read by | Description |

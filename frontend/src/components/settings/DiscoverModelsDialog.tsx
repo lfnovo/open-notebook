@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useEffect } from 'react'
+import { useCallback, useMemo, useState, useEffect } from 'react'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -90,22 +90,51 @@ export function DiscoverModelsDialog({
     setCustomModelSelected(false)
   }, [searchQuery])
 
+  // OpenRouter discovery returns typed entries, so filter by type there. Other providers
+  // keep their previous behaviour (Ollama only types models by a name heuristic), so their
+  // models stay listed under every type - and the selection must not be pruned by type either.
+  const filtersModelsByType = credential.provider === 'openrouter'
+
+  const matchesType = useCallback(
+    (model: DiscoveredModel, type: string) =>
+      !filtersModelsByType || !model.model_type || model.model_type === type,
+    [filtersModelsByType]
+  )
+
+  const typeModels = useMemo(
+    () => discoveredModels.filter(m => matchesType(m, selectedType)),
+    [discoveredModels, matchesType, selectedType]
+  )
+
   // Filter discovered models by search query
   const filteredModels = useMemo(() => {
-    if (!searchQuery.trim()) return discoveredModels
+    if (!searchQuery.trim()) return typeModels
     const q = searchQuery.toLowerCase()
-    return discoveredModels.filter(m => m.name.toLowerCase().includes(q))
-  }, [discoveredModels, searchQuery])
+    return typeModels.filter(m => m.name.toLowerCase().includes(q))
+  }, [typeModels, searchQuery])
 
-  // Show custom model option when search doesn't exactly match any discovered model
+  // Show custom model option when search doesn't exactly match any listed model
   const showCustomOption = useMemo(() => {
     if (!searchQuery.trim()) return false
     const q = searchQuery.trim().toLowerCase()
-    return !discoveredModels.some(m => m.name.toLowerCase() === q)
-  }, [discoveredModels, searchQuery])
+    return !typeModels.some(m => m.name.toLowerCase() === q)
+  }, [typeModels, searchQuery])
+
+  const handleTypeChange = (type: string) => {
+    setSelectedType(type)
+    // Only OpenRouter hides models outside the selected type, so only there can a
+    // selection become invisible and need pruning.
+    if (!filtersModelsByType) return
+    setSelectedModels(prev => {
+      const visible = new Set(
+        discoveredModels.filter(m => matchesType(m, type)).map(m => m.name)
+      )
+      return new Set([...prev].filter(name => visible.has(name)))
+    })
+  }
 
   const handleRegister = () => {
-    const selected = discoveredModels
+    const selected = typeModels
       .filter(m => selectedModels.has(m.name))
       .map(m => ({
         name: m.name,
@@ -181,7 +210,7 @@ export function DiscoverModelsDialog({
             {/* Model type selector */}
             <div className="space-y-2">
               <Label>{t('models.modelType')}</Label>
-              <Select value={selectedType} onValueChange={setSelectedType}>
+              <Select value={selectedType} onValueChange={handleTypeChange}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>

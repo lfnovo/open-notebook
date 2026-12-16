@@ -291,7 +291,7 @@ class RebuildStats(BaseModel):
 
 class RebuildStatusResponse(BaseModel):
     command_id: str = Field(..., description="Command ID")
-    status: str = Field(..., description="Status: queued, running, completed, failed")
+    status: str = Field(..., description="Status: new, running, completed, failed")
     progress: Optional[RebuildProgress] = None
     stats: Optional[RebuildStats] = None
     started_at: Optional[str] = None

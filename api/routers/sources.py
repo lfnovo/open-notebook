@@ -1115,7 +1115,8 @@ async def get_source_status(source_id: str):
                 ) or "Source processing failed"
             elif status == "running":
                 message = "Source processing in progress"
-            elif status == "queued":
+            elif status == "new":
+                # surreal-commands reports a job waiting in the queue as "new"
                 message = "Source processing queued"
             elif status == "unknown":
                 message = "Source processing status unknown"

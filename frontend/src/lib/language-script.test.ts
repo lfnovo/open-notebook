@@ -6,12 +6,6 @@ import { languageScript } from './language-script'
 import { languageDetection } from './language-detection'
 import { languageToDirection } from './language-resolution'
 
-// No right-to-left locale is registered yet: see src/test/rtl-locale-fixture.ts.
-vi.mock('@/lib/locales', async (importOriginal) => {
-  const { withRtlLocale } = await import('@/test/rtl-locale-fixture')
-  return withRtlLocale(await importOriginal<typeof import('@/lib/locales')>())
-})
-
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.lang = 'en-US'

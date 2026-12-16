@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { zhCN, enUS, zhTW, ptBR, ja, it, fr, faIR, ru, bn, ca, es, de, pl, tr, id, Locale } from 'date-fns/locale'
+import { arSA, zhCN, enUS, zhTW, ptBR, ja, it, fr, faIR, ru, bn, ca, es, de, pl, tr, id, Locale } from 'date-fns/locale'
 
 /**
  * Mapping of language codes to date-fns locales.
@@ -22,6 +22,7 @@ const LOCALE_MAP: Record<string, Locale> = {
   'pl-PL': pl,
   'tr-TR': tr,
   'id-ID': id,
+  'ar-SA': arSA,
 }
 
 /**

@@ -341,6 +341,27 @@ class TestRetrySourceProcessing:
         mock_submit.assert_awaited_once()
 
 
+class TestSourceStatusMessage:
+    """GET /sources/{id}/status describes a job still waiting in the queue.
+
+    surreal-commands reports such a job as "new", never "queued"."""
+
+    @pytest.mark.asyncio
+    @patch("api.routers.sources.Source.get", new_callable=AsyncMock)
+    async def test_waiting_job_is_described_as_queued(self, mock_get, client):
+        source = MagicMock()
+        source.command = "command:123"
+        source.get_status = AsyncMock(return_value="new")
+        source.get_processing_progress = AsyncMock(return_value=None)
+        mock_get.return_value = source
+
+        response = client.get("/api/sources/source:1/status")
+
+        assert response.status_code == 200
+        assert response.json()["status"] == "new"
+        assert response.json()["message"] == "Source processing queued"
+
+
 class TestGetSourceNotFound:
     """GET /sources/{id} must return 404 (not 500) for a missing/deleted source.
     `Source.get()` raises NotFoundError rather than returning None, so the handler

@@ -12,6 +12,7 @@ from api.models import (
     TransformationResponse,
     TransformationUpdate,
 )
+from api.routers._references import body_reference
 from open_notebook.ai.models import Model
 from open_notebook.domain.transformation import DefaultPrompts, Transformation
 from open_notebook.exceptions import InvalidInputError, OpenNotebookError
@@ -62,9 +63,7 @@ async def create_transformation(transformation_data: TransformationCreate):
         # Reject unknown model references up front (same check as execute);
         # otherwise an invalid model_id is stored and only fails at run time.
         if transformation_data.model_id:
-            model = await Model.get(transformation_data.model_id)
-            if not model:
-                raise HTTPException(status_code=404, detail="Model not found")
+            await body_reference(Model.get(transformation_data.model_id))
 
         new_transformation = Transformation(
             name=transformation_data.name,
@@ -95,15 +94,17 @@ async def execute_transformation(execute_request: TransformationExecuteRequest):
     """Execute a transformation on input text."""
     try:
         # Validate transformation exists
-        transformation = await Transformation.get(execute_request.transformation_id)
-        if not transformation:
-            raise HTTPException(status_code=404, detail="Transformation not found")
+        transformation = await body_reference(
+            Transformation.get(execute_request.transformation_id)
+        )
 
         model_id = execute_request.model_id or transformation.model_id
 
         # Validate explicit or transformation-specific model exists.
         # None is allowed so the graph can use the configured transformation default.
-        if model_id:
+        if execute_request.model_id:
+            await body_reference(Model.get(execute_request.model_id))
+        elif model_id:
             model = await Model.get(model_id)
             if not model:
                 raise HTTPException(status_code=404, detail="Model not found")
@@ -232,9 +233,7 @@ async def update_transformation(
         if "model_id" in transformation_update.model_fields_set:
             # Validate a newly supplied model reference (allow clearing to None).
             if transformation_update.model_id:
-                model = await Model.get(transformation_update.model_id)
-                if not model:
-                    raise HTTPException(status_code=404, detail="Model not found")
+                await body_reference(Model.get(transformation_update.model_id))
             transformation.model_id = transformation_update.model_id
 
         await transformation.save()

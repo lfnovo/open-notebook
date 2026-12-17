@@ -807,7 +807,7 @@ export const ruRU = {
     urlEngine: "Движок обработки URL",
     urlEnginePlaceholder: "Выберите движок обработки URL",
     autoRecommended: "Авто (рекомендуется)",
-    simple: "Простой",
+    simple: "Simple",
     docling: "Docling",
     helpMeChoose: "Помогите выбрать",
     docHelp: "· Docling немного медленнее, но точнее, особенно для документов с таблицами и изображениями. · Simple извлекает содержимое без форматирования. · Авто (рекомендуется) попробует Docling и переключится на Simple при необходимости.",

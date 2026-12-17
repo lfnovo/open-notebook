@@ -11,7 +11,7 @@ ADR-017 gives every route a document direction and a Radix direction context. Th
 ## Decision
 
 - **Logical utilities only.** Spacing, borders, alignment and offsets use `ms-`/`me-`, `ps-`/`pe-`, `border-s`/`border-e`, `text-start`/`text-end`, `start-`/`end-`. `src/lib/logical-classes.test.ts` fails when a physical one appears in the source. Physical classes stay only where they don't depend on direction (the dialog's `left-[50%]` centering, Radix `data-[side=…]` animations).
-- **One source of direction in JS.** A component that needs the direction calls `useDirection()` from `@radix-ui/react-direction`. No reading `document.dir`, no deriving it from the language.
+- **One source of direction in JS.** A component that needs the direction calls `useDirection()` from `@radix-ui/react-direction`. No reading `document.dir`, no deriving it from the language. `I18nProvider` is the one exception: it derives the direction from the resolved language, because it is what feeds the context.
 - **Icons that point along the reading direction** come from `components/ui/directional-icons.tsx` (`ChevronStart`/`ChevronEnd`, `ArrowStart`/`ArrowEnd`, `SendDirectional`, `AlignStart`).
 - **Physical APIs are flipped by hand**: the sidebar and collapsed-column tooltips and the collapsed Create menu choose their `side` from the direction, `Progress` fills from the start edge, and the toaster receives `dir`.
 - A left-to-right layout must not change: every swap is the logical twin of the class it replaces.

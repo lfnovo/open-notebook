@@ -1,0 +1,39 @@
+CHANGELOG.md
+  s_e6886310ad9286::t_0b7f4b900de233 18
+frontend/src/lib/locales/bn-IN/index.ts
+  s_e6886310ad9286::t_b326c19e706d0d 811,814,821
+frontend/src/lib/locales/de-DE/index.ts
+  s_e6886310ad9286::t_9a542e45784055 813,816,823
+frontend/src/lib/locales/fa-IR/index.ts
+  s_e6886310ad9286::t_365ffb0494f267 810,813,820
+frontend/src/lib/locales/id-ID/index.ts
+  s_e6886310ad9286::t_0f46130d4e9c24 810,813,819
+frontend/src/lib/locales/it-IT/index.ts
+  s_e6886310ad9286::t_f58e92e6f6454f 810,813,820
+frontend/src/lib/locales/ja-JP/index.ts
+  s_e6886310ad9286::t_d0fd81bea125de 810,813,820
+frontend/src/lib/locales/pl-PL/index.ts
+  s_e6886310ad9286::t_de80fef95a0cd3 810,813,820
+frontend/src/lib/locales/pt-BR/index.ts
+  s_e6886310ad9286::t_ed3d6a5d91fbc8 810,813,820
+frontend/src/lib/locales/ru-RU/index.ts
+  s_e6886310ad9286::t_bda61c3bd940ad 810
+frontend/src/lib/locales/tr-TR/index.ts
+  s_e6886310ad9286::t_a256e93f1e7ef4 810,813,820
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "425cfd91841f86d9ca2420f8e06be0c4283cf406",
+  "prompts": {},
+  "sessions": {
+    "s_e6886310ad9286": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cad86181-eacd-4551-86bf-ec2e724d7f3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

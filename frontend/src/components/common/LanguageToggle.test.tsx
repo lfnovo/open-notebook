@@ -5,12 +5,6 @@ import { languages } from '@/lib/locales'
 import { I18nProvider } from '@/components/providers/I18nProvider'
 import { LanguageToggle } from './LanguageToggle'
 
-// No right-to-left locale is registered yet: see src/test/rtl-locale-fixture.ts.
-vi.mock('@/lib/locales', async (importOriginal) => {
-  const { withRtlLocale } = await import('@/test/rtl-locale-fixture')
-  return withRtlLocale(await importOriginal<typeof import('@/lib/locales')>())
-})
-
 vi.unmock('@/lib/hooks/use-translation')
 
 beforeEach(async () => {

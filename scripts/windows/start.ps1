@@ -1,0 +1,94 @@
+param([string]$DataDir = "$env:USERPROFILE\Projects\open-notebook-data\surrealdb")
+$ErrorActionPreference = 'Stop'
+$root = (Get-Item -LiteralPath "$PSScriptRoot\..\..").FullName
+$logs = "$root\logs"
+$records = "$logs\windows-pids.log"
+$standalone = "$root\frontend\.next\standalone"
+
+function ConvertTo-QuotedArgument([string]$value) {
+    # Double backslashes before embedded quotes and the closing quote.
+    $escaped = $value -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1'
+    return '"' + $escaped + '"'
+}
+
+function Start-BackgroundService($name, $exe, $arguments, $directory = $root) {
+    $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $directory `
+        -WindowStyle Hidden -PassThru -RedirectStandardOutput "$logs\$name.log" `
+        -RedirectStandardError "$logs\$name.err.log"
+    try {
+        if ($process.HasExited) { throw "$name exited. Check $logs\$name.err.log" }
+        Add-Content -LiteralPath $records -Value "$($process.Id) $($process.StartTime.ToFileTimeUtc())"
+    } catch {
+        if (!$process.HasExited) { taskkill.exe /PID $process.Id /T /F }
+        throw
+    }
+    return $process
+}
+
+[IO.Directory]::CreateDirectory($logs) | Out-Null
+# Serialize starts even before the first PID is recorded.
+$saved = @{}
+try {
+    $lock = [IO.FileStream]::new("$logs\windows-start.log", 'OpenOrCreate', 'Write', 'None', 4096, [IO.FileOptions]::DeleteOnClose)
+} catch { throw "Cannot lock $logs for startup. Another start may be running. $_" }
+try {
+    $ports = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port
+    foreach ($port in 5055, 8000, 8502) {
+        if ($ports -contains $port) { throw "Port $port is in use. Stop existing services first." }
+    }
+    if (Test-Path -LiteralPath $records) {
+        foreach ($line in (Get-Content -LiteralPath $records)) {
+            $number, $started = $line -split ' '
+            $live = Get-Process -Id $number -ErrorAction Ignore
+            if (!$live) { continue }
+            # A stale PID may now belong to a protected process.
+            try { $startTime = $live.StartTime } catch [System.ComponentModel.Win32Exception] { continue }
+            if (!$startTime -or $startTime.ToFileTimeUtc() -ne $started) { continue }
+            throw 'Already running. Run stop.ps1 first.'
+        }
+    }
+    foreach ($key in 'PYTHONPATH', 'HOSTNAME', 'PORT') { $saved[$key] = [Environment]::GetEnvironmentVariable($key) }
+    foreach ($line in (Get-Content -LiteralPath "$root\.env" -Encoding UTF8)) {
+        if ($line -match '^\s*(\w+)\s*=(.*)$') {
+            $key, $value = $Matches[1], $Matches[2].Trim()
+            if (!$saved.ContainsKey($key)) { $saved[$key] = [Environment]::GetEnvironmentVariable($key) }
+            [Environment]::SetEnvironmentVariable($key, ($value -replace '^(["''])(.*)\1$', '$2'))
+        }
+    }
+    if (!(Test-Path -LiteralPath "$standalone\server.js" -PathType Leaf)) { throw 'Run npm run build in frontend first.' }
+    foreach ($asset in '.next\static', 'public') {
+        if (!(Test-Path -LiteralPath "$standalone\$asset")) {
+            Copy-Item -LiteralPath "$root\frontend\$asset" -Destination "$standalone\$asset" -Recurse
+        }
+    }
+    [IO.File]::WriteAllText($records, '')
+    try {
+        # Windows PowerShell joins ArgumentList elements with spaces.
+        $argsDb = 'start', '--user', (ConvertTo-QuotedArgument $env:SURREAL_USER),
+            '--pass', (ConvertTo-QuotedArgument $env:SURREAL_PASSWORD),
+            '--bind', '127.0.0.1:8000', (ConvertTo-QuotedArgument "rocksdb:$DataDir")
+        $db = Start-BackgroundService surrealdb surreal $argsDb
+        $healthy = $false
+        for ($i = 0; $i -lt 20 -and !$db.HasExited; $i++) {
+            try {
+                Invoke-WebRequest 'http://127.0.0.1:8000/health' -UseBasicParsing -TimeoutSec 1 | Out-Null
+                $healthy = $true
+                break
+            } catch { Start-Sleep -Milliseconds 500 }
+        }
+        if (!$healthy -or $db.HasExited) { throw "SurrealDB failed to start. Check $logs\surrealdb.err.log" }
+        $env:PYTHONPATH = $root
+        Start-BackgroundService api uv 'run run_api.py' | Out-Null
+        Start-BackgroundService worker uv 'run python -m surreal_commands.cli.worker --import-modules commands' | Out-Null
+        $env:HOSTNAME = '127.0.0.1'
+        $env:PORT = '8502'
+        Start-BackgroundService frontend node 'server.js' $standalone | Out-Null
+        Write-Host "Services launched. Open http://127.0.0.1:8502 (logs in $logs)"
+    } catch {
+        & "$PSScriptRoot\stop.ps1"
+        throw
+    }
+} finally {
+    $lock.Dispose()
+    foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key, $saved[$key]) }
+}

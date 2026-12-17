@@ -108,6 +108,20 @@ describe('Locale Parity', () => {
   )
 })
 
+// Engine names are not translated: the Simple engine keeps the name the
+// documentation and the configuration value use, like Docling next to it.
+describe('Engine names', () => {
+  it.each(Object.entries(resources).map(([code, resource]) => [code, resource] as const))(
+    '%s calls the Simple engine "Simple"',
+    (_code, resource) => {
+      const settings = (resource.translation as { settings: Record<string, string> }).settings
+      expect(settings.simple).toBe('Simple')
+      expect(settings.docHelp).toContain('Simple')
+      expect(settings.urlHelp).toContain('Simple')
+    },
+  )
+})
+
 describe('Placeholder Parity', () => {
   const enLeaves = getLeafStrings(enUS)
 

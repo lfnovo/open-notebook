@@ -1,0 +1,14 @@
+frontend/src/lib/locales/fa-IR/index.ts
+  h_b951d72cb60ead 1025
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b928098c4b7e1c299d019bb36f1cdf3b1565bf0c",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

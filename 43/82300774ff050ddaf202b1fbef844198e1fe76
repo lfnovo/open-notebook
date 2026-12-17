@@ -1,0 +1,21 @@
+frontend/src/lib/locales/bn-IN/index.ts
+  s_e6886310ad9286::t_6fa1042a80685f 814,821
+frontend/src/lib/locales/index.test.ts
+  s_e6886310ad9286::t_ad0de2cf92958e 69-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4382300774ff050ddaf202b1fbef844198e1fe76",
+  "prompts": {},
+  "sessions": {
+    "s_e6886310ad9286": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cad86181-eacd-4551-86bf-ec2e724d7f3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

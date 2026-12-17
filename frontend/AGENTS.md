@@ -21,6 +21,7 @@ Normative rules for working on the Next.js frontend. Architecture and flow walkt
 ## Gotchas
 
 - Zustand stores with `persist`: check `hasHydrated` before rendering persisted state (SSR hydration mismatch), and keep each store's `name` key unique (localStorage collision).
+- **Layout direction (RTL)**: use Tailwind's logical utilities (`ms-`/`me-`, `ps-`/`pe-`, `border-s`/`border-e`, `start-`/`end-`, `text-start`/`text-end`), not the physical ones (`ml-`/`mr-`, `border-l`, `left-`, `text-left`); `src/lib/logical-classes.test.ts` fails on them. Physical utilities stay only where the geometry does not depend on the reading direction, such as the `left-[50%]` centering and Radix `data-[side=…]` animations. To read the direction in JS, call `useDirection()` from `@radix-ui/react-direction` (the provider lives in `I18nProvider`), never `document.dir`. Arrows and chevrons that follow the reading direction come from `src/components/ui/directional-icons.tsx`. Radix `side="left|right"` is physical: flip it by direction ([ADR-018](../docs/7-DEVELOPMENT/decisions/ADR-018-rtl-layout-mirroring.md)).
 - `NEXT_PUBLIC_API_TIMEOUT_MS`: default 600000 (10 min) for slow LLM calls; `0` disables the timeout.
 - SSE (`useAsk`): incomplete lines stay in the buffer between reads; incomplete JSON is silently skipped — don't "simplify" the buffer handling.
 - `useSourceStatus` polls every 2s while status is `running`/`queued`/`new`; `unknown` checks back off with the query's update count, up to 30s.

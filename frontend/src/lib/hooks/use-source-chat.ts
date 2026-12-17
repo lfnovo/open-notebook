@@ -141,10 +141,12 @@ export function useSourceChat(sourceId: string) {
       }
       setMessages(prev => [...prev, userMessage])
 
+      const controller = new AbortController()
+      abortControllerRef.current = controller
       const response = await sourceChatApi.sendMessage(sourceId, sessionId, {
         message,
         model_override: modelOverride
-      })
+      }, controller.signal)
 
       if (!response) {
         throw new Error('No response body')
@@ -209,7 +211,13 @@ export function useSourceChat(sourceId: string) {
       }
       return true
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { detail?: string } }, message?: string };
+      const error = err as { response?: { data?: { detail?: string } }, message?: string, name?: string };
+      // User cancelled: not an error, so no toast. The backend keeps the turn
+      // running and checkpoints the question, so keep the optimistic message
+      // and let the refetch in `finally` reconcile it with the server.
+      if (error.name === 'AbortError') {
+        return false
+      }
       console.error('Error sending message:', error)
       toast.error(getApiErrorMessage(error.response?.data?.detail || error.message, (key) => t(key), 'apiErrors.failedToSendMessage'))
       // Remove optimistic messages on error
@@ -227,8 +235,14 @@ export function useSourceChat(sourceId: string) {
   const cancelStreaming = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort()
+      abortControllerRef.current = null
       setIsStreaming(false)
     }
+  }, [])
+
+  // Abort any in-flight stream when leaving the page
+  useEffect(() => {
+    return () => abortControllerRef.current?.abort()
   }, [])
 
   // Switch session

@@ -139,6 +139,34 @@ describe('useSourceChat', () => {
     )
   })
 
+  // The backend sends ": ping" SSE comments while the model generates. The
+  // parser must skip them and still render the reply (#1327).
+  it('skips SSE keepalive comments and renders the reply', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(': ping\n\n'))
+        controller.enqueue(encoder.encode(': ping\n\n'))
+        controller.enqueue(encoder.encode('data: {"type":"ai_message","content":"hi there"}\n\n'))
+        controller.close()
+      },
+    })
+    vi.mocked(sourceChatApi.sendMessage).mockResolvedValue(stream)
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    let sent: boolean | undefined
+    await act(async () => {
+      sent = await result.current.sendMessage('hello')
+    })
+
+    expect(sent).toBe(true)
+    expect(result.current.messages.map(m => m.content)).toEqual(['hello', 'hi there'])
+  })
+
   // The chat must count as streaming while its session is still being created,
   // so the composer and session switcher stay disabled for the whole send (#1597).
   it('marks the chat as streaming while a new session is being created', async () => {

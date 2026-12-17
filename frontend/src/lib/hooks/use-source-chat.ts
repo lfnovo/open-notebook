@@ -29,6 +29,9 @@ export function useSourceChat(sourceId: string) {
   // not select its session once the user has cleared the thread again.
   const newChatGenerationRef = useRef(0)
   const [contextIndicators, setContextIndicators] = useState<SourceChatContextIndicator | null>(null)
+  // A model picked before the first message, applied when that message creates
+  // the session, the same way the notebook chat does it.
+  const [pendingModelOverride, setPendingModelOverride] = useState<string | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
 
   // Fetch sessions
@@ -133,10 +136,14 @@ export function useSourceChat(sourceId: string) {
       if (!sessionId) {
         try {
           const defaultTitle = message.length > 30 ? `${message.substring(0, 30)}...` : message
-          const newSession = await sourceChatApi.createSession(sourceId, { title: defaultTitle })
+          const newSession = await sourceChatApi.createSession(sourceId, {
+            title: defaultTitle,
+            model_override: pendingModelOverride ?? undefined
+          })
           sessionId = newSession.id
           newChatRef.current = false
           setCurrentSessionId(sessionId)
+          setPendingModelOverride(null)
           queryClient.invalidateQueries({ queryKey: ['sourceChatSessions', sourceId] })
         } catch (err: unknown) {
           const error = err as { response?: { data?: { detail?: string } }, message?: string };
@@ -235,7 +242,7 @@ export function useSourceChat(sourceId: string) {
       // Refetch session to get persisted messages (none exists if creating it failed)
       if (sessionId) refetchCurrentSession()
     }
-  }, [sourceId, currentSessionId, refetchCurrentSession, queryClient, t])
+  }, [sourceId, currentSessionId, pendingModelOverride, refetchCurrentSession, queryClient, t])
 
   // Cancel streaming
   const cancelStreaming = useCallback(() => {
@@ -262,6 +269,19 @@ export function useSourceChat(sourceId: string) {
     setContextIndicators(null)
   }, [])
 
+  // Set model override - updates the session when there is one, otherwise
+  // keeps it for the message that creates the session.
+  const setModelOverride = useCallback((model: string | null) => {
+    if (currentSessionId) {
+      updateSessionMutation.mutate({
+        sessionId: currentSessionId,
+        data: { model_override: model ?? undefined }
+      })
+    } else {
+      setPendingModelOverride(model)
+    }
+  }, [currentSessionId, updateSessionMutation])
+
   // Create session
   const createSession = useCallback((data: Omit<CreateSourceChatSessionRequest, 'source_id'>) => {
     return createSessionMutation.mutate(data)
@@ -286,6 +306,7 @@ export function useSourceChat(sourceId: string) {
     isStreaming,
     contextIndicators,
     loadingSessions,
+    pendingModelOverride,
     
     // Actions
     createSession,
@@ -295,6 +316,7 @@ export function useSourceChat(sourceId: string) {
     startNewChat,
     sendMessage,
     cancelStreaming,
+    setModelOverride,
     refetchSessions
   }
 }

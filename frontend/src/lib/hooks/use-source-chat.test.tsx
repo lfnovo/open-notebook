@@ -218,4 +218,34 @@ describe('useSourceChat', () => {
     expect(result.current.currentSessionId).toBeNull()
     expect(result.current.messages).toEqual([])
   })
+
+  // Picking a model with no session used to do nothing, so the first message
+  // created a session without it (#1713).
+  it('creates the session with the model picked after a new chat', async () => {
+    const created = { ...session, id: 'chat_session:2', title: 'hello', model_override: 'gpt-4o' }
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(sourceChatApi.createSession).mockResolvedValue(created)
+    vi.mocked(sourceChatApi.sendMessage).mockResolvedValue(
+      new ReadableStream<Uint8Array>({ start(controller) { controller.close() } })
+    )
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => result.current.startNewChat())
+    act(() => result.current.setModelOverride('gpt-4o'))
+
+    expect(result.current.pendingModelOverride).toBe('gpt-4o')
+
+    await act(async () => {
+      expect(await result.current.sendMessage('hello')).toBe(true)
+    })
+
+    expect(sourceChatApi.createSession).toHaveBeenCalledWith(
+      'source:xyz',
+      expect.objectContaining({ title: 'hello', model_override: 'gpt-4o' })
+    )
+    expect(result.current.pendingModelOverride).toBeNull()
+  })
 })

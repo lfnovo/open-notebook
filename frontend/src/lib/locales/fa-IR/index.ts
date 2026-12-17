@@ -462,6 +462,7 @@ export const faIR = {
       partial_lost: "ذخیرهٔ پاسخ ناقص ممکن نشد.",
     },
     sessions: "نشست‌ها",
+    newChat: "گفتگوی جدید",
     sessionTitlePlaceholder: "عنوان را اینجا وارد کنید...",
     noSessions: "هنوز نشست گفتگویی وجود ندارد",
     deleteSession: "حذف نشست",

@@ -1,0 +1,21 @@
+docs/7-DEVELOPMENT/decisions/ADR-018-rtl-layout-mirroring.md
+  s_e6886310ad9286::t_521aa8a369b7b8 14
+frontend/src/lib/logical-classes.test.ts
+  s_e6886310ad9286::t_4fe075e962094d 8-11,13,18,30-31,37-50,57-59,63-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4c6b8fba53c837f033061a9eebe937b11c92ee6d",
+  "prompts": {},
+  "sessions": {
+    "s_e6886310ad9286": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cad86181-eacd-4551-86bf-ec2e724d7f3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

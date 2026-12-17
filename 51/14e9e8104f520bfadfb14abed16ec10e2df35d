@@ -1,0 +1,39 @@
+CHANGELOG.md
+  s_e6886310ad9286::t_31e17c68c2c7db 18
+docs/7-DEVELOPMENT/decisions/ADR-017-document-language-direction.md
+  s_e6886310ad9286::t_ed8e5376f4620a 16,28
+  s_e6886310ad9286::t_8249d53a84d062 1
+frontend/src/lib/language-detection.ts
+  s_e6886310ad9286::t_e9737e03b36751 7-10
+frontend/src/lib/language-resolution.ts
+  s_e6886310ad9286::t_ab48c659f4abbe 3-5,25,27
+frontend/src/lib/language-script.test.ts
+  s_e6886310ad9286::t_477219b4780d65 108-129
+frontend/src/lib/language-script.ts
+  s_e6886310ad9286::t_1c99c7fe3c22c8 8-19
+docs/7-DEVELOPMENT/change-playbooks.md
+  s_e6886310ad9286::t_01abc6920d052c 168
+docs/7-DEVELOPMENT/decisions/ADR-018-rtl-layout-mirroring.md
+  s_e6886310ad9286::t_471456ca2596aa 1,5,9
+  s_e6886310ad9286::t_521aa8a369b7b8 14
+docs/7-DEVELOPMENT/decisions/README.md
+  s_e6886310ad9286::t_309d85f78f780a 60-61
+frontend/src/lib/logical-classes.test.ts
+  s_e6886310ad9286::t_4fe075e962094d 8-11,13,18,30-31,37-50,57-59,63-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5114e9e8104f520bfadfb14abed16ec10e2df35d",
+  "prompts": {},
+  "sessions": {
+    "s_e6886310ad9286": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cad86181-eacd-4551-86bf-ec2e724d7f3e",
+        "model": "unknown"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

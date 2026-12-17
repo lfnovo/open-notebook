@@ -348,6 +348,9 @@ async def delete_source_chat_session(
         )
 
 
+SSE_KEEPALIVE_INTERVAL_SECONDS = 15
+
+
 async def stream_source_chat_response(
     session_id: str, source_id: str, message: str, model_override: Optional[str] = None
 ) -> AsyncGenerator[str, None]:
@@ -381,15 +384,27 @@ async def stream_source_chat_response(
         # get_state() calls above.
         # invoke_chat_turn also drops the question from the checkpoint when the
         # turn fails, so a retry doesn't add it twice.
-        result = await asyncio.to_thread(
-            invoke_chat_turn,
-            source_chat_graph,
-            state_values,
-            RunnableConfig(
-                configurable={"thread_id": session_id, "model_id": model_override}
-            ),
-            user_message,
+        # While the model generates, send an SSE comment every interval so
+        # proxies (e.g. the Next.js rewrite) don't cut the idle connection (#1327).
+        turn = asyncio.ensure_future(
+            asyncio.to_thread(
+                invoke_chat_turn,
+                source_chat_graph,
+                state_values,
+                RunnableConfig(
+                    configurable={"thread_id": session_id, "model_id": model_override}
+                ),
+                user_message,
+            )
         )
+        while True:
+            done, _ = await asyncio.wait(
+                {turn}, timeout=SSE_KEEPALIVE_INTERVAL_SECONDS
+            )
+            if done:
+                break
+            yield ": ping\n\n"
+        result = turn.result()
 
         # Stream this turn's AI response. result["messages"] is the full
         # checkpointed history, so only the last message is new.

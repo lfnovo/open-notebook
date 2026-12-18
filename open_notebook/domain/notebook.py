@@ -609,24 +609,23 @@ class Source(ObjectModel):
                 "embed_source",
                 {"source_id": str(self.id)},
             )
-
-            if not command_id:
-                raise RuntimeError("Failed to submit source embedding job")
-
-            command_id_str = str(command_id)
-            logger.info(
-                f"Embed source job submitted for source {self.id}: "
-                f"command_id={command_id_str}"
-            )
-
-            return command_id_str
-
         except ValueError:
             raise
         except Exception as e:
             logger.error(f"Failed to submit embed_source job for source {self.id}: {e}")
             logger.exception(e)
             raise DatabaseOperationError(e)
+
+        if not command_id:
+            raise DatabaseOperationError("Failed to submit source embedding job")
+
+        command_id_str = str(command_id)
+        logger.info(
+            f"Embed source job submitted for source {self.id}: "
+            f"command_id={command_id_str}"
+        )
+
+        return command_id_str
 
     async def add_insight(self, insight_type: str, content: str) -> str:
         """

@@ -1,6 +1,9 @@
+from typing import Optional
+
 from fastapi import APIRouter, HTTPException
 from loguru import logger
 
+from api.command_service import reject_nul_bytes
 from api.models import EmbedRequest, EmbedResponse
 from open_notebook.ai.models import model_manager
 from open_notebook.domain.notebook import Note, Source
@@ -33,15 +36,10 @@ async def embed_content(embed_request: EmbedRequest):
                 status_code=400, detail="Item type must be either 'source' or 'note'"
             )
 
-        if "\x00" in item_id:
-            raise InvalidInputError(
-                "Command input contains a NUL byte (\\x00), "
-                "which the database can't store"
-            )
-
-        logger.info(f"Using domain model path for {item_type} {item_id}")
+        reject_nul_bytes(item_id)
 
         # Get the item and submit embedding job
+        command_id: Optional[str]
         if item_type == "source":
             source_item = await Source.get(item_id)
             if not isinstance(source_item, Source):

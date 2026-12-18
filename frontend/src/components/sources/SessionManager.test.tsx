@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { SessionManager } from './SessionManager'
 import type { BaseChatSession } from '@/lib/types/api'
@@ -36,14 +36,17 @@ const makeSessions = (count: number): BaseChatSession[] =>
     model_override: null,
   }))
 
-const renderManager = (sessions: BaseChatSession[]) =>
+const renderManager = (
+  sessions: BaseChatSession[],
+  handlers: { onCreateSession?: () => void; onUpdateSession?: () => void } = {}
+) =>
   render(
     <SessionManager
       sessions={sessions}
       currentSessionId={null}
-      onCreateSession={vi.fn()}
+      onCreateSession={handlers.onCreateSession ?? vi.fn()}
       onSelectSession={vi.fn()}
-      onUpdateSession={vi.fn()}
+      onUpdateSession={handlers.onUpdateSession ?? vi.fn()}
       onDeleteSession={vi.fn()}
       loadingSessions={false}
     />
@@ -75,5 +78,63 @@ describe('SessionManager dialog scrolling', () => {
     expect(scrollArea.className).toContain('flex-1')
     expect(scrollArea.className).toContain('min-h-0')
     expect(scrollArea.className.split(/\s+/)).not.toContain('h-full')
+  })
+})
+
+describe('SessionManager keys during IME composition', () => {
+  const composingEnters = [
+    { name: 'isComposing', init: { key: 'Enter', isComposing: true } },
+    { name: 'keyCode 229 (Safari)', init: { key: 'Enter', keyCode: 229 } },
+  ]
+
+  const openNewSessionInput = (container: HTMLElement) => {
+    const header = container.querySelector('[data-slot="card-title"]') as HTMLElement
+    fireEvent.click(within(header).getByRole('button'))
+    return screen.getByPlaceholderText('chat.sessionTitlePlaceholder')
+  }
+
+  const openRenameInput = () => {
+    const row = screen.getByText('Session 0').parentElement as HTMLElement
+    fireEvent.click(within(row).getAllByRole('button')[0])
+    return screen.getByDisplayValue('Session 0')
+  }
+
+  it.each(composingEnters)('does not create a session on a composing Enter ($name)', ({ init }) => {
+    const onCreateSession = vi.fn()
+    const { container } = renderManager([], { onCreateSession })
+    const input = openNewSessionInput(container)
+
+    fireEvent.change(input, { target: { value: '日本語' } })
+    fireEvent.keyDown(input, init)
+    expect(onCreateSession).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onCreateSession).toHaveBeenCalledWith('日本語')
+  })
+
+  it.each(composingEnters)('does not save a rename on a composing Enter ($name)', ({ init }) => {
+    const onUpdateSession = vi.fn()
+    renderManager(makeSessions(1), { onUpdateSession })
+    const input = openRenameInput()
+
+    fireEvent.change(input, { target: { value: '회의 메모' } })
+    fireEvent.keyDown(input, init)
+    expect(onUpdateSession).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onUpdateSession).toHaveBeenCalledWith('session:0', '회의 메모')
+  })
+
+  it('leaves the rename open on a composing Escape and cancels it on a plain one', () => {
+    renderManager(makeSessions(1))
+    const input = openRenameInput()
+
+    fireEvent.change(input, { target: { value: 'にほんご' } })
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true })
+    expect(screen.getByDisplayValue('にほんご')).toBeInTheDocument()
+
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.queryByDisplayValue('にほんご')).not.toBeInTheDocument()
+    expect(screen.getByText('Session 0')).toBeInTheDocument()
   })
 })

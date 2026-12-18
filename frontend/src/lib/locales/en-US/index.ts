@@ -463,6 +463,7 @@ export const enUS = {
       partial_lost: "The partial answer could not be saved.",
     },
     sessions: "Sessions",
+    newChat: "New chat",
     sessionTitlePlaceholder: "Type a title here...",
     noSessions: "No chat sessions yet",
     deleteSession: "Delete Session",

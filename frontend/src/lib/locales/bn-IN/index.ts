@@ -465,6 +465,7 @@ export const bnIN = {
       partial_lost: "আংশিক উত্তর সংরক্ষণ করা যায়নি।",
     },
     sessions: "সেশনগুলি",
+    newChat: "নতুন চ্যাট",
     sessionTitlePlaceholder: "এখানে একটি শিরোনাম লিখুন...",
     noSessions: "এখনও কোন চ্যাট সেশন নেই",
     deleteSession: "সেশন মুছে ফেলুন",

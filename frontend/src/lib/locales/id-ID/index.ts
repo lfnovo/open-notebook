@@ -465,6 +465,7 @@ export const idID = {
       partial_lost: "Jawaban sebagian tidak dapat disimpan.",
     },
     sessions: "Sesi",
+    newChat: "Obrolan baru",
     sessionTitlePlaceholder: "Ketik judul di sini...",
     noSessions: "Belum ada sesi obrolan",
     deleteSession: "Hapus Sesi",

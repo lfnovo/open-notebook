@@ -465,6 +465,7 @@ export const esES = {
       partial_lost: "No se pudo guardar la respuesta parcial.",
     },
     sessions: "Sesiones",
+    newChat: "Nuevo chat",
     sessionTitlePlaceholder: "Escribe un título aquí...",
     noSessions: "Aún no hay sesiones de chat",
     deleteSession: "Eliminar sesión",

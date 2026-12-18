@@ -468,6 +468,7 @@ export const deDE = {
       partial_lost: "Die Teilantwort konnte nicht gespeichert werden.",
     },
     sessions: "Sitzungen",
+    newChat: "Neuer Chat",
     sessionTitlePlaceholder: "Titel hier eingeben...",
     noSessions: "Noch keine Chat-Sitzungen",
     deleteSession: "Sitzung löschen",

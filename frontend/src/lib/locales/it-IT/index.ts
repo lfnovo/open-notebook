@@ -465,6 +465,7 @@ export const itIT = {
       partial_lost: "Non è stato possibile salvare la risposta parziale.",
     },
     sessions: "Sessioni",
+    newChat: "Nuova chat",
     sessionTitlePlaceholder: "Digita un titolo qui...",
     noSessions: "Ancora nessuna sessione chat",
     deleteSession: "Elimina sessione",

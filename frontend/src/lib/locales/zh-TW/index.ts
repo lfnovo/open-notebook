@@ -465,6 +465,7 @@ export const zhTW = {
       partial_lost: "部分回答無法儲存。",
     },
     sessions: "對話",
+    newChat: "新對話",
     sessionTitlePlaceholder: "在此輸入標題...",
     noSessions: "暫無對話",
     deleteSession: "刪除對話",

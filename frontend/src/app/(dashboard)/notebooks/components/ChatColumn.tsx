@@ -108,6 +108,7 @@ export function ChatColumn({ notebookId, contextSelections, sources, sourcesLoad
       onSelectSession={chat.switchSession}
       onUpdateSession={(sessionId, title) => chat.updateSession(sessionId, { title })}
       onDeleteSession={chat.deleteSession}
+      onNewChat={chat.startNewChat}
       loadingSessions={chat.loadingSessions}
       notebookContextStats={contextStats}
       notebookId={notebookId}

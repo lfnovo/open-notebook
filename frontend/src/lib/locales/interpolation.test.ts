@@ -70,6 +70,12 @@ describe('i18next interpolation', () => {
     ['pl-PL', 22, 'Używany przez 22 odcinki'],
     ['pl-PL', 24, 'Używany przez 24 odcinki'],
     ['pl-PL', 25, 'Używany przez 25 odcinków'],
+    // Hebrew selects one, two and other; the dual repeats the plural noun so the number shows.
+    ['he-IL', 0, 'בשימוש ב-0 פרקים'],
+    ['he-IL', 1, 'בשימוש ב-1 פרק'],
+    ['he-IL', 2, 'בשימוש ב-2 פרקים'],
+    ['he-IL', 3, 'בשימוש ב-3 פרקים'],
+    ['he-IL', 20, 'בשימוש ב-20 פרקים'],
   ])('renders %s episode count %s', (lng, count, expected) => {
     expect(i18n.t('podcasts.usedByCount', { count, lng })).toBe(expected)
   })
@@ -148,6 +154,10 @@ describe('i18next interpolation', () => {
       ['zh-CN', 2, '2 个结果'],
       ['zh-TW', 1, '1 個結果'],
       ['zh-TW', 2, '2 個結果'],
+      ['he-IL', 0, 'נמצאו 0 תוצאות'],
+      ['he-IL', 1, 'נמצאה 1 תוצאה'],
+      ['he-IL', 2, 'נמצאו 2 תוצאות'],
+      ['he-IL', 7, 'נמצאו 7 תוצאות'],
     ])('%s with count %i renders %s', (lng, count, expected) => {
       expect(
         i18n.t('searchPage.resultsFound', { lng, count, fallbackLng: false }),

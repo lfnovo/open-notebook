@@ -605,7 +605,7 @@ def test_stream_route_returns_event_stream(monkeypatch):
     assert events[-1] == {"type": "complete", "content": "Hello there"}
 
 
-def test_stream_route_404s_for_an_unknown_session(monkeypatch):
+def test_stream_route_400_for_an_unknown_session(monkeypatch):
     from fastapi.testclient import TestClient
 
     import api.routers.chat as chat_router
@@ -623,7 +623,8 @@ def test_stream_route_404s_for_an_unknown_session(monkeypatch):
         "/api/chat/execute/stream",
         json={"session_id": "chat_session:nope", "message": "hi", "context": {}},
     )
-    assert response.status_code == 404
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Session not found"
 
 
 def test_stream_startup_failure_is_a_plain_500(monkeypatch):

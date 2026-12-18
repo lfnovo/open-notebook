@@ -6,7 +6,7 @@ The short version:
 
 ```bash
 uv sync && (cd frontend && npm install)
-cp .env.example .env   # then set SURREAL_URL=ws://localhost:8000/rpc and OPEN_NOTEBOOK_ENCRYPTION_KEY
+cp .env.example .env   # then set SURREAL_URL=ws://127.0.0.1:8000/rpc and OPEN_NOTEBOOK_ENCRYPTION_KEY
 make start-all         # SurrealDB, API, worker, frontend
 ```
 

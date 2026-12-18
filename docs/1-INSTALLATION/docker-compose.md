@@ -110,6 +110,7 @@ A few things to know:
 - **`.env` is not loaded into the container.** The shipped compose file has no `env_file:`. It only interpolates the four variables above. Anything else you put in `.env` is ignored; put it in the `environment:` block.
 - **Database credentials** default to `root:root`, and the database port is only reachable from the same machine. To use other credentials, put `SURREAL_USER=...` and `SURREAL_PASSWORD=...` in a `.env` file before the first start; both services read them. See [`.env.example`](../../.env.example).
 - **Optional extraction engines** (Docling, Crawl4AI) are commented out in the compose file. When enabled they are installed on the next start, which then takes several minutes. See the [Environment Reference](../5-CONFIGURATION/environment-reference.md).
+- **Dates follow the server time zone.** The container runs in UTC unless you set `TZ`, for example `TZ=Europe/Berlin` in the `environment:` block. Chat, source chat and Ask use it for "today".
 - **Keep your changes in an override file (optional).** Docker Compose automatically merges a `docker-compose.override.yml` in the same folder. Putting your additions there leaves `docker-compose.yml` untouched, so you can download a newer one later. The variants below use this file.
 
 The full list of settings is in the [Environment Reference](../5-CONFIGURATION/environment-reference.md).

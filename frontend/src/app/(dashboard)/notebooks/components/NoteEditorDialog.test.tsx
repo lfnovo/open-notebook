@@ -13,8 +13,22 @@ vi.mock('@/lib/hooks/use-notes', () => ({
 }))
 
 vi.mock('@/components/ui/markdown-editor', () => ({
-  MarkdownEditor: ({ value }: { value: string }) => (
-    <textarea data-testid="markdown-editor" defaultValue={value} />
+  MarkdownEditor: ({
+    value,
+    onReferenceClick,
+  }: {
+    value: string
+    onReferenceClick?: (type: string, id: string) => void
+  }) => (
+    <div>
+      <textarea data-testid="markdown-editor" defaultValue={value} />
+      <button type="button" onClick={() => onReferenceClick?.('source', 'abc123')}>
+        cite source
+      </button>
+      <button type="button" onClick={() => onReferenceClick?.('source_insight', 'q1')}>
+        cite insight
+      </button>
+    </div>
   ),
 }))
 
@@ -113,5 +127,36 @@ describe('NoteEditorDialog', () => {
     expect(screen.getByTestId('markdown-editor')).toBeInTheDocument()
     expect(screen.getByText('sources.saveNote')).toBeInTheDocument()
     expect(screen.queryByTestId('content-unavailable')).not.toBeInTheDocument()
+  })
+
+  it('forwards a citation click from the preview without closing the dialog', () => {
+    mockUseNote.mockReturnValue(
+      asResult({
+        data: {
+          id: 'note-1',
+          title: 'My note',
+          content: 'From [source:abc123] and [source_insight:q1]',
+          note_type: 'ai',
+          created: '2026-01-01T00:00:00Z',
+          updated: '2026-01-01T00:00:00Z',
+        } as UseNoteResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      })
+    )
+    const onOpenChange = vi.fn()
+    const onReferenceClick = vi.fn()
+
+    renderDialog({ onOpenChange, onReferenceClick })
+
+    screen.getByText('cite source').click()
+    expect(onReferenceClick).toHaveBeenCalledWith('source', 'abc123')
+
+    screen.getByText('cite insight').click()
+    expect(onReferenceClick).toHaveBeenCalledWith('source_insight', 'q1')
+
+    // The dialog must stay open, so unsaved edits survive the reference modal.
+    expect(onOpenChange).not.toHaveBeenCalled()
   })
 })

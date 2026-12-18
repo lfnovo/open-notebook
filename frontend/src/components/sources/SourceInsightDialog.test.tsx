@@ -33,8 +33,10 @@ vi.mock('@/components/ui/select', () => ({
   ),
 }))
 
+const { openModal } = vi.hoisted(() => ({ openModal: vi.fn() }))
+
 vi.mock('@/lib/hooks/use-modal-manager', () => ({
-  useModalManager: () => ({ openModal: vi.fn() }),
+  useModalManager: () => ({ openModal }),
 }))
 
 const mockUseInsight = vi.mocked(useInsight)
@@ -219,6 +221,39 @@ describe('SourceInsightDialog', () => {
       insightId: 'source_insight:insight-1',
       notebookId: 'notebook:2',
     })
+  })
+
+  it('opens the referenced item when a citation in the insight content is clicked', () => {
+    mockUseInsight.mockReturnValue(
+      asResult({
+        data: {
+          id: 'insight-1',
+          source_id: 'source:1',
+          insight_type: 'summary',
+          content: 'Covers [source:abc123] and [source_insight:q1]',
+          created: null,
+          updated: null,
+        },
+        isLoading: false,
+        isError: false,
+        error: null,
+      })
+    )
+
+    render(
+      <SourceInsightDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        insight={{ id: 'insight-1', insight_type: '', content: '' }}
+      />
+    )
+
+    fireEvent.click(screen.getByText('[source]'))
+    expect(openModal).toHaveBeenCalledWith('source', 'abc123')
+
+    // A source_insight reference maps onto the insight modal, as in the chat.
+    fireEvent.click(screen.getByText('[insight]'))
+    expect(openModal).toHaveBeenCalledWith('insight', 'q1')
   })
 
   it('preselects the notebook when there is only one', () => {

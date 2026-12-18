@@ -135,3 +135,103 @@ def test_bare_id_is_a_client_error_on_every_single_record_endpoint(path, client)
     """#1452 is the inconsistency itself: notebooks answered 500 where its
     siblings answer 400. These endpoints must agree."""
     assert client.get(path).status_code == 400
+
+
+# --- the source id of DELETE /notebooks/{id}/sources/{source_id} ---------------
+
+
+@pytest.mark.parametrize("source_id", ["abc", "model:a:b"])
+@patch("api.routers.notebooks.repo_query", new_callable=AsyncMock)
+@patch("api.routers.notebooks.Notebook.get", new_callable=AsyncMock)
+def test_remove_source_malformed_source_id_returns_400(
+    mock_get, mock_repo_query, source_id, client
+):
+    response = client.delete(f"/api/notebooks/notebook:n1/sources/{source_id}")
+
+    assert response.status_code == 400
+    detail = response.json()["detail"]
+    assert "source:<id>" in detail
+    assert SURREALDB_PARSE_ERROR not in detail
+    assert source_id not in detail
+    mock_repo_query.assert_not_called()
+
+
+@patch("api.routers.notebooks.repo_query", new_callable=AsyncMock)
+@patch("api.routers.notebooks.Notebook.get", new_callable=AsyncMock)
+def test_remove_source_prefixed_source_id_still_works(
+    mock_get, mock_repo_query, client
+):
+    response = client.delete("/api/notebooks/notebook:n1/sources/source:abc")
+
+    assert response.status_code == 200
+    params = mock_repo_query.await_args.args[1]
+    assert str(params["source_id"]) == "source:abc"
+    assert str(params["notebook_id"]) == "notebook:n1"
+
+
+@patch("api.routers.notebooks.Notebook.get", new_callable=AsyncMock)
+def test_remove_source_missing_notebook_still_returns_404(mock_get, client):
+    from open_notebook.exceptions import NotFoundError
+
+    mock_get.side_effect = NotFoundError("not found")
+
+    assert client.delete("/api/notebooks/notebook:gone/sources/abc").status_code == 404
+
+
+# --- the source id of POST /notebooks/{id}/sources/{source_id} -----------------
+
+
+@pytest.mark.parametrize("source_id", ["abc", "model:a:b"])
+@patch("api.routers.notebooks.repo_query", new_callable=AsyncMock)
+@patch("api.routers.notebooks.Source.get", new_callable=AsyncMock)
+@patch("api.routers.notebooks.Notebook.get", new_callable=AsyncMock)
+def test_add_source_malformed_source_id_returns_400(
+    mock_get, mock_source_get, mock_repo_query, source_id, client
+):
+    response = client.post(f"/api/notebooks/notebook:n1/sources/{source_id}")
+
+    assert response.status_code == 400
+    detail = response.json()["detail"]
+    assert "source:<id>" in detail
+    assert source_id not in detail
+    mock_source_get.assert_not_called()
+    mock_repo_query.assert_not_called()
+
+
+@patch("api.routers.notebooks.Notebook.get", new_callable=AsyncMock)
+def test_add_source_missing_notebook_still_returns_404(mock_get, client):
+    from open_notebook.exceptions import NotFoundError
+
+    mock_get.side_effect = NotFoundError("not found")
+
+    assert client.post("/api/notebooks/notebook:gone/sources/abc").status_code == 404
+
+
+# --- an id from another table ----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "path, expected",
+    [
+        ("notebook:n1/sources/notebook:x", "source:<id>"),
+        ("source:abc/sources/source:abc", "notebook:<id>"),
+    ],
+)
+@pytest.mark.parametrize("method", ["POST", "DELETE"])
+@patch("api.routers.notebooks.repo_query", new_callable=AsyncMock)
+@patch("api.routers.notebooks.Source.get", new_callable=AsyncMock)
+@patch("api.routers.notebooks.Notebook.get", new_callable=AsyncMock)
+def test_source_routes_reject_an_id_from_another_table(
+    mock_get, mock_source_get, mock_repo_query, method, path, expected, client
+):
+    response = client.request(method, f"/api/notebooks/{path}")
+
+    assert response.status_code == 400
+    assert expected in response.json()["detail"]
+    mock_repo_query.assert_not_called()
+
+
+@patch("api.routers.notebooks.repo_query", new_callable=AsyncMock)
+def test_get_notebook_id_from_another_table_returns_400(mock_repo_query, client):
+    assert client.get("/api/notebooks/source:abc").status_code == 400
+    mock_repo_query.assert_not_called()

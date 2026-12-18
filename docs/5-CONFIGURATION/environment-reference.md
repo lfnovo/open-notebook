@@ -64,7 +64,7 @@ Set all five `SURREAL_*` variables explicitly, as the shipped compose file does.
 
 | Variable | Default when unset | Read by | Description |
 |----------|--------------------|---------|-------------|
-| `SURREAL_URL` | built from `SURREAL_ADDRESS`/`SURREAL_PORT` | API + Worker | WebSocket URL, e.g. `ws://surrealdb:8000/rpc` (compose) or `ws://localhost:8000/rpc` (from source). See [Database](database.md) |
+| `SURREAL_URL` | built from `SURREAL_ADDRESS`/`SURREAL_PORT` | API + Worker | WebSocket URL, e.g. `ws://surrealdb:8000/rpc` (compose) or `ws://127.0.0.1:8000/rpc` (from source with `make database`). See [Database](database.md) |
 | `SURREAL_USER` | none in the API (sign-in fails); `test` in the job queue | API + Worker | SurrealDB user. Must match the `--user` the database was started with |
 | `SURREAL_PASSWORD` | `root` in the API; `test` in the job queue | API + Worker | SurrealDB password. Must match `--pass`. Change it before exposing the instance |
 | `SURREAL_NAMESPACE` | `open_notebook` | API + Worker | SurrealDB namespace |
@@ -119,6 +119,16 @@ NO_PROXY=localhost,127.0.0.1,host.docker.internal,surrealdb,.local
 | `ESPERANTO_TTS_TIMEOUT` | `300` | Worker | Seconds per text-to-speech request during podcast generation. Raise it for slow self-hosted TTS |
 | `ESPERANTO_STT_TIMEOUT` | `300` | API + Worker | Seconds per speech-to-text request made directly through Esperanto. Source transcription uses `CCORE_STT_TIMEOUT` instead |
 | `CCORE_STT_TIMEOUT` | `3600` | Worker | Seconds per speech-to-text request when transcribing audio and video sources |
+
+---
+
+## Time and dates
+
+Chat, source chat and Ask tell the model today's date. It comes from the server clock, so it follows the process time zone. Containers default to UTC; set `TZ` to match where you are.
+
+| Variable | Default | Read by | Description |
+|----------|---------|---------|-------------|
+| `TZ` | `UTC` in the Docker image; the host time zone from source | API + Worker | IANA time zone name, e.g. `Europe/Berlin` or `America/New_York`. The current date in the chat, source chat and Ask prompts follows it. After changing `TZ` in the Compose service’s `environment:` block, run `docker compose up -d`. For a source install, restart the API and worker with the new environment. |
 
 ---
 

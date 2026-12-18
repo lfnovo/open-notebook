@@ -172,7 +172,7 @@ worker-start:
 
 worker-stop:
 	@echo "Stopping surreal-commands worker..."
-	pkill -f "surreal-commands-worker" || true
+	pkill -f "[s]urreal-commands-worker" || true
 
 worker-restart: worker-stop
 	@sleep 2
@@ -199,10 +199,10 @@ start-all:
 
 stop-all:
 	@echo "🛑 Stopping all Open Notebook services..."
-	@pkill -f "next dev" || true
-	@pkill -f "surreal-commands-worker" || true
-	@pkill -f "run_api.py" || true
-	@pkill -f "uvicorn api.main:app" || true
+	@pkill -f "[n]ext dev" || true
+	@pkill -f "[s]urreal-commands-worker" || true
+	@pkill -f "[r]un_api.py" || true
+	@pkill -f "[u]vicorn api.main:app" || true
 	@docker compose down
 	@echo "✅ All services stopped!"
 

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from '@/lib/hooks/use-translation'
 import { ContentUnavailable } from '@/components/common/ContentUnavailable'
 import { isNotFoundError } from '@/lib/utils/error-handler'
+import type { ReferenceType } from '@/lib/utils/source-references'
 
 const createNoteSchema = z.object({
   title: z.string().optional(),
@@ -28,9 +29,17 @@ interface NoteEditorDialogProps {
   onOpenChange: (open: boolean) => void
   notebookId: string
   note?: { id: string; title: string | null; content: string | null }
+  /**
+   * Wired into the preview, so a clicked citation opens its target. Omitted by
+   * the URL-driven instance in `ModalProvider`: there the note *is* the
+   * `?modal=note` target, and opening another modal would replace it and drop
+   * unsaved edits. Without a handler the preview renders citations as inert
+   * markers.
+   */
+  onReferenceClick?: (type: ReferenceType, id: string) => void
 }
 
-export function NoteEditorDialog({ open, onOpenChange, notebookId, note }: NoteEditorDialogProps) {
+export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onReferenceClick }: NoteEditorDialogProps) {
   const { t } = useTranslation()
   const createNote = useCreateNote()
   const updateNote = useUpdateNote()
@@ -176,6 +185,7 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note }: NoteE
                       textareaId="note-content"
                       value={field.value}
                       onChange={field.onChange}
+                      onReferenceClick={onReferenceClick}
                       height={420}
                       placeholder={t('sources.writeNotePlaceholder')}
                       className={cn(

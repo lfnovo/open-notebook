@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { useModalManager } from '@/lib/hooks/use-modal-manager'
 import { useTranslation } from '@/lib/hooks/use-translation'
 import { ContentUnavailable } from '@/components/common/ContentUnavailable'
 import { isNotFoundError } from '@/lib/utils/error-handler'
+import type { ReferenceType } from '@/lib/utils/source-references'
 
 interface SourceInsightDialogProps {
   open: boolean
@@ -56,6 +57,13 @@ export function SourceInsightDialog({ open, onOpenChange, insight, onDelete, not
     }
   }
 
+  // Citations inside an insight's markdown open the referenced item, like
+  // they do in the chat. Memoized so MarkdownRenderer's memo still holds and a
+  // long insight is not re-parsed on every dialog render.
+  const handleReferenceClick = useCallback((type: ReferenceType, id: string) => {
+    openModal(type === 'source_insight' ? 'insight' : type, id)
+  }, [openModal])
+
   const handleDelete = async () => {
     if (!insight?.id || !onDelete) return
     setIsDeleting(true)
@@ -79,7 +87,7 @@ export function SourceInsightDialog({ open, onOpenChange, insight, onDelete, not
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-between gap-2 pr-8">
+          <DialogTitle className="flex items-center justify-between gap-2 pe-8">
             <span>{t('sources.sourceInsight')}</span>
             <div className="flex items-center gap-2">
               {displayInsight?.insight_type && (
@@ -138,7 +146,7 @@ export function SourceInsightDialog({ open, onOpenChange, insight, onDelete, not
                 onClose={() => onOpenChange(false)}
               />
             ) : displayInsight ? (
-              <MarkdownRenderer>
+              <MarkdownRenderer onReferenceClick={handleReferenceClick}>
                 {displayInsight.content}
               </MarkdownRenderer>
             ) : (

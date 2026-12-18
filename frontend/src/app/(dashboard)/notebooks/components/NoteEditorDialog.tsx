@@ -14,6 +14,7 @@ import { InlineEdit } from '@/components/common/InlineEdit'
 import { cn } from "@/lib/utils";
 import { useTranslation } from '@/lib/hooks/use-translation'
 import { ContentUnavailable } from '@/components/common/ContentUnavailable'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { isNotFoundError } from '@/lib/utils/error-handler'
 import type { ReferenceType } from '@/lib/utils/source-references'
 
@@ -65,7 +66,7 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
   const {
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, isDirty },
     reset,
     setValue,
   } = useForm<CreateNoteFormData>({
@@ -77,6 +78,18 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
   })
   const watchTitle = useWatch({ control, name: 'title' })
   const [isEditorFullscreen, setIsEditorFullscreen] = useState(false)
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+
+  useEffect(() => {
+    if (!open || !isDirty) return
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [open, isDirty])
 
   useEffect(() => {
     if (!open) {
@@ -128,28 +141,48 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
       })
     }
     reset()
+    closeEditor()
+  }
+
+  const closeEditor = () => {
+    reset()
+    setIsEditorFullscreen(false)
+    setConfirmingDiscard(false)
     onOpenChange(false)
   }
 
-  const handleClose = () => {
-    reset()
-    setIsEditorFullscreen(false)
-    onOpenChange(false)
+  const requestClose = () => {
+    if (isDirty) {
+      setConfirmingDiscard(true)
+      return
+    }
+    closeEditor()
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className={cn(
+    <>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) requestClose()
+      }}
+    >
+      <DialogContent
+        className={cn(
           "sm:max-w-3xl w-full h-[90vh] max-h-[90vh] overflow-hidden p-0 flex flex-col",
           isEditorFullscreen && "!max-w-screen !max-h-screen border-none w-screen h-screen"
-      )}>
+        )}
+        onInteractOutside={(event) => {
+          if (isDirty) event.preventDefault()
+        }}
+      >
         <DialogTitle className="sr-only">
           {isEditing ? t('sources.editNote') : t('sources.createNote')}
         </DialogTitle>
         {noteUnavailable ? (
           <ContentUnavailable
             variant={isNotFoundError(noteFetchError) ? 'not-found' : 'error'}
-            onClose={handleClose}
+            onClose={requestClose}
           />
         ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-1 min-h-0 flex-col min-w-0">
@@ -164,7 +197,7 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
                   id="note-title"
                   name="title"
                   value={watchTitle ?? ''}
-                  onSave={(value) => setValue('title', value || '')}
+                  onSave={(value) => setValue('title', value || '', { shouldDirty: true })}
                   placeholder={t('sources.addTitle')}
                   emptyText={t('sources.untitledNote')}
                   className="text-xl font-semibold"
@@ -203,7 +236,7 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
           )}
 
           <div className="border-t px-6 py-4 flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={handleClose}>
+            <Button type="button" variant="outline" onClick={requestClose}>
               {t('common.cancel')}
             </Button>
             <Button
@@ -221,5 +254,15 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
         )}
       </DialogContent>
     </Dialog>
+    <ConfirmDialog
+      open={confirmingDiscard}
+      onOpenChange={setConfirmingDiscard}
+      title={t('notebooks.unsavedNoteTitle')}
+      description={t('notebooks.unsavedNoteDesc')}
+      confirmText={t('notebooks.discardChanges')}
+      confirmVariant="destructive"
+      onConfirm={closeEditor}
+    />
+    </>
   )
 }

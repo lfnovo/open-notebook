@@ -134,7 +134,7 @@ async def test_delete_credential_missing_returns_404(mock_get, client):
 @patch(
     "api.routers.embedding.model_manager.get_embedding_model", new_callable=AsyncMock
 )
-async def test_embed_missing_source_returns_404(mock_embed_model, mock_get, client):
+async def test_embed_missing_source_returns_400(mock_embed_model, mock_get, client):
     mock_embed_model.return_value = MagicMock()  # an embedding model is configured
     mock_get.side_effect = _nf
     resp = client.post(
@@ -145,4 +145,4 @@ async def test_embed_missing_source_returns_404(mock_embed_model, mock_get, clie
             "async_processing": False,
         },
     )
-    assert resp.status_code == 404
+    assert resp.status_code == 400

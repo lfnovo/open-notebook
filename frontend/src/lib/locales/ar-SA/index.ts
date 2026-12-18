@@ -462,6 +462,7 @@ export const arSA = {
       partial_lost: "تعذر حفظ الإجابة الجزئية.",
     },
     sessions: "الجلسات",
+    newChat: "دردشة جديدة",
     sessionTitlePlaceholder: "اكتب عنوانا هنا...",
     noSessions: "لا توجد جلسات دردشة حتى الآن",
     deleteSession: "حذف الجلسة",

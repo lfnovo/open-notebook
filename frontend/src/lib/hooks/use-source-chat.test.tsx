@@ -167,4 +167,85 @@ describe('useSourceChat', () => {
 
     expect(result.current.isStreaming).toBe(false)
   })
+
+  // New chat clears the thread and keeps it empty until the first message
+  // creates a session, even though older sessions exist (#1713).
+  it('keeps a new chat empty instead of selecting the latest session', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({
+      ...session,
+      messages: [{ id: 'm1', type: 'human', content: 'hello' }],
+      context_indicators: { sources: ['source:xyz'], insights: [], notes: [] },
+    })
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+
+    act(() => result.current.startNewChat())
+
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+    expect(result.current.contextIndicators).toBeNull()
+
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+    expect(result.current.currentSessionId).toBeNull()
+  })
+
+  // A create started from the Sessions dialog can resolve after the user has
+  // already pressed New chat; the late result must not reopen the thread.
+  it('ignores a session create that resolves after a new chat', async () => {
+    const created = { ...session, id: 'chat_session:late', title: 'typed' }
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    let resolveCreate!: (value: typeof created) => void
+    vi.mocked(sourceChatApi.createSession).mockReturnValue(
+      new Promise(resolve => { resolveCreate = resolve })
+    )
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => { result.current.createSession({ title: 'typed' }) })
+    act(() => result.current.startNewChat())
+
+    await act(async () => {
+      resolveCreate(created)
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    expect(sourceChatApi.createSession).toHaveBeenCalled()
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+  })
+
+  // Picking a model with no session used to do nothing, so the first message
+  // created a session without it (#1713).
+  it('creates the session with the model picked after a new chat', async () => {
+    const created = { ...session, id: 'chat_session:2', title: 'hello', model_override: 'gpt-4o' }
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(sourceChatApi.createSession).mockResolvedValue(created)
+    vi.mocked(sourceChatApi.sendMessage).mockResolvedValue(
+      new ReadableStream<Uint8Array>({ start(controller) { controller.close() } })
+    )
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => result.current.startNewChat())
+    act(() => result.current.setModelOverride('gpt-4o'))
+
+    expect(result.current.pendingModelOverride).toBe('gpt-4o')
+
+    await act(async () => {
+      expect(await result.current.sendMessage('hello')).toBe(true)
+    })
+
+    expect(sourceChatApi.createSession).toHaveBeenCalledWith(
+      'source:xyz',
+      expect.objectContaining({ title: 'hello', model_override: 'gpt-4o' })
+    )
+    expect(result.current.pendingModelOverride).toBeNull()
+  })
 })

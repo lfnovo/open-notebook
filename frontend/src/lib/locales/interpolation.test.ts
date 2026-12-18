@@ -32,6 +32,79 @@ describe('i18next interpolation', () => {
     expect(i18n.t('podcasts.usedByCount', { count: 3 })).toBe('Used by 3 episodes')
   })
 
+  it.each([
+    [0, 'لا تستخدمه أي حلقة'],
+    [1, 'تستخدمه حلقة واحدة'],
+    [2, 'تستخدمه حلقتان'],
+    [3, 'تستخدمه 3 حلقات'],
+    [10, 'تستخدمه 10 حلقات'],
+    [11, 'تستخدمه 11 حلقة'],
+    [99, 'تستخدمه 99 حلقة'],
+    [100, 'تستخدمه 100 حلقة'],
+    [101, 'تستخدمه 101 حلقة'],
+    [102, 'تستخدمه 102 حلقة'],
+    [103, 'تستخدمه 103 حلقات'],
+    [1.5, 'تستخدمه 1.5 حلقة'],
+  ])('uses the Arabic plural form for %s episodes', (count, expected) => {
+    expect(i18n.t('podcasts.usedByCount', { count, lng: 'ar-SA' })).toBe(expected)
+  })
+
+  it.each([
+    ['fr-FR', 0, 'Utilisé par 0 épisode'],
+    ['pt-BR', 0, 'Usado por 0 episódio'],
+    ['bn-IN', 0, '0টি এপিসোড দ্বারা ব্যবহৃত'],
+    ['bn-IN', 1, '1টি এপিসোড দ্বারা ব্যবহৃত'],
+    ['bn-IN', 2, '2টি এপিসোড দ্বারা ব্যবহৃত'],
+    ['ru-RU', 1, 'Используется в 1 эпизоде'],
+    ['ru-RU', 2, 'Используется в 2 эпизодах'],
+    ['ru-RU', 5, 'Используется в 5 эпизодах'],
+    ['ru-RU', 21, 'Используется в 21 эпизоде'],
+    ['ru-RU', 31, 'Используется в 31 эпизоде'],
+    ['ru-RU', 101, 'Используется в 101 эпизоде'],
+    ['pl-PL', 1, 'Używany przez 1 odcinek'],
+    ['pl-PL', 2, 'Używany przez 2 odcinki'],
+    ['pl-PL', 3, 'Używany przez 3 odcinki'],
+    ['pl-PL', 4, 'Używany przez 4 odcinki'],
+    ['pl-PL', 5, 'Używany przez 5 odcinków'],
+    ['pl-PL', 12, 'Używany przez 12 odcinków'],
+    ['pl-PL', 22, 'Używany przez 22 odcinki'],
+    ['pl-PL', 24, 'Używany przez 24 odcinki'],
+    ['pl-PL', 25, 'Używany przez 25 odcinków'],
+  ])('renders %s episode count %s', (lng, count, expected) => {
+    expect(i18n.t('podcasts.usedByCount', { count, lng })).toBe(expected)
+  })
+
+  // These labels express a total, not a number followed by an inflected noun.
+  // Exercise the rendered output across all Arabic plural categories, including
+  // zero, where i18next can otherwise select an explicit _zero override.
+  describe.each([
+    ['notebooks.deleteNotebookNotes', 'عدد الملاحظات التي ستُحذف نهائيًا: ', '.'],
+    ['common.individualAnswers', 'عدد الإجابات الفردية: ', ''],
+    ['models.autoAssignSuccess', 'عدد النماذج الافتراضية التي تم تعيينها تلقائيًا: ', ''],
+  ])('Arabic count label %s', (key, label, suffix) => {
+    it.each([0, 1, 2, 3, 10, 11, 99, 100, 101, 102, 103, 1.5])('renders count %s', count => {
+      expect(i18n.t(key, { count, lng: 'ar-SA' })).toBe(`${label}${count}${suffix}`)
+    })
+  })
+
+  // The count labels spell out zero, one and two in Arabic and use the plural
+  // noun for 3-10, the singular for 11-99 and for hundreds. fallbackLng is off
+  // so a missing form fails here instead of rendering the English text.
+  describe.each([
+    ['sources.insightsCount', ['لا توجد رؤى', 'رؤية واحدة', 'رؤيتان', '3 رؤى', '10 رؤى', '11 رؤية', '99 رؤية', '100 رؤية', '102 رؤية', '103 رؤى']],
+    ['sources.selectedCount', ['لم يُحدَّد أي مصدر', 'تم تحديد مصدر واحد', 'تم تحديد مصدرين', 'تم تحديد 3 مصادر', 'تم تحديد 10 مصادر', 'تم تحديد 11 مصدرًا', 'تم تحديد 99 مصدرًا', 'تم تحديد 100 مصدر', 'تم تحديد 102 مصدر', 'تم تحديد 103 مصادر']],
+    ['chat.messagesCount', ['لا توجد رسائل', 'رسالة واحدة', 'رسالتان', '3 رسائل', '10 رسائل', '11 رسالة', '99 رسالة', '100 رسالة', '102 رسالة', '103 رسائل']],
+    ['chat.sourcesCount', ['لا توجد مصادر', 'مصدر واحد', 'مصدران', '3 مصادر', '10 مصادر', '11 مصدرًا', '99 مصدرًا', '100 مصدر', '102 مصدر', '103 مصادر']],
+    ['podcasts.itemsSelected', ['لم يُحدَّد أي عنصر', 'تم تحديد عنصر واحد', 'تم تحديد عنصرين', 'تم تحديد 3 عناصر', 'تم تحديد 10 عناصر', 'تم تحديد 11 عنصرًا', 'تم تحديد 99 عنصرًا', 'تم تحديد 100 عنصر', 'تم تحديد 102 عنصر', 'تم تحديد 103 عناصر']],
+  ] as const)('Arabic plural forms of %s', (key, expected) => {
+    it.each([0, 1, 2, 3, 10, 11, 99, 100, 102, 103].map((count, index) => [count, expected[index]] as const))(
+      'renders count %s as %s',
+      (count, text) => {
+        expect(i18n.t(key, { count, lng: 'ar-SA', fallbackLng: false })).toBe(text)
+      },
+    )
+  })
+
   describe('search result counts (#1402)', () => {
     it.each([
       ['en-US', 0, '0 results found'],
@@ -39,12 +112,14 @@ describe('i18next interpolation', () => {
       ['en-US', 2, '2 results found'],
       ['de-DE', 1, '1 Ergebnis gefunden'],
       ['de-DE', 2, '2 Ergebnisse gefunden'],
+      ['fr-FR', 0, '0 résultat trouvé'],
       ['fr-FR', 1, '1 résultat trouvé'],
       ['fr-FR', 2, '2 résultats trouvés'],
       ['it-IT', 1, '1 risultato trovato'],
       ['it-IT', 2, '2 risultati trovati'],
       ['es-ES', 1, '1 resultado encontrado'],
       ['es-ES', 2, '2 resultados encontrados'],
+      ['pt-BR', 0, '0 resultado encontrado'],
       ['pt-BR', 1, '1 resultado encontrado'],
       ['pt-BR', 2, '2 resultados encontrados'],
       ['ca-ES', 1, "S'ha trobat 1 resultat"],
@@ -78,6 +153,27 @@ describe('i18next interpolation', () => {
         i18n.t('searchPage.resultsFound', { lng, count, fallbackLng: false }),
       ).toBe(expected)
     })
+
+    // Arabic selects all six plural categories. fallbackLng is off so a
+    // missing form fails here instead of rendering the English text.
+    it.each([
+      [0, 'لم يتم العثور على نتائج'],
+      [1, 'تم العثور على نتيجة واحدة'],
+      [2, 'تم العثور على نتيجتين'],
+      [3, 'تم العثور على 3 نتائج'],
+      [10, 'تم العثور على 10 نتائج'],
+      [11, 'تم العثور على 11 نتيجة'],
+      [99, 'تم العثور على 99 نتيجة'],
+      [100, 'تم العثور على 100 نتيجة'],
+      [101, 'تم العثور على 101 نتيجة'],
+      [102, 'تم العثور على 102 نتيجة'],
+      [103, 'تم العثور على 103 نتائج'],
+      [1.5, 'تم العثور على 1.5 نتيجة'],
+    ])('ar-SA with count %s renders %s', (count, expected) => {
+      expect(
+        i18n.t('searchPage.resultsFound', { lng: 'ar-SA', count, fallbackLng: false }),
+      ).toBe(expected)
+    })
   })
 
   // Count labels carry all six CLDR plural forms so that a locale whose
@@ -92,6 +188,8 @@ describe('i18next interpolation', () => {
       'chat.messagesCount',
       'chat.sourcesCount',
       'podcasts.itemsSelected',
+      'searchPage.resultsFound',
+      'podcasts.usedByCount',
     ]
     const lookup = (lng: string, key: string): unknown =>
       key.split('.').reduce<unknown>(
@@ -111,7 +209,8 @@ describe('i18next interpolation', () => {
     it.each(cases)('%s %s renders 0 and 2 without falling back', (lng, family) => {
       for (const count of [0, 2]) {
         const rendered = i18n.t(family, { lng, count, fallbackLng: false })
-        expect(rendered).toContain(String(count))
+        // Arabic spells out zero and two ("رؤيتان") instead of showing the number.
+        if (lng !== 'ar-SA') expect(rendered).toContain(String(count))
         expect(rendered).not.toContain(family)
       }
     })

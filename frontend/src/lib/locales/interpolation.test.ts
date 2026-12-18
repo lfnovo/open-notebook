@@ -148,6 +148,9 @@ describe('i18next interpolation', () => {
       ['zh-CN', 2, '2 个结果'],
       ['zh-TW', 1, '1 個結果'],
       ['zh-TW', 2, '2 個結果'],
+      ['sv-SE', 0, '0 träffar hittades'],
+      ['sv-SE', 1, '1 träff hittades'],
+      ['sv-SE', 2, '2 träffar hittades'],
     ])('%s with count %i renders %s', (lng, count, expected) => {
       expect(
         i18n.t('searchPage.resultsFound', { lng, count, fallbackLng: false }),

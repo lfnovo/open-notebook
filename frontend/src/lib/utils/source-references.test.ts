@@ -52,9 +52,14 @@ describe('compactReferenceMarkers', () => {
     )
   })
 
-  it('compacts a bracketed reference list and a bare marker', () => {
+  it('compacts a bracketed reference list but leaves a bare token alone', () => {
+    // The card shows the note's own prose, so it follows the editor preview:
+    // only bracketed markers are citations there.
     expect(compactReferenceMarkers('[source:a, note:b] and insight:c')).toBe(
-      '[source] [note] and [insight]'
+      '[source] [note] and insight:c'
+    )
+    expect(compactReferenceMarkers('Read more at source:Wikipedia and note:important.')).toBe(
+      'Read more at source:Wikipedia and note:important.'
     )
   })
 

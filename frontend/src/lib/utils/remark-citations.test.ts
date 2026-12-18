@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { citationLabel, remarkCitations, splitCitationsInText, type CitationNode } from './remark-citations'
 
+type Options = Parameters<typeof splitCitationsInText>[1]
+
 /** Render the split nodes back to a compact string for readable assertions. */
-function compact(value: string): string {
-  const nodes = splitCitationsInText(value)
+function compact(value: string, options?: Options): string {
+  const nodes = splitCitationsInText(value, options)
   if (!nodes) return value
   return nodes
     .map((node) =>
@@ -16,9 +18,9 @@ function compact(value: string): string {
 }
 
 /** Run the plugin over a hand-built tree and return the resulting children. */
-function rewrite(children: CitationNode[]): CitationNode[] {
+function rewrite(children: CitationNode[], options?: Parameters<typeof remarkCitations>[0]): CitationNode[] {
   const tree: CitationNode = { type: 'root', children }
-  remarkCitations()(tree)
+  remarkCitations(options)(tree)
   return tree.children ?? []
 }
 
@@ -79,6 +81,26 @@ describe('splitCitationsInText', () => {
     expect(compact('Taken from [source:abc123].')).toBe('Taken from {#ref-source-abc123:[source]}.')
   })
 
+  it('leaves bare markers as prose when bare references are turned off', () => {
+    // Prose that merely looks like a marker: the note editor preview renders
+    // the user's own writing, so nothing may be cut out of it.
+    expect(splitCitationsInText('Read more at source:Wikipedia and note:important.', { bareReferences: false })).toBeNull()
+    expect(splitCitationsInText('See source:Wikipedia', { bareReferences: false })).toBeNull()
+  })
+
+  it('keeps bracketed citations when bare references are turned off', () => {
+    expect(compact('Read more at source:Wikipedia, taken from [source:abc123].', { bareReferences: false })).toBe(
+      'Read more at source:Wikipedia, taken from {#ref-source-abc123:[source]}.'
+    )
+    expect(compact('[note:a, source:b]', { bareReferences: false })).toBe(
+      '{#ref-note-a:[note]} {#ref-source-b:[source]}'
+    )
+  })
+
+  it('leaves a bare marker inside an otherwise prose bracket group alone when bare references are off', () => {
+    expect(compact('[see source:a]', { bareReferences: false })).toBe('[see source:a]')
+  })
+
   it('returns null for text without any citation', () => {
     expect(splitCitationsInText('Nothing to see here.')).toBeNull()
   })
@@ -121,6 +143,18 @@ describe('remarkCitations', () => {
       expect(result[0].children?.[0].value).toBe('keep [source:abc]')
     }
   )
+
+  it('leaves bare prose alone but still links bracketed citations with bareReferences off', () => {
+    const result = rewrite(
+      [{ type: 'paragraph', children: [text('From source:Wikipedia and note:important, see [source:abc123].')] }],
+      { bareReferences: false }
+    )
+
+    expect(result[0].children?.map((child) => child.type)).toEqual(['text', 'link', 'text'])
+    expect(result[0].children?.[0].value).toBe('From source:Wikipedia and note:important, see ')
+    expect(result[0].children?.[1]).toMatchObject({ type: 'link', url: '#ref-source-abc123' })
+    expect(result[0].children?.[2].value).toBe('.')
+  })
 
   it('does not produce nested links for a citation inside a link label', () => {
     const result = rewrite([

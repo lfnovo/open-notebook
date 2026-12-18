@@ -18,6 +18,17 @@ def _contains_nul_byte(value: Any) -> bool:
     return False
 
 
+def reject_nul_bytes(value: object) -> None:
+    # submit_command writes the row before SurrealDB rejects a NUL
+    # byte, and never returns its id; the row then breaks the
+    # worker's queue query (#1558).
+    if _contains_nul_byte(value):
+        raise InvalidInputError(
+            "Command input contains a NUL byte (\\x00), "
+            "which the database can't store"
+        )
+
+
 class CommandService:
     """Generic service layer for command operations"""
 
@@ -38,14 +49,7 @@ class CommandService:
                 logger.error(f"Failed to import command modules: {import_err}")
                 raise ValueError("Command modules not available")
 
-            # submit_command writes the row before SurrealDB rejects a NUL
-            # byte, and never returns its id; the row then breaks the
-            # worker's queue query (#1558).
-            if _contains_nul_byte(command_args):
-                raise InvalidInputError(
-                    "Command input contains a NUL byte (\\x00), "
-                    "which the database can't store"
-                )
+            reject_nul_bytes(command_args)
 
             # surreal-commands expects: submit_command(app_name, command_name, args)
             cmd_id = submit_command(

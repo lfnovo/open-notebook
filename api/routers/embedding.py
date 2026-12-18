@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from loguru import logger
 
-from api.command_service import CommandService
+from api.command_service import CommandService, reject_nul_bytes
 from api.models import EmbedRequest, EmbedResponse
 from api.routers._references import body_reference
 from open_notebook.ai.models import model_manager
@@ -28,8 +28,7 @@ async def embed_content(embed_request: EmbedRequest):
                 status_code=400, detail="Item type must be either 'source' or 'note'"
             )
 
-        if "\x00" in item_id:
-            raise InvalidInputError("Item ID contains a NUL byte")
+        reject_nul_bytes(item_id)
 
         detail = f"{embed_request.item_type} not found"
         # ObjectModel.get resolves the table from the ID even on a subclass.

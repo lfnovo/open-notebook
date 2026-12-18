@@ -241,3 +241,19 @@ def test_execute_transformation_missing_reference(client, missing):
         assert response.status_code == 404
     else:
         assert_missing(response)
+
+
+def test_execute_transformation_missing_stored_model_detail(client):
+    with (
+        patch(
+            "api.routers.transformations.Transformation.get",
+            return_value=MagicMock(model_id="model:gone"),
+        ),
+        patch("api.routers.transformations.Model.get", return_value=None),
+    ):
+        response = client.post(
+            "/api/transformations/execute",
+            json={"transformation_id": "transformation:1", "input_text": "hello"},
+        )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Model not found"}

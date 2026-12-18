@@ -15,7 +15,7 @@ from api.models import (
 from api.routers._references import body_reference
 from open_notebook.ai.models import Model
 from open_notebook.domain.transformation import DefaultPrompts, Transformation
-from open_notebook.exceptions import InvalidInputError, OpenNotebookError
+from open_notebook.exceptions import InvalidInputError, NotFoundError, OpenNotebookError
 from open_notebook.graphs.transformation import graph as transformation_graph
 
 router = APIRouter()
@@ -107,7 +107,7 @@ async def execute_transformation(execute_request: TransformationExecuteRequest):
         elif model_id:
             model = await Model.get(model_id)
             if not model:
-                raise HTTPException(status_code=404, detail="Model not found")
+                raise NotFoundError("Model not found")
 
         # Execute the transformation.
         # LangGraph accepts a partial state dict at runtime, but its typed

@@ -224,6 +224,15 @@ class TestExplicitWildcardAlsoDisablesCredentials:
         ]
         assert ("*" not in origins) is True
 
+    def test_trailing_slash_is_stripped_to_match_origin_header(self):
+        origins = api_main._parse_cors_origins(
+            "https://notebook.example.com/, http://localhost:3000/"
+        )
+        assert origins == [
+            "https://notebook.example.com",
+            "http://localhost:3000",
+        ]
+
 
 class TestCorsHeadersHelperMatchesMiddlewarePolicy:
     """api/main.py's _cors_headers() manually builds CORS headers for error

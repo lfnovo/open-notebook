@@ -54,5 +54,6 @@ describe('Swedish dates', () => {
     expect(locale.code).toBe('sv')
     expect(format(new Date(2026, 8, 20), 'MMMM', { locale })).toBe('september')
     expect(formatDateTime(new Date(2026, 10, 14, 15, 4), 'sv-SE')).toContain('15:04')
+    expect(formatDistanceStrict(new Date(2026, 8, 20, 12, 2), new Date(2026, 8, 20, 12), { locale })).toBe('två minuter')
   })
 })

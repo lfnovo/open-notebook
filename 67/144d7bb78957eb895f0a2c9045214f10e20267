@@ -1,0 +1,99 @@
+.github/dependabot.yml
+  s_d4bff2d3bf9a4f::t_4234a374b8d583 25-32
+CHANGELOG.md
+  s_d4bff2d3bf9a4f::t_abbe8ca20616db 17,20,27,30,45
+api/main.py
+  s_d4bff2d3bf9a4f::t_a4558eaf17c94c 80
+frontend/src/app/(dashboard)/notebooks/components/ChatColumn.tsx
+  s_d4bff2d3bf9a4f::t_d2742944738cf4 111
+frontend/src/app/(dashboard)/sources/[id]/page.tsx
+  s_d4bff2d3bf9a4f::t_f1e0eebc4aa3ca 62-63,70
+frontend/src/components/common/InlineEdit.test.tsx
+  s_d4bff2d3bf9a4f::t_7734ae31668763 1-64
+frontend/src/components/common/InlineEdit.tsx
+  s_d4bff2d3bf9a4f::t_eec962f8e3925d 76-81
+frontend/src/components/sources/ChatPanel.test.tsx
+  s_d4bff2d3bf9a4f::t_056bb1bdb2aa45 258-306
+frontend/src/components/sources/ChatPanel.tsx
+  s_d4bff2d3bf9a4f::t_738a19d818b070 10,53-54,79,127-159,164-167,169-170,172-173
+frontend/src/components/sources/SessionManager.test.tsx
+  s_d4bff2d3bf9a4f::t_941adb9c13d39c 1-79
+frontend/src/components/sources/SessionManager.tsx
+  s_d4bff2d3bf9a4f::t_d95f1cf430c8d1 106,122-123
+frontend/src/components/ui/markdown-editor.test.tsx
+  s_d4bff2d3bf9a4f::t_90350a0ee413ca 285-294
+frontend/src/components/ui/markdown-editor.tsx
+  s_d4bff2d3bf9a4f::t_f7ef8e44648841 55-63
+frontend/src/lib/hooks/use-notebook-chat.test.tsx
+  s_d4bff2d3bf9a4f::t_420d9cfdf8234a 462-540
+frontend/src/lib/hooks/use-notebook-chat.ts
+  s_d4bff2d3bf9a4f::t_4a377a4e59525f 61-66,110-111,113,124-125,129-133,327,508,512-520,592
+frontend/src/lib/hooks/use-source-chat.test.tsx
+  s_d4bff2d3bf9a4f::t_68a2d726d08e33 170-250
+frontend/src/lib/hooks/use-source-chat.ts
+  s_d4bff2d3bf9a4f::t_bccd87259b4572 25-30,32-34,62-63,65,76-77,79-83,139-142,144,146,245,257,262-284,309,316,319
+frontend/src/lib/locales/ar-SA/index.ts
+  s_d4bff2d3bf9a4f::t_62ce714e2f4dd5 468
+frontend/src/lib/locales/bn-IN/index.ts
+  s_d4bff2d3bf9a4f::t_05e7a3590c1d80 468
+frontend/src/lib/locales/ca-ES/index.ts
+  s_d4bff2d3bf9a4f::t_fc32b6c543077a 468
+frontend/src/lib/locales/de-DE/index.ts
+  s_d4bff2d3bf9a4f::t_365d9440ed894c 471
+frontend/src/lib/locales/en-US/index.ts
+  s_d4bff2d3bf9a4f::t_b200c59e0a13c1 466
+frontend/src/lib/locales/es-ES/index.ts
+  s_d4bff2d3bf9a4f::t_33acd224aa3e7d 468
+frontend/src/lib/locales/fa-IR/index.ts
+  s_d4bff2d3bf9a4f::t_04dc968fe98d3e 468
+frontend/src/lib/locales/fr-FR/index.ts
+  s_d4bff2d3bf9a4f::t_8c562870a08986 468
+frontend/src/lib/locales/id-ID/index.ts
+  s_d4bff2d3bf9a4f::t_1eafe84b309e5a 468
+frontend/src/lib/locales/it-IT/index.ts
+  s_d4bff2d3bf9a4f::t_38667eb2452ded 468
+frontend/src/lib/locales/ja-JP/index.ts
+  s_d4bff2d3bf9a4f::t_08fe40d1b9cba3 468
+frontend/src/lib/locales/pl-PL/index.ts
+  s_d4bff2d3bf9a4f::t_ec3f95d5674feb 468
+frontend/src/lib/locales/pt-BR/index.ts
+  s_d4bff2d3bf9a4f::t_8306d0696f9d35 468
+frontend/src/lib/locales/ru-RU/index.ts
+  s_d4bff2d3bf9a4f::t_100e4692e3b3a9 468
+frontend/src/lib/locales/tr-TR/index.ts
+  s_d4bff2d3bf9a4f::t_a4e6cdc4cc7450 468
+frontend/src/lib/locales/zh-CN/index.ts
+  s_d4bff2d3bf9a4f::t_6e63a5337145ce 468
+frontend/src/lib/locales/zh-TW/index.ts
+  s_d4bff2d3bf9a4f::t_cbc75b61af8e6e 468
+frontend/src/lib/utils/remark-citations.test.ts
+  s_d4bff2d3bf9a4f::t_ab3e06da2c933b 5-6,8-9,21,23,84-103,147-158
+frontend/src/lib/utils/remark-citations.ts
+  s_d4bff2d3bf9a4f::t_e1d14e68439f72 42-51,145-149,182-183,200,208,217,226,228
+frontend/src/lib/utils/source-references.test.ts
+  s_d4bff2d3bf9a4f::t_8d92fa7704a5e1 55-57,59-62
+frontend/src/lib/utils/source-references.tsx
+  s_d4bff2d3bf9a4f::t_918679268422c7 456,458-462,497-499
+pyproject.toml
+  s_d4bff2d3bf9a4f::t_7610cb8ca32113 42-45
+tests/test_cors_credentials.py
+  s_d4bff2d3bf9a4f::t_d3ed1896776577 227-235
+uv.lock
+  s_d4bff2d3bf9a4f::t_7c875966b6ed3b 2145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "67144d7bb78957eb895f0a2c9045214f10e20267",
+  "prompts": {},
+  "sessions": {
+    "s_d4bff2d3bf9a4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86d7c36a-88c6-4ad4-8048-6b4100979aa4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

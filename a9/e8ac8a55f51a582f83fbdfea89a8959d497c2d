@@ -1,0 +1,420 @@
+AGENTS.md
+  h_b951d72cb60ead 18
+CHANGELOG.md
+  h_b951d72cb60ead 10-16,18-40,46,73
+Makefile
+  h_b951d72cb60ead 175,202-205
+README.md
+  h_b951d72cb60ead 70
+api/credentials_service.py
+  h_b951d72cb60ead 740-767,773,775-780
+api/models.py
+  h_b951d72cb60ead 294
+api/podcast_service.py
+  h_b951d72cb60ead 53-55,61-63,109
+api/routers/_chat_shared.py
+  h_b951d72cb60ead 13,16-18,64-110
+api/routers/_sse.py
+  h_b951d72cb60ead 1-449
+api/routers/chat.py
+  h_b951d72cb60ead 3,6-8,13,19-34,39-40,44,48,50-51,53-55,366-479,482,492-601,603-607,610-644,646-654,656-692,700-718
+api/routers/credentials.py
+  h_b951d72cb60ead 449
+api/routers/embedding.py
+  h_b951d72cb60ead 9,91-95
+api/routers/embedding_rebuild.py
+  h_b951d72cb60ead 134
+api/routers/notebooks.py
+  h_b951d72cb60ead 239-240,248,250,253,261-264,279,381-384,389,394,423-424
+api/routers/sources.py
+  h_b951d72cb60ead 5-6,188-189,265-269,272,274,339,1118-1119,1180-1206,1210-1214,1233-1235
+commands/embedding_commands.py
+  h_b951d72cb60ead 23,41,100-108
+commands/source_commands.py
+  h_b951d72cb60ead 21,94,202-210,275,341-348
+docs/1-INSTALLATION/docker-compose.md
+  h_b951d72cb60ead 113
+docs/3-USER-GUIDE/citations.md
+  h_b951d72cb60ead 21
+docs/5-CONFIGURATION/database.md
+  h_b951d72cb60ead 31
+docs/5-CONFIGURATION/environment-reference.md
+  h_b951d72cb60ead 67,125-134
+docs/5-CONFIGURATION/openai-compatible.md
+  h_b951d72cb60ead 49-58
+docs/6-TROUBLESHOOTING/connection-issues.md
+  h_b951d72cb60ead 77-78
+docs/7-DEVELOPMENT/api-reference.md
+  h_b951d72cb60ead 50,92-93,96-103
+docs/7-DEVELOPMENT/architecture.md
+  h_b951d72cb60ead 41,85,90
+docs/7-DEVELOPMENT/change-playbooks.md
+  h_b951d72cb60ead 168-169
+docs/7-DEVELOPMENT/contributing.md
+  h_b951d72cb60ead 68-76
+docs/7-DEVELOPMENT/decisions/ADR-015-graph-streamed-chat-turns.md
+  h_b951d72cb60ead 1-34
+docs/7-DEVELOPMENT/decisions/ADR-016-citation-rendering-remark-plugin.md
+  h_b951d72cb60ead 1-39
+docs/7-DEVELOPMENT/decisions/ADR-017-document-language-direction.md
+  h_b951d72cb60ead 1-30
+docs/7-DEVELOPMENT/decisions/ADR-018-rtl-layout-mirroring.md
+  h_b951d72cb60ead 1-29
+docs/7-DEVELOPMENT/decisions/README.md
+  h_b951d72cb60ead 58-61
+docs/7-DEVELOPMENT/development-setup.md
+  h_b951d72cb60ead 44-46,126
+docs/7-DEVELOPMENT/frontend.md
+  h_b951d72cb60ead 24-26
+docs/7-DEVELOPMENT/prompts.md
+  h_b951d72cb60ead 11-15
+docs/7-DEVELOPMENT/quick-start.md
+  h_b951d72cb60ead 9
+frontend/AGENTS.md
+  h_b951d72cb60ead 14,24
+frontend/package-lock.json
+  h_b951d72cb60ead 17,6058-6060,6062,6885-6887
+frontend/package.json
+  h_b951d72cb60ead 25
+frontend/src/app/(dashboard)/advanced/components/RebuildEmbeddings.test.tsx
+  h_b951d72cb60ead 1-81
+frontend/src/app/(dashboard)/advanced/components/RebuildEmbeddings.tsx
+  h_b951d72cb60ead 103,158,168,178,206,230,236
+frontend/src/app/(dashboard)/notebooks/[id]/page.tsx
+  h_b951d72cb60ead 19-20,154,208,218,275
+frontend/src/app/(dashboard)/notebooks/components/ChatColumn.tsx
+  h_b951d72cb60ead 100
+frontend/src/app/(dashboard)/notebooks/components/NoteEditorDialog.test.tsx
+  h_b951d72cb60ead 16-31,131-161
+frontend/src/app/(dashboard)/notebooks/components/NoteEditorDialog.tsx
+  h_b951d72cb60ead 18,32-39,42,188
+frontend/src/app/(dashboard)/notebooks/components/NotebookCard.tsx
+  h_b951d72cb60ead 89,94,106
+frontend/src/app/(dashboard)/notebooks/components/NotebookDeleteDialog.tsx
+  h_b951d72cb60ead 128,134,156
+frontend/src/app/(dashboard)/notebooks/components/NotebookHeader.tsx
+  h_b951d72cb60ead 62,78,83,94
+frontend/src/app/(dashboard)/notebooks/components/NotebookList.tsx
+  h_b951d72cb60ead 9-10,56,76
+frontend/src/app/(dashboard)/notebooks/components/NotebookRow.tsx
+  h_b951d72cb60ead 87,110,115,127
+frontend/src/app/(dashboard)/notebooks/components/NotesColumn.test.tsx
+  h_b951d72cb60ead 11,14-19,26,35-36,45-46,49,78-94,137-167
+frontend/src/app/(dashboard)/notebooks/components/NotesColumn.tsx
+  h_b951d72cb60ead 3,29-30,33-34,49-50,59-74,77-78,128,142,221,235,256
+frontend/src/app/(dashboard)/notebooks/components/RecentlyViewed.tsx
+  h_b951d72cb60ead 8-9,68
+frontend/src/app/(dashboard)/notebooks/components/SourcesColumn.tsx
+  h_b951d72cb60ead 29-30,56,73-74,176,195,197,202,206
+frontend/src/app/(dashboard)/notebooks/page.tsx
+  h_b951d72cb60ead 99
+frontend/src/app/(dashboard)/search/page.tsx
+  h_b951d72cb60ead 254,279,293,370,407,413,433,445,497,512
+frontend/src/app/(dashboard)/settings/components/SettingsForm.test.tsx
+  h_b951d72cb60ead 230-313
+frontend/src/app/(dashboard)/settings/components/SettingsForm.tsx
+  h_b951d72cb60ead 90-91,206-209,220,239,258,266,273,283,293
+frontend/src/app/(dashboard)/sources/[id]/page.tsx
+  h_b951d72cb60ead 6,11,18,39-40
+frontend/src/app/(dashboard)/sources/page.tsx
+  h_b951d72cb60ead 239,310,344,347,350,353,362,430,447
+frontend/src/app/(dashboard)/transformations/components/DefaultPromptEditor.tsx
+  h_b951d72cb60ead 9-10,40,50
+frontend/src/app/(dashboard)/transformations/components/TransformationCard.tsx
+  h_b951d72cb60ead 9-10,39,44,61,67
+frontend/src/app/(dashboard)/transformations/components/TransformationPlayground.tsx
+  h_b951d72cb60ead 112,117,143
+frontend/src/app/(dashboard)/transformations/components/TransformationsList.tsx
+  h_b951d72cb60ead 60,76
+frontend/src/app/api/_sse-proxy.ts
+  h_b951d72cb60ead 5-11,16-39,50
+frontend/src/app/api/chat/execute/stream/route.ts
+  h_b951d72cb60ead 1-9
+frontend/src/app/layout.tsx
+  h_b951d72cb60ead 15,45,48
+frontend/src/components/common/ConfirmDialog.tsx
+  h_b951d72cb60ead 56
+frontend/src/components/common/ErrorBoundary.tsx
+  h_b951d72cb60ead 81
+frontend/src/components/common/InlineEdit.tsx
+  h_b951d72cb60ead 90
+frontend/src/components/common/LanguageToggle.test.tsx
+  h_b951d72cb60ead 1-81
+frontend/src/components/common/LanguageToggle.tsx
+  h_b951d72cb60ead 52
+frontend/src/components/common/ModelSelector.tsx
+  h_b951d72cb60ead 57
+frontend/src/components/common/ThemeToggle.tsx
+  h_b951d72cb60ead 43,50,57
+frontend/src/components/errors/ConnectionErrorOverlay.tsx
+  h_b951d72cb60ead 58
+frontend/src/components/layout/AppSidebar.test.tsx
+  h_b951d72cb60ead 6,14-26,98-136
+frontend/src/components/layout/AppSidebar.tsx
+  h_b951d72cb60ead 43-44,109,128-132,137,174,208,218,226,283,300,330-331,355,363,386
+frontend/src/components/layout/SetupBanner.tsx
+  h_b951d72cb60ead 7-8,51,78
+frontend/src/components/notebooks/CollapsibleColumn.test.tsx
+  h_b951d72cb60ead 1-55
+frontend/src/components/notebooks/CollapsibleColumn.tsx
+  h_b951d72cb60ead 6-8,10,27-28,30-33,51,56,62-63,79-84,98,100,104
+frontend/src/components/podcasts/ContentSelectionPanel.tsx
+  h_b951d72cb60ead 99,149
+frontend/src/components/podcasts/EpisodeCard.tsx
+  h_b951d72cb60ead 275,301,330,413,435,460,467
+frontend/src/components/podcasts/EpisodeProfilesPanel.tsx
+  h_b951d72cb60ead 132,147,171,177
+frontend/src/components/podcasts/EpisodesTab.tsx
+  h_b951d72cb60ead 46,103,105
+frontend/src/components/podcasts/GeneratePodcastDialog.tsx
+  h_b951d72cb60ead 588
+frontend/src/components/podcasts/SpeakerProfilesPanel.tsx
+  h_b951d72cb60ead 107,175,199,208
+frontend/src/components/podcasts/TemplatesTab.tsx
+  h_b951d72cb60ead 44,58,67,76
+frontend/src/components/podcasts/forms/SpeakerProfileFormDialog.tsx
+  h_b951d72cb60ead 234,253
+frontend/src/components/providers/I18nProvider.hydration.test.tsx
+  h_b951d72cb60ead 1-99
+frontend/src/components/providers/I18nProvider.test.tsx
+  h_b951d72cb60ead 1-134
+frontend/src/components/providers/I18nProvider.tsx
+  h_b951d72cb60ead 3-5,7,12-21,27-30,33-34,37
+frontend/src/components/search/SaveToNotebooksDialog.tsx
+  h_b951d72cb60ead 112
+frontend/src/components/settings/CredentialFormDialog.tsx
+  h_b951d72cb60ead 194,211,217,227,291,313
+frontend/src/components/settings/CredentialItem.tsx
+  h_b951d72cb60ead 99,174,177,179
+frontend/src/components/settings/DefaultModelSelectors.tsx
+  h_b951d72cb60ead 70,99
+frontend/src/components/settings/DeleteCredentialDialog.tsx
+  h_b951d72cb60ead 84,104,113
+frontend/src/components/settings/DiscoverModelsDialog.test.tsx
+  h_b951d72cb60ead 1-147
+frontend/src/components/settings/DiscoverModelsDialog.tsx
+  h_b951d72cb60ead 3,93-108,111,113-114,116,120-134,137,213,302
+frontend/src/components/settings/EmbeddingModelChangeDialog.tsx
+  h_b951d72cb60ead 77,107
+frontend/src/components/settings/MigrationBanner.tsx
+  h_b951d72cb60ead 5-6,41,47
+frontend/src/components/settings/ProviderSection.tsx
+  h_b951d72cb60ead 52
+frontend/src/components/sources/AddExistingSourceDialog.test.tsx
+  h_b951d72cb60ead 28-38,84-247
+frontend/src/components/sources/AddExistingSourceDialog.tsx
+  h_b951d72cb60ead 3,5,18,47-49,61-63,75,80-82,89,91,96-97,100,127,131-134,136-138,152,154,170-178,191,213,228,233,236,242-249,321,332
+frontend/src/components/sources/AddSourceButton.tsx
+  h_b951d72cb60ead 33
+frontend/src/components/sources/AddSourceDialog.tsx
+  h_b951d72cb60ead 60-61,70
+frontend/src/components/sources/ChatPanel.test.tsx
+  h_b951d72cb60ead 177,185,190-193,197-229
+frontend/src/components/sources/ChatPanel.tsx
+  h_b951d72cb60ead 10-11,42-43,68,110-114,177,233,249-250,258,274-275,329-330,334-359
+frontend/src/components/sources/ModelSelector.tsx
+  h_b951d72cb60ead 71,125,140
+frontend/src/components/sources/NotebookAssociations.tsx
+  h_b951d72cb60ead 207
+frontend/src/components/sources/SessionManager.tsx
+  h_b951d72cb60ead 239
+frontend/src/components/sources/SourceCard.tsx
+  h_b951d72cb60ead 278,280,344,361,377,392,407,428
+frontend/src/components/sources/SourceDetailContent.tsx
+  h_b951d72cb60ead 47,356,446,470,488,502,510,637,642,713,766
+frontend/src/components/sources/SourceInsightDialog.test.tsx
+  h_b951d72cb60ead 36-37,39,226-258
+frontend/src/components/sources/SourceInsightDialog.tsx
+  h_b951d72cb60ead 3,16,60-66,90,149
+frontend/src/components/sources/steps/SourceTypeStep.tsx
+  h_b951d72cb60ead 312,333
+frontend/src/components/ui/alert-dialog.tsx
+  h_b951d72cb60ead 73
+frontend/src/components/ui/alert.tsx
+  h_b951d72cb60ead 7
+frontend/src/components/ui/command.tsx
+  h_b951d72cb60ead 166
+frontend/src/components/ui/dialog.tsx
+  h_b951d72cb60ead 73,87
+frontend/src/components/ui/directional-icons.tsx
+  h_b951d72cb60ead 1-40
+frontend/src/components/ui/dropdown-menu.tsx
+  h_b951d72cb60ead 5-6,78,96,102,132,137,159,188,215,221
+frontend/src/components/ui/markdown-editor-direction.test.tsx
+  h_b951d72cb60ead 1-35
+frontend/src/components/ui/markdown-editor.test.tsx
+  h_b951d72cb60ead 2,8,236-296
+frontend/src/components/ui/markdown-editor.tsx
+  h_b951d72cb60ead 4-5,14-15,55,59-76,87-88,92,94-98,104,115
+frontend/src/components/ui/markdown-renderer.test.tsx
+  h_b951d72cb60ead 20-36,264-361
+frontend/src/components/ui/markdown-renderer.tsx
+  h_b951d72cb60ead 48-50,64-78,95,107-112,114-157,162-164
+frontend/src/components/ui/progress.test.tsx
+  h_b951d72cb60ead 1-25
+frontend/src/components/ui/progress.tsx
+  h_b951d72cb60ead 7,14-25,38
+frontend/src/components/ui/radio-group.tsx
+  h_b951d72cb60ead 37,39
+frontend/src/components/ui/scroll-area.tsx
+  h_b951d72cb60ead 43
+frontend/src/components/ui/select.tsx
+  h_b951d72cb60ead 110,115
+frontend/src/components/ui/sonner.test.tsx
+  h_b951d72cb60ead 1-16
+frontend/src/components/ui/sonner.tsx
+  h_b951d72cb60ead 5,12-14,18
+frontend/src/components/ui/wizard-container.tsx
+  h_b951d72cb60ead 50
+frontend/src/lib/api/chat.ts
+  h_b951d72cb60ead 2,14-32,89-132
+frontend/src/lib/api/embedding.ts
+  h_b951d72cb60ead 52-53
+frontend/src/lib/hooks/use-notebook-chat.test.tsx
+  h_b951d72cb60ead 7,15-27,46-73,106,128,156,187,192-194,204-205,215-220,236-238,242-244,251-462
+frontend/src/lib/hooks/use-notebook-chat.ts
+  h_b951d72cb60ead 8,26-45,54-57,61-63,91-93,99,214-253,258,260-275,277-300,328,334-335,339,344,346-348,350-390,394-459,462-468,474,479-480,484-491,532-538,569
+frontend/src/lib/i18n.ts
+  h_b951d72cb60ead 5,19
+frontend/src/lib/language-detection.ts
+  h_b951d72cb60ead 1-11
+frontend/src/lib/language-resolution.ts
+  h_b951d72cb60ead 1-34
+frontend/src/lib/language-script.test.ts
+  h_b951d72cb60ead 1-133
+frontend/src/lib/language-script.ts
+  h_b951d72cb60ead 1-23
+frontend/src/lib/locales/ar-SA/index.ts
+  h_b951d72cb60ead 1-1056
+frontend/src/lib/locales/bn-IN/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,817,820,825,827,1033
+frontend/src/lib/locales/ca-ES/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,824,1032
+frontend/src/lib/locales/de-DE/index.ts
+  h_b951d72cb60ead 18-19,423,437,460-466,474,543-544,671-675,819,822,827,829,1035
+frontend/src/lib/locales/en-US/index.ts
+  h_b951d72cb60ead 13-14,418,432,455-461,469,539-540,667-671,824,1032
+frontend/src/lib/locales/es-ES/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,825,1033
+frontend/src/lib/locales/fa-IR/index.ts
+  h_b951d72cb60ead 1-1056
+frontend/src/lib/locales/fr-FR/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,824,1032
+frontend/src/lib/locales/id-ID/index.ts
+  h_b951d72cb60ead 1-1056
+frontend/src/lib/locales/index.test.ts
+  h_b951d72cb60ead 50-91,111-124,130-174,190
+frontend/src/lib/locales/index.ts
+  h_b951d72cb60ead 8,16-17,27,35-36,58,64-65,68-69
+frontend/src/lib/locales/interpolation.test.ts
+  h_b951d72cb60ead 35-107,115,122,156-176,191-192,212-213
+frontend/src/lib/locales/it-IT/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,816,819,824,826,1032
+frontend/src/lib/locales/ja-JP/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,816,819,824,826,1032
+frontend/src/lib/locales/pl-PL/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,816,819,824,826,1032
+frontend/src/lib/locales/pt-BR/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,816,819,824,826,1032
+frontend/src/lib/locales/ru-RU/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,816,824,1032
+frontend/src/lib/locales/tr-TR/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,816,819,824,826,1032
+frontend/src/lib/locales/zh-CN/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,824,1032
+frontend/src/lib/locales/zh-TW/index.ts
+  h_b951d72cb60ead 15-16,420,434,457-463,471,540-541,668-672,824,1032
+frontend/src/lib/logical-classes.test.ts
+  h_b951d72cb60ead 1-81
+frontend/src/lib/utils/date-locale.test.ts
+  h_b951d72cb60ead 1,41-49
+frontend/src/lib/utils/date-locale.ts
+  h_b951d72cb60ead 2,16,24-25
+frontend/src/lib/utils/remark-citations.test.ts
+  h_b951d72cb60ead 1-144
+frontend/src/lib/utils/remark-citations.ts
+  h_b951d72cb60ead 1-215
+frontend/src/lib/utils/source-references.test.ts
+  h_b951d72cb60ead 2-8,33-103
+frontend/src/lib/utils/source-references.tsx
+  h_b951d72cb60ead 4-6,9-29,336,450-526,537-540,548-549,551-555,564-576,583,588,593,595-600
+open_notebook/AGENTS.md
+  h_b951d72cb60ead 31
+open_notebook/ai/provision.py
+  h_b951d72cb60ead 11,18-22,28-30
+open_notebook/database/async_migrate.py
+  h_b951d72cb60ead 127,214-216
+open_notebook/database/migrations/29.surrealql
+  h_b951d72cb60ead 1-117
+open_notebook/database/migrations/29_down.surrealql
+  h_b951d72cb60ead 1-88
+open_notebook/domain/base.py
+  h_b951d72cb60ead 198-201
+open_notebook/exceptions.py
+  h_b951d72cb60ead 76-82
+open_notebook/graphs/ask.py
+  h_b951d72cb60ead 20,71,73,173-176
+open_notebook/graphs/chat.py
+  h_b951d72cb60ead 16-17,30-48,50,55-59,61,87,90-92
+open_notebook/graphs/source_chat.py
+  h_b951d72cb60ead 22,145
+open_notebook/utils/checkpointing.py
+  h_b951d72cb60ead 1-88
+open_notebook/utils/date_utils.py
+  h_b951d72cb60ead 3-12,15-19,21-22
+open_notebook/utils/embedding.py
+  h_b951d72cb60ead 20-22,128,185-194
+open_notebook/utils/error_classifier.py
+  h_b951d72cb60ead 17,29-47
+open_notebook/utils/graph_utils.py
+  h_b951d72cb60ead 2-3,5,52-54,65-208
+prompts/ask/entry.jinja
+  h_b951d72cb60ead 7-9
+prompts/ask/final_answer.jinja
+  h_b951d72cb60ead 7-9
+prompts/chat/system.jinja
+  h_b951d72cb60ead 4-6
+prompts/source_chat/system.jinja
+  h_b951d72cb60ead 4-6
+tests/test_blank_update_validation.py
+  h_b951d72cb60ead 1-61
+tests/test_chat_streaming.py
+  h_b951d72cb60ead 1-841
+tests/test_credentials_api.py
+  h_b951d72cb60ead 158-246
+tests/test_embed_empty_source.py
+  h_b951d72cb60ead 1-62
+tests/test_empty_model_reply.py
+  h_b951d72cb60ead 21,26,31,38,40,46,49-62,65-66,72,74,90,141-143
+tests/test_graphs.py
+  h_b951d72cb60ead 176
+tests/test_notebook_id_validation.py
+  h_b951d72cb60ead 138-237
+tests/test_podcast_submit_errors.py
+  h_b951d72cb60ead 1-70
+tests/test_prompt_current_date.py
+  h_b951d72cb60ead 1-111
+tests/test_provision_streaming.py
+  h_b951d72cb60ead 1-66
+tests/test_quota_no_retry.py
+  h_b951d72cb60ead 1-221
+tests/test_source_duplicates.py
+  h_b951d72cb60ead 3,12-13,89-102,148-175
+tests/test_sources_api.py
+  h_b951d72cb60ead 212,234-314,344-364
+tests/test_text_search_index.py
+  h_b951d72cb60ead 1-217
+uv.lock
+  h_b951d72cb60ead 1739-1782,1792,1797,1799
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a9e8ac8a55f51a582f83fbdfea89a8959d497c2d",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

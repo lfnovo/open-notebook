@@ -49,6 +49,8 @@ This guide runs [Open Notebook](https://github.com/lfnovo/open-notebook) on Wind
 
 3. **Build the standalone frontend** from the repository root in Windows PowerShell 5.1. The first command allows local scripts in this window only. Confirm if prompted, and repeat it in any new PowerShell window you use to start or stop the services.
 
+   The frontend's `/api` rewrite is fixed when it is built. If `.env` sets a custom `API_PORT`, run `$env:INTERNAL_API_URL = "http://127.0.0.1:<API_PORT>"` in the same window before `npm run build`, here and in every later rebuild.
+
    ```powershell
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
    Set-Location "$env:USERPROFILE\Projects\open-notebook\frontend"
@@ -64,7 +66,7 @@ This guide runs [Open Notebook](https://github.com/lfnovo/open-notebook) on Wind
 
    The launcher reads `SURREAL_USER` and `SURREAL_PASSWORD` from `.env`, waits for SurrealDB, then starts the API, worker and frontend in the background. It copies missing static assets into the standalone build. Once the services are ready, open http://127.0.0.1:8502.
 
-   If `.env` sets a custom `API_PORT`, the launcher checks that port and points the frontend at it. The frontend's `/api` rewrite is fixed when it is built, so also set `$env:INTERNAL_API_URL = "http://127.0.0.1:<API_PORT>"` in the window before `npm run build`.
+   If `.env` sets a custom `API_PORT`, the launcher checks that port and points the frontend at it. The build in step 3 needs the matching `INTERNAL_API_URL`.
 
    To use a different database, supply its path on every start. For example, use this command in place of the one above.
 
@@ -161,6 +163,8 @@ git pull
 uv sync
 Set-Location frontend
 npm install
+# Only with a custom API_PORT in .env:
+# $env:INTERNAL_API_URL = "http://127.0.0.1:<API_PORT>"
 npm run build
 Set-Location ..
 .\scripts\windows\start.ps1
@@ -227,7 +231,7 @@ Run the `docker compose` commands below from the folder that contains your
    UPDATE command SET status = 'new' WHERE status = 'running';
    ```
 
-6. **Switch to the launcher.** Stop the manual SurrealDB process with Ctrl+C. Set `SURREAL_USER` and `SURREAL_PASSWORD` in `.env` to the existing credentials and complete the frontend build above. In PowerShell, change to the root of the native checkout (not the Docker Compose folder), allow local scripts, and pass the full path to the database from step 4 on every start, for example
+6. **Switch to the launcher.** Stop the manual SurrealDB process with Ctrl+C. Set `SURREAL_USER` and `SURREAL_PASSWORD` in `.env` to the existing credentials and complete the frontend build in step 3 above, including its `INTERNAL_API_URL` line if you use a custom `API_PORT`. In PowerShell, change to the root of the native checkout (not the Docker Compose folder), allow local scripts, and pass the full path to the database from step 4 on every start, for example
 
    ```powershell
    Set-Location "$env:USERPROFILE\Projects\open-notebook"

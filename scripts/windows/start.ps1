@@ -56,7 +56,11 @@ try {
         }
     }
     $apiPort = 5055
-    if ($env:API_PORT -and !([int]::TryParse($env:API_PORT, [ref]$apiPort))) { throw "API_PORT must be a number, got '$env:API_PORT'." }
+    # A blank API_PORT would crash the API, so treat it as unset and use the 5055 default.
+    if ($null -ne $env:API_PORT -and !$env:API_PORT.Trim()) { Remove-Item Env:API_PORT }
+    if ($env:API_PORT -and (!([int]::TryParse($env:API_PORT, [ref]$apiPort)) -or $apiPort -lt 1 -or $apiPort -gt 65535)) {
+        throw "API_PORT must be a whole number from 1 to 65535, got '$env:API_PORT'."
+    }
     $ports = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port
     foreach ($port in $apiPort, 8000, 8502) {
         if ($ports -contains $port) { throw "Port $port is in use. Stop existing services first." }

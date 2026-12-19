@@ -64,6 +64,8 @@ This guide runs [Open Notebook](https://github.com/lfnovo/open-notebook) on Wind
 
    The launcher reads `SURREAL_USER` and `SURREAL_PASSWORD` from `.env`, waits for SurrealDB, then starts the API, worker and frontend in the background. It copies missing static assets into the standalone build. Once the services are ready, open http://127.0.0.1:8502.
 
+   If `.env` sets a custom `API_PORT`, the launcher checks that port and points the frontend at it. The frontend's `/api` rewrite is fixed when it is built, so also set `$env:INTERNAL_API_URL = "http://127.0.0.1:<API_PORT>"` in the window before `npm run build`.
+
    To use a different database, supply its path on every start. For example, use this command in place of the one above.
 
    ```powershell
@@ -150,9 +152,10 @@ uv run --env-file .env python -m surreal_commands.cli.worker --import-modules co
 
 ## Upgrading
 
-From the repository root in PowerShell, stop the services and rebuild the frontend after pulling changes.
+From the repository root in PowerShell, stop the services and rebuild the frontend after pulling changes. The first line allows local scripts in a new PowerShell window.
 
 ```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 .\scripts\windows\stop.ps1
 git pull
 uv sync
@@ -224,9 +227,11 @@ Run the `docker compose` commands below from the folder that contains your
    UPDATE command SET status = 'new' WHERE status = 'running';
    ```
 
-6. **Switch to the launcher.** Stop the manual SurrealDB process with Ctrl+C. Set `SURREAL_USER` and `SURREAL_PASSWORD` in `.env` to the existing credentials and complete the frontend build above. In PowerShell, pass the full path to the database from step 4 on every start, for example
+6. **Switch to the launcher.** Stop the manual SurrealDB process with Ctrl+C. Set `SURREAL_USER` and `SURREAL_PASSWORD` in `.env` to the existing credentials and complete the frontend build above. In PowerShell, change to the root of the native checkout (not the Docker Compose folder), allow local scripts, and pass the full path to the database from step 4 on every start, for example
 
    ```powershell
+   Set-Location "$env:USERPROFILE\Projects\open-notebook"
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
    .\scripts\windows\start.ps1 -DataDir "C:\My Projects\surreal_data\mydatabase.db"
    ```
 

@@ -43,7 +43,7 @@ try {
             throw 'Already running. Run stop.ps1 first.'
         }
     }
-    foreach ($key in 'PYTHONPATH', 'HOSTNAME', 'PORT', 'SURREAL_PASS', 'INTERNAL_API_URL') {
+    foreach ($key in 'PYTHONPATH', 'HOSTNAME', 'PORT', 'SURREAL_PASS', 'INTERNAL_API_URL', 'API_PORT') {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key)
     }
     foreach ($line in (Get-Content -LiteralPath "$root\.env" -Encoding UTF8)) {
@@ -61,6 +61,8 @@ try {
     if ($env:API_PORT -and (!([int]::TryParse($env:API_PORT, [ref]$apiPort)) -or $apiPort -lt 1 -or $apiPort -gt 65535)) {
         throw "API_PORT must be a whole number from 1 to 65535, got '$env:API_PORT'."
     }
+    # SurrealDB and the frontend always bind 8000 and 8502.
+    if ($apiPort -in 8000, 8502) { throw "API_PORT $apiPort is used by SurrealDB or the frontend. Pick another port." }
     $ports = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port
     foreach ($port in $apiPort, 8000, 8502) {
         if ($ports -contains $port) { throw "Port $port is in use. Stop existing services first." }

@@ -506,6 +506,9 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   // Switch session
   const switchSession = useCallback((sessionId: string) => {
     newChatRef.current = false
+    // A pending choice belongs to the empty chat that never started; drop it
+    // when the user opens an existing session instead of sending.
+    setPendingModelOverride(null)
     setCurrentSessionId(sessionId)
   }, [])
 

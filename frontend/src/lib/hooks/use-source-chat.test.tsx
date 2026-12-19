@@ -360,4 +360,23 @@ describe('useSourceChat', () => {
     expect(result.current.messages).toEqual([])
     expect(toast.error).not.toHaveBeenCalled()
   })
+
+  // A model picked in an empty chat must not carry over to a session opened
+  // instead of sending the first message (#1753).
+  it('drops the pending model when switching to an existing session', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => result.current.startNewChat())
+    act(() => result.current.setModelOverride('gpt-4o'))
+    expect(result.current.pendingModelOverride).toBe('gpt-4o')
+
+    act(() => result.current.switchSession(session.id))
+
+    expect(result.current.currentSessionId).toBe(session.id)
+    expect(result.current.pendingModelOverride).toBeNull()
+  })
 })

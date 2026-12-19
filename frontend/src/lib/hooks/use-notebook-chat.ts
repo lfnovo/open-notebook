@@ -133,6 +133,8 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
       }
       newChatRef.current = false
       setCurrentSessionId(newSession.id)
+      // The pending choice is now stored on the created session.
+      setPendingModelOverride(null)
       toast.success(t('chat.sessionCreated'))
     },
     onError: (err: unknown) => {
@@ -513,6 +515,9 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   // Switch session
   const switchSession = useCallback((sessionId: string) => {
     newChatRef.current = false
+    // A pending choice belongs to the empty chat that never started; drop it
+    // when the user opens an existing session instead of sending.
+    setPendingModelOverride(null)
     setCurrentSessionId(sessionId)
   }, [])
 
@@ -529,9 +534,12 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
   const createSession = useCallback((title?: string) => {
     return createSessionMutation.mutate({
       notebook_id: notebookId,
-      title
+      title,
+      // Include a pending model picked in an empty chat, like the first-message
+      // path does (#1753).
+      model_override: pendingModelOverride ?? undefined
     })
-  }, [createSessionMutation, notebookId])
+  }, [createSessionMutation, notebookId, pendingModelOverride])
 
   // Update session
   const updateSession = useCallback((sessionId: string, data: UpdateNotebookChatSessionRequest) => {

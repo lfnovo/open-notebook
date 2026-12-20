@@ -166,7 +166,7 @@ describe('NoteEditorDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 
-  const renderLoadedNote = (onOpenChange: (open: boolean) => void = vi.fn()) => {
+  const mockLoadedNote = () =>
     mockUseNote.mockReturnValue(
       asResult({
         data: {
@@ -182,6 +182,9 @@ describe('NoteEditorDialog', () => {
         error: null,
       })
     )
+
+  const renderLoadedNote = (onOpenChange: (open: boolean) => void = vi.fn()) => {
+    mockLoadedNote()
     renderDialog({ onOpenChange })
     return onOpenChange
   }
@@ -244,6 +247,28 @@ describe('NoteEditorDialog', () => {
     const dirtyUnload = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(dirtyUnload)
     expect(dirtyUnload.defaultPrevented).toBe(true)
+  })
+
+  it('keeps unsaved edits when re-rendered with an equal note object', () => {
+    mockLoadedNote()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    // Like ModalProvider, pass a fresh `note` object on every render.
+    const renderWithFreshNote = () => (
+      <QueryClientProvider client={queryClient}>
+        <NoteEditorDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          notebookId=""
+          note={{ id: 'note-1', title: null, content: null }}
+        />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(renderWithFreshNote())
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+    rerender(renderWithFreshNote())
+
+    expect(screen.getByTestId('markdown-editor')).toHaveValue('Edited body')
   })
 
   it('asks before discarding on Escape instead of closing', () => {

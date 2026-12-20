@@ -271,6 +271,28 @@ describe('NoteEditorDialog', () => {
     expect(screen.getByTestId('markdown-editor')).toHaveValue('Edited body')
   })
 
+  it('drops unsaved edits when another note with the same values opens', () => {
+    mockLoadedNote()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const renderNote = (id: string) => (
+      <QueryClientProvider client={queryClient}>
+        <NoteEditorDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          notebookId=""
+          note={{ id, title: null, content: null }}
+        />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(renderNote('note-1'))
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+    // The mocked fetch returns the same title and content for any id.
+    rerender(renderNote('note-2'))
+
+    expect(screen.getByTestId('markdown-editor')).toHaveValue('Note body')
+  })
+
   it('asks before discarding on Escape instead of closing', () => {
     const onOpenChange = renderLoadedNote()
 

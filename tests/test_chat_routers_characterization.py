@@ -383,7 +383,7 @@ async def test_stream_emits_only_the_new_ai_message(mock_graph):
 
 
 @pytest.mark.asyncio
-@patch("api.routers.source_chat.SSE_KEEPALIVE_INTERVAL_SECONDS", 0.05, create=True)
+@patch("api.routers.source_chat.KEEPALIVE_INTERVAL_SECONDS", 0.05)
 @patch("api.routers.source_chat.source_chat_graph")
 async def test_stream_sends_keepalive_while_model_is_generating(mock_graph):
     """While the graph runs, the stream must emit SSE comment keepalives so

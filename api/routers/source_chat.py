@@ -1,6 +1,6 @@
 import asyncio
 import json
-from typing import AsyncGenerator, List, Optional
+from typing import Any, AsyncGenerator, List, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Path
@@ -16,7 +16,10 @@ from api.routers._chat_shared import (
     extract_chat_messages,
     get_source_or_404,
     get_verified_source_session,
+    release_session_lock,
+    session_lock,
 )
+from api.routers._sse import KEEPALIVE_INTERVAL_SECONDS, sse_keepalive
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import ChatSession
 from open_notebook.exceptions import (
@@ -348,13 +351,29 @@ async def delete_source_chat_session(
         )
 
 
-SSE_KEEPALIVE_INTERVAL_SECONDS = 15
+def _log_turn_outcome(turn: "asyncio.Future[Any]", session_id: str) -> None:
+    """Log a turn's failure even when nothing awaits it (client gone)."""
+    if turn.cancelled():
+        logger.info(f"Source chat turn cancelled for session {session_id}")
+    elif turn.exception() is not None:
+        logger.error(
+            f"Source chat turn failed for session {session_id}: {turn.exception()}"
+        )
 
 
 async def stream_source_chat_response(
     session_id: str, source_id: str, message: str, model_override: Optional[str] = None
 ) -> AsyncGenerator[str, None]:
     """Stream the source chat response as Server-Sent Events."""
+    # The turn holds the session's lock from the snapshot until it settles, so a
+    # message sent right after a Stop waits for the orphaned turn to finish.
+    lock = session_lock(session_id)
+    try:
+        await lock.acquire()
+    except BaseException:
+        release_session_lock(session_id)
+        raise
+    turn_started = False
     try:
         # Get current state
         # Use sync get_state() in a thread since SqliteSaver doesn't support async
@@ -384,8 +403,6 @@ async def stream_source_chat_response(
         # get_state() calls above.
         # invoke_chat_turn also drops the question from the checkpoint when the
         # turn fails, so a retry doesn't add it twice.
-        # While the model generates, send an SSE comment every interval so
-        # proxies (e.g. the Next.js rewrite) don't cut the idle connection (#1327).
         turn = asyncio.ensure_future(
             asyncio.to_thread(
                 invoke_chat_turn,
@@ -397,13 +414,24 @@ async def stream_source_chat_response(
                 user_message,
             )
         )
+
+        # The lock is released when the turn settles, not when this generator
+        # ends: a client that disconnects leaves the turn running.
+        def _release_when_settled(_: "asyncio.Future[Any]") -> None:
+            _log_turn_outcome(turn, session_id)
+            lock.release()
+            release_session_lock(session_id)
+
+        turn.add_done_callback(_release_when_settled)
+        turn_started = True
+
+        # While the model generates, send an SSE comment every interval so
+        # proxies (e.g. the Next.js rewrite) don't cut the idle connection (#1327).
         while True:
-            done, _ = await asyncio.wait(
-                {turn}, timeout=SSE_KEEPALIVE_INTERVAL_SECONDS
-            )
+            done, _ = await asyncio.wait({turn}, timeout=KEEPALIVE_INTERVAL_SECONDS)
             if done:
                 break
-            yield ": ping\n\n"
+            yield sse_keepalive()
         result = turn.result()
 
         # Stream this turn's AI response. result["messages"] is the full
@@ -442,6 +470,12 @@ async def stream_source_chat_response(
         logger.error(f"Error in source chat streaming: {str(e)}")
         error_event = {"type": "error", "message": error_message}
         yield f"data: {json.dumps(error_event)}\n\n"
+    finally:
+        # Only a turn that never started gives the lock back here; a started
+        # turn releases it from its done callback.
+        if not turn_started:
+            lock.release()
+            release_session_lock(session_id)
 
 
 @router.post("/sources/{source_id}/chat/sessions/{session_id}/messages")

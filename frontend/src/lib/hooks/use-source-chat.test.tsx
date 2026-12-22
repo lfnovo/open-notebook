@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useSourceChat } from './use-source-chat'
 import { sourceChatApi } from '@/lib/api/source-chat'
+import { toast } from 'sonner'
 
 vi.mock('@/lib/api/source-chat', () => ({
   sourceChatApi: {
@@ -319,5 +320,44 @@ describe('useSourceChat', () => {
 
     expect(result.current.isStreaming).toBe(false)
     expect(result.current.messages.filter(m => m.content === 'hello')).toHaveLength(1)
+  })
+
+  // Stop before the server acknowledged the question and the thread does not
+  // hold it: the send resolves false and the optimistic copy is removed, so the
+  // composer gets the typed text back.
+  it('resolves to false and drops the question when stopped before it is accepted', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(sourceChatApi.sendMessage).mockImplementation(async (_id, _sid, _body, signal) => {
+      return new ReadableStream<Uint8Array>({
+        start(controller) {
+          signal?.addEventListener('abort', () =>
+            controller.error(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+          )
+        },
+      })
+    })
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    let sending!: Promise<boolean>
+    act(() => {
+      sending = result.current.sendMessage('hello')
+    })
+    await waitFor(() => expect(sourceChatApi.sendMessage).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.messages.map(m => m.content)).toEqual(['hello']))
+
+    act(() => {
+      result.current.cancelStreaming()
+    })
+
+    await act(async () => {
+      expect(await sending).toBe(false)
+    })
+
+    expect(result.current.isStreaming).toBe(false)
+    expect(result.current.messages).toEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

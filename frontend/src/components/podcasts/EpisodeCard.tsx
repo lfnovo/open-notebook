@@ -48,10 +48,6 @@ const getSTATUS_META = (t: TFunction): Record<
   EpisodeStatus | 'unknown',
   { label: string; className: string }
 > => ({
-  new: {
-    label: t('podcasts.pendingLabel'),
-    className: 'bg-teal-tint text-teal border-teal/30',
-  },
   running: {
     label: t('podcasts.processingLabel'),
     className: 'bg-warn-tint text-warn border-warn/30',
@@ -93,7 +89,9 @@ function StatusBadge({ status }: { status?: EpisodeStatus | null }) {
     return null
   }
 
-  const meta = getSTATUS_META(t)[status ?? 'unknown']
+  const statusMeta = getSTATUS_META(t)
+  // The API passes the job's status through, so it can be one not listed above.
+  const meta = statusMeta[status ?? 'unknown'] ?? statusMeta.unknown
   return (
     <Badge
       variant="outline"

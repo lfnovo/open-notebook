@@ -36,6 +36,11 @@ export const podcastsApi = {
     return response.data
   },
 
+  getJobStatus: async (jobId: string) => {
+    const response = await apiClient.get<{ status: string }>(`/podcasts/jobs/${jobId}`)
+    return response.data.status
+  },
+
   deleteEpisode: async (episodeId: string) => {
     await apiClient.delete(`/podcasts/episodes/${episodeId}`)
   },

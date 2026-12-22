@@ -1,5 +1,4 @@
 export type EpisodeStatus =
-  | 'new'
   | 'running'
   | 'processing'
   | 'completed'
@@ -113,9 +112,7 @@ export type EpisodeStatusGroup = 'running' | 'completed' | 'failed' | 'pending'
 
 export type EpisodeStatusGroups = Record<EpisodeStatusGroup, PodcastEpisode[]>
 
-// surreal-commands reports a job still waiting in the queue as 'new'.
 export const ACTIVE_EPISODE_STATUSES: EpisodeStatus[] = [
-  'new',
   'running',
   'processing',
   'pending',

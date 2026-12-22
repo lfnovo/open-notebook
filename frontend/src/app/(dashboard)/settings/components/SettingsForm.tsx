@@ -263,7 +263,7 @@ export function SettingsForm() {
             </div>
             <p className="text-sm text-muted-foreground">{t('settings.visionHelp')}</p>
             {visionEnabled && (
-              <div className="space-y-4 border-l pl-4 pt-2">
+              <div className="space-y-4 border-s ps-4 pt-2">
                 <div className="space-y-2">
                   <Label htmlFor="docling_vision_url">{t('settings.visionUrl')}</Label>
                   <Input

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { forwardRef, useMemo } from 'react'
+import { useDirection } from '@radix-ui/react-direction'
 import remarkCjkFriendly from 'remark-cjk-friendly'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
@@ -51,7 +52,15 @@ const SANITIZE_SCHEMA = {
 }
 
 export const PREVIEW_OPTIONS = {
-  remarkPlugins: [remarkCjkFriendly, remarkMath, remarkCitations] as PluggableList,
+  // The preview renders a note the user is writing (or has edited by hand), so
+  // only bracketed citations are rewritten: prose like "source:Wikipedia" is
+  // the author's own text and must stay as written - the same rule the source
+  // full-text view follows (#1694).
+  remarkPlugins: [
+    remarkCjkFriendly,
+    remarkMath,
+    [remarkCitations, { bareReferences: false }],
+  ] as PluggableList,
   rehypePlugins: [[rehypeSanitize, SANITIZE_SCHEMA], [rehypeKatex, KATEX_OPTIONS]] as PluggableList,
 }
 
@@ -90,6 +99,7 @@ export interface MarkdownEditorProps {
 export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
   ({ value = '', onChange, placeholder, height = 300, preview = 'live', hideToolbar = false, className, textareaId, name, onReferenceClick }, ref) => {
     const { effectiveTheme, hasHydrated } = useTheme()
+    const direction = useDirection()
 
     // Stable identity while the handler is stable: a new previewOptions object
     // on every keystroke would rebuild the preview element each time.
@@ -99,6 +109,7 @@ export const MarkdownEditor = forwardRef<HTMLDivElement, MarkdownEditorProps>(
       <div className={className} ref={ref}>
         {hasHydrated && (
           <MDEditor
+            direction={direction}
             value={value}
             onChange={onChange}
             preview={preview}

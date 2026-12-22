@@ -131,7 +131,7 @@ async def get_rebuild_status(command_id: str):
     Get the status of a rebuild operation.
 
     Returns:
-    - **status**: queued, running, completed, failed
+    - **status**: new (waiting in the queue), running, completed, failed
     - **progress**: processed count, total count, percentage
     - **stats**: breakdown by type (sources, notes, insights, failed)
     - **timestamps**: started_at, completed_at

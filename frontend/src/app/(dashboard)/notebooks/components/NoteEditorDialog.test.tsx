@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NoteEditorDialog } from './NoteEditorDialog'
@@ -15,13 +15,19 @@ vi.mock('@/lib/hooks/use-notes', () => ({
 vi.mock('@/components/ui/markdown-editor', () => ({
   MarkdownEditor: ({
     value,
+    onChange,
     onReferenceClick,
   }: {
     value: string
+    onChange?: (value: string) => void
     onReferenceClick?: (type: string, id: string) => void
   }) => (
     <div>
-      <textarea data-testid="markdown-editor" defaultValue={value} />
+      <textarea
+        data-testid="markdown-editor"
+        value={value}
+        onChange={(event) => onChange?.(event.target.value)}
+      />
       <button type="button" onClick={() => onReferenceClick?.('source', 'abc123')}>
         cite source
       </button>
@@ -158,5 +164,95 @@ describe('NoteEditorDialog', () => {
 
     // The dialog must stay open, so unsaved edits survive the reference modal.
     expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  const renderLoadedNote = (onOpenChange: (open: boolean) => void = vi.fn()) => {
+    mockUseNote.mockReturnValue(
+      asResult({
+        data: {
+          id: 'note-1',
+          title: 'My note',
+          content: 'Note body',
+          note_type: 'human',
+          created: '2026-01-01T00:00:00Z',
+          updated: '2026-01-01T00:00:00Z',
+        } as UseNoteResult['data'],
+        isLoading: false,
+        isError: false,
+        error: null,
+      })
+    )
+    renderDialog({ onOpenChange })
+    return onOpenChange
+  }
+
+  it('control: still closes immediately when there are no unsaved edits', () => {
+    const onOpenChange = renderLoadedNote()
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(screen.queryByText('notebooks.unsavedNoteTitle')).not.toBeInTheDocument()
+  })
+
+  it('asks before discarding unsaved content edits', () => {
+    const onOpenChange = renderLoadedNote()
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(screen.getByText('notebooks.unsavedNoteTitle')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'notebooks.discardChanges' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('counts an edited title as an unsaved change', () => {
+    const onOpenChange = renderLoadedNote()
+
+    fireEvent.click(screen.getByRole('button', { name: 'My note' }))
+    const titleInput = screen.getByDisplayValue('My note')
+    fireEvent.change(titleInput, { target: { value: 'Renamed note' } })
+    fireEvent.keyDown(titleInput, { key: 'Enter' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }))
+
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(screen.getByText('notebooks.unsavedNoteTitle')).toBeInTheDocument()
+  })
+
+  it('control: saves and closes without asking about unsaved changes', async () => {
+    const onOpenChange = renderLoadedNote()
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+    fireEvent.click(screen.getByRole('button', { name: 'sources.saveNote' }))
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+    expect(screen.queryByText('notebooks.unsavedNoteTitle')).not.toBeInTheDocument()
+  })
+
+  it('warns the browser on unload only while there are unsaved edits', () => {
+    renderLoadedNote()
+
+    const cleanUnload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(cleanUnload)
+    expect(cleanUnload.defaultPrevented).toBe(false)
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+
+    const dirtyUnload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(dirtyUnload)
+    expect(dirtyUnload.defaultPrevented).toBe(true)
+  })
+
+  it('asks before discarding on Escape instead of closing', () => {
+    const onOpenChange = renderLoadedNote()
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(screen.getByText('notebooks.unsavedNoteTitle')).toBeInTheDocument()
   })
 })

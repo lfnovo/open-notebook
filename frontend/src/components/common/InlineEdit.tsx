@@ -73,6 +73,12 @@ export function InlineEdit({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Keys pressed while an IME (Japanese, Chinese, Korean) is composing belong
+    // to the IME: Enter confirms the conversion and Escape cancels it, so they
+    // must not save or cancel the edit. Safari can report isComposing as false
+    // on the confirming Enter, so keyCode 229 is checked as well.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
+
     if (e.key === 'Enter' && !multiline) {
       e.preventDefault()
       handleSave()
@@ -87,7 +93,7 @@ export function InlineEdit({
       <button
         type="button"
         className={cn(
-          "cursor-pointer hover:bg-muted/50 rounded px-2 py-1 -mx-2 -my-1 transition-colors text-left w-full break-all",
+          "cursor-pointer hover:bg-muted/50 rounded px-2 py-1 -mx-2 -my-1 transition-colors text-start w-full break-all",
           className
         )}
         onClick={(e) => {

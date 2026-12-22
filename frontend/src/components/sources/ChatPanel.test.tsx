@@ -255,3 +255,52 @@ describe('ChatPanel sessions button', () => {
     expect(sessionsButton).toBeDisabled()
   })
 })
+
+describe('ChatPanel new chat button', () => {
+  beforeEach(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+  })
+
+  const props = {
+    messages: [],
+    contextIndicators: null,
+    onSendMessage: vi.fn(),
+  }
+
+  it('is not rendered without a handler', () => {
+    render(<ChatPanel {...props} isStreaming={false} />)
+    expect(screen.queryByRole('button', { name: /chat.newChat/ })).toBeNull()
+  })
+
+  // Clearing mid-reply would drop the answer that is still arriving (#1713).
+  it('clears the thread on click and waits until the reply is done', () => {
+    const onNewChat = vi.fn()
+    const { rerender } = render(<ChatPanel {...props} isStreaming={false} onNewChat={onNewChat} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /chat.newChat/ }))
+    expect(onNewChat).toHaveBeenCalledTimes(1)
+
+    rerender(<ChatPanel {...props} isStreaming={true} onNewChat={onNewChat} />)
+    expect(screen.getByRole('button', { name: /chat.newChat/ })).toBeDisabled()
+  })
+
+  // The labels collapse to icons below `sm`, so both actions need an explicit
+  // accessible name.
+  it('keeps an accessible name when the label is collapsed', () => {
+    render(
+      <ChatPanel
+        {...props}
+        isStreaming={false}
+        onNewChat={vi.fn()}
+        sessions={[]}
+        onSelectSession={vi.fn()}
+        onCreateSession={vi.fn()}
+        onDeleteSession={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'chat.newChat' }))
+      .toHaveAttribute('aria-label', 'chat.newChat')
+    expect(screen.getByRole('button', { name: 'chat.sessions' }))
+      .toHaveAttribute('aria-label', 'chat.sessions')
+  })
+})

@@ -46,7 +46,7 @@ export const heIL = {
     adding: "מוסיף...",
     addSelected: "הוספת הפריטים שנבחרו",
     customModel: "מודל מותאם אישית",
-    failed: "נכשלו",
+    failed: "עם שגיאה",
     current: "נוכחי",
     save: "שמירה",
     writeNote: "כתיבת הערה",
@@ -125,7 +125,7 @@ export const heIL = {
     errorDetails: "פרטי השגיאה",
     editTransformation: "עריכת טרנספורמציה",
     retry: "ניסיון חוזר",
-    completed: "הושלמו",
+    completed: "בהצלחה",
     saveSuccess: "נשמר בהצלחה",
     contextModes: {
       off: "לא נכלל בצ'אט",

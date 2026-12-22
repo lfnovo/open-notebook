@@ -245,7 +245,8 @@ export function useSourceChat(sourceId: string) {
               
               if (data.type === 'user_message') {
                 // Emitted only once the question is checkpointed: an abort after
-                // this point leaves the turn accepted.
+                // this point leaves the turn accepted. The server keeps running
+                // the turn and saves the full answer even after an abort.
                 accepted = true
               } else if (data.type === 'ai_message') {
                 aiStarted = true

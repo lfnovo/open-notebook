@@ -369,7 +369,16 @@ async def stream_source_chat_response(
     # message sent right after a Stop waits for the orphaned turn to finish.
     lock = session_lock(session_id)
     try:
-        await lock.acquire()
+        # Keepalives cover the wait behind an orphaned turn, as in the
+        # notebook chat stream (#1327).
+        while True:
+            try:
+                await asyncio.wait_for(
+                    lock.acquire(), timeout=KEEPALIVE_INTERVAL_SECONDS
+                )
+                break
+            except asyncio.TimeoutError:
+                yield sse_keepalive()
     except BaseException:
         release_session_lock(session_id)
         raise

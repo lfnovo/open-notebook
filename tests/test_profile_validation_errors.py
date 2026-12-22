@@ -31,9 +31,12 @@ def client():
 @pytest.mark.parametrize(
     "speakers,message",
     [
-        ([], "between 1 and 4 speakers"),
-        ([SPEAKER] * 5, "between 1 and 4 speakers"),
-        ([{"name": "Ava", "voice_id": "v"}], "missing required field: backstory"),
+        ([], "Must have between 1 and 4 speakers"),
+        ([SPEAKER] * 5, "Must have between 1 and 4 speakers"),
+        (
+            [{"name": "Ava", "voice_id": "v"}],
+            "Speaker missing required field: backstory",
+        ),
     ],
     ids=["no-speakers", "five-speakers", "missing-field"],
 )
@@ -68,7 +71,7 @@ def test_invalid_speakers_return_400(client, method, speakers, message):
         )
 
     assert response.status_code == 400
-    assert message in response.json()["detail"]
+    assert response.json()["detail"] == f"Invalid speaker profile: {message}"
     create.assert_not_called()
     update.assert_not_called()
 
@@ -118,6 +121,8 @@ def test_invalid_num_segments_return_400(client, method, num_segments):
         response = client.request(method, url, json=body)
 
     assert response.status_code == 400
-    assert "between 3 and 20" in response.json()["detail"]
+    assert response.json()["detail"] == (
+        "Invalid episode profile: Number of segments must be between 3 and 20"
+    )
     create.assert_not_called()
     update.assert_not_called()

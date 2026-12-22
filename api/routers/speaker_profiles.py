@@ -11,6 +11,7 @@ from open_notebook.exceptions import (
     InvalidInputError,
     OpenNotebookError,
     as_name_conflict,
+    invalid_input,
     name_conflict,
 )
 from open_notebook.podcasts.models import SpeakerProfile
@@ -142,8 +143,7 @@ async def create_speaker_profile(profile_data: SpeakerProfileCreate):
     except OpenNotebookError:
         raise
     except ValidationError as e:
-        errors = "; ".join(err["msg"] for err in e.errors())
-        raise InvalidInputError(f"Invalid speaker profile: {errors}") from e
+        raise invalid_input(e, "speaker profile") from e
     except Exception as e:
         conflict = as_name_conflict(e, "speaker profile", profile_data.name)
         if conflict is not None:
@@ -180,8 +180,7 @@ async def update_speaker_profile(profile_id: str, profile_data: SpeakerProfileCr
     except OpenNotebookError:
         raise
     except ValidationError as e:
-        errors = "; ".join(err["msg"] for err in e.errors())
-        raise InvalidInputError(f"Invalid speaker profile: {errors}") from e
+        raise invalid_input(e, "speaker profile") from e
     except Exception as e:
         conflict = as_name_conflict(e, "speaker profile", profile_data.name)
         if conflict is not None:

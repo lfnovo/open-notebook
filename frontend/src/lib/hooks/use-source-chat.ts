@@ -130,9 +130,9 @@ export function useSourceChat(sourceId: string) {
     }
   })
 
-  // Wait until a stopped turn has been persisted server-side. The endpoint keeps
-  // the partial answer (or the question alone); refetching before its
-  // cancellation handler has settled would show a thread without it.
+  // Wait until a stopped turn has been persisted server-side. Stop only detaches
+  // the client: the endpoint runs the turn to completion and saves the full
+  // answer, so refetching before it is written would show a thread without it.
   const waitForSettlement = useCallback(async (sessionId: string, minMessages: number) => {
     const deadline = Date.now() + SETTLE_TIMEOUT_MS
     let latest: Awaited<ReturnType<typeof sourceChatApi.getSession>> | null = null
@@ -244,9 +244,10 @@ export function useSourceChat(sourceId: string) {
               const data = JSON.parse(jsonStr)
               
               if (data.type === 'user_message') {
-                // Emitted only once the question is checkpointed: an abort after
-                // this point leaves the turn accepted. The server keeps running
-                // the turn and saves the full answer even after an abort.
+                // Sent right before the turn starts, and the question is saved in
+                // its first step, so an abort after this point leaves the turn
+                // accepted. The server keeps running the turn and saves the full
+                // answer even after an abort.
                 accepted = true
               } else if (data.type === 'ai_message') {
                 aiStarted = true

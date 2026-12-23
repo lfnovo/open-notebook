@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useSourceChat } from './use-source-chat'
 import { sourceChatApi } from '@/lib/api/source-chat'
+import { toast } from 'sonner'
 
 vi.mock('@/lib/api/source-chat', () => ({
   sourceChatApi: {
@@ -139,6 +140,34 @@ describe('useSourceChat', () => {
     )
   })
 
+  // The backend sends ": ping" SSE comments while the model generates. The
+  // parser must skip them and still render the reply (#1327).
+  it('skips SSE keepalive comments and renders the reply', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    const encoder = new TextEncoder()
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(': ping\n\n'))
+        controller.enqueue(encoder.encode(': ping\n\n'))
+        controller.enqueue(encoder.encode('data: {"type":"ai_message","content":"hi there"}\n\n'))
+        controller.close()
+      },
+    })
+    vi.mocked(sourceChatApi.sendMessage).mockResolvedValue(stream)
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    let sent: boolean | undefined
+    await act(async () => {
+      sent = await result.current.sendMessage('hello')
+    })
+
+    expect(sent).toBe(true)
+    expect(result.current.messages.map(m => m.content)).toEqual(['hello', 'hi there'])
+  })
+
   // The chat must count as streaming while its session is still being created,
   // so the composer and session switcher stay disabled for the whole send (#1597).
   it('marks the chat as streaming while a new session is being created', async () => {
@@ -247,5 +276,88 @@ describe('useSourceChat', () => {
       expect.objectContaining({ title: 'hello', model_override: 'gpt-4o' })
     )
     expect(result.current.pendingModelOverride).toBeNull()
+  })
+
+  // Stop after the server accepted the question: the send resolves true (the
+  // question stays in the thread), the composer unlocks only after the stopped
+  // turn is read back, and the question appears once.
+  it('keeps an accepted question once when the stream is stopped', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    // Once the server has stored the question, the stopped turn reads back as persisted.
+    const stored = {
+      ...session,
+      messages: [{ id: 'msg-1', type: 'human' as const, content: 'hello', timestamp: '2026-01-01T00:00:00' }],
+    }
+    vi.mocked(sourceChatApi.sendMessage).mockImplementation(async (_id, _sid, _body, signal) => {
+      return new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('data: {"type":"user_message","content":"hello"}\n\n'))
+          signal?.addEventListener('abort', () =>
+            controller.error(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+          )
+        },
+      })
+    })
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    let sending!: Promise<boolean>
+    act(() => {
+      sending = result.current.sendMessage('hello')
+    })
+    await waitFor(() => expect(sourceChatApi.sendMessage).toHaveBeenCalled())
+
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue(stored)
+    act(() => {
+      result.current.cancelStreaming()
+    })
+
+    await act(async () => {
+      expect(await sending).toBe(true)
+    })
+
+    expect(result.current.isStreaming).toBe(false)
+    expect(result.current.messages.filter(m => m.content === 'hello')).toHaveLength(1)
+  })
+
+  // Stop before the server acknowledged the question and the thread does not
+  // hold it: the send resolves false and the optimistic copy is removed, so the
+  // composer gets the typed text back.
+  it('resolves to false and drops the question when stopped before it is accepted', async () => {
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(sourceChatApi.sendMessage).mockImplementation(async (_id, _sid, _body, signal) => {
+      return new ReadableStream<Uint8Array>({
+        start(controller) {
+          signal?.addEventListener('abort', () =>
+            controller.error(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+          )
+        },
+      })
+    })
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    let sending!: Promise<boolean>
+    act(() => {
+      sending = result.current.sendMessage('hello')
+    })
+    await waitFor(() => expect(sourceChatApi.sendMessage).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.messages.map(m => m.content)).toEqual(['hello']))
+
+    act(() => {
+      result.current.cancelStreaming()
+    })
+
+    await act(async () => {
+      expect(await sending).toBe(false)
+    })
+
+    expect(result.current.isStreaming).toBe(false)
+    expect(result.current.messages).toEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

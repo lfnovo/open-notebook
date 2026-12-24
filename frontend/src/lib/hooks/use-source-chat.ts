@@ -117,6 +117,12 @@ export function useSourceChat(sourceId: string) {
     mutationFn: (sessionId: string) => 
       sourceChatApi.deleteSession(sourceId, sessionId),
     onSuccess: (_, deletedId) => {
+      // Drop it from the cached list right away, or the auto-select effect
+      // opens the deleted session again before the refetch answers.
+      queryClient.setQueryData<SourceChatSession[]>(
+        ['sourceChatSessions', sourceId],
+        (previous) => previous?.filter(session => session.id !== deletedId)
+      )
       queryClient.invalidateQueries({ queryKey: ['sourceChatSessions', sourceId] })
       if (currentSessionId === deletedId) {
         setCurrentSessionId(null)

@@ -33,6 +33,7 @@ from open_notebook.utils.encryption import (
 )
 from open_notebook.utils.ssl_config import httpx_verify_setting
 from open_notebook.utils.url_validation import (
+    merge_pinned_headers,
     prepare_pinned_http_target,
 )
 from open_notebook.utils.url_validation import (
@@ -713,7 +714,7 @@ async def discover_with_config(provider: str, config: dict) -> List[dict]:
             # (DNS rebinding TOCTOU) — mirrors the openai_compatible path.
             target = await prepare_pinned_http_target(discovery_url, provider)
             request_url = target.url
-            headers.update(target.headers)
+            headers = merge_pinned_headers(headers, target)
             extensions = target.extensions
         else:
             request_url = discovery_url

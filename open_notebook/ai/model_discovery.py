@@ -19,7 +19,10 @@ from open_notebook.ai.provider_registry import PROVIDERS
 from open_notebook.database.repository import repo_query
 from open_notebook.domain.credential import Credential
 from open_notebook.utils.ssl_config import httpx_verify_setting
-from open_notebook.utils.url_validation import prepare_pinned_http_target
+from open_notebook.utils.url_validation import (
+    merge_pinned_headers,
+    prepare_pinned_http_target,
+)
 
 
 def _models_endpoint(url: str) -> str:
@@ -325,7 +328,7 @@ async def discover_openai_compatible_provider(provider: str) -> List[DiscoveredM
             override = trimmed if trimmed.endswith("/models") else f"{trimmed}/models"
             target = await prepare_pinned_http_target(override, provider)
             url = target.url
-            headers.update(target.headers)
+            headers = merge_pinned_headers(headers, target)
             extensions = target.extensions
         async with httpx.AsyncClient(verify=httpx_verify_setting()) as client:
             get_kwargs: Dict[str, Any] = {"headers": headers, "timeout": 30.0}

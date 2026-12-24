@@ -23,7 +23,11 @@ from unittest.mock import patch
 import pytest
 
 from api.credentials_service import validate_url
-from open_notebook.utils.url_validation import prepare_pinned_http_target
+from open_notebook.utils.url_validation import (
+    PinnedHttpTarget,
+    merge_pinned_headers,
+    prepare_pinned_http_target,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -423,3 +427,54 @@ class TestPinnedHttpTargetSelfHostedUse:
             )
 
         assert target.url == "https://93.184.216.34/v1/models?type=all"
+
+
+class TestMergePinnedHeaders:
+    """One precedence rule when a URL has userinfo and a key is configured."""
+
+    async def test_explicit_authorization_wins_over_url_userinfo(self):
+        target = PinnedHttpTarget(
+            url="http://192.168.1.50:11434/v1/models",
+            headers={
+                "Host": "ollama.local:11434",
+                "Authorization": "Basic dXNlcjpzZWNyZXQ=",
+            },
+        )
+        headers = {"Authorization": "Bearer sk-test"}
+        merged = merge_pinned_headers(headers, target)
+        assert merged == {
+            "Authorization": "Bearer sk-test",
+            "Host": "ollama.local:11434",
+        }
+        assert headers == {"Authorization": "Bearer sk-test"}
+
+    async def test_url_userinfo_fills_authorization_when_caller_has_none(self):
+        target = PinnedHttpTarget(
+            url="http://192.168.1.50:11434/api/tags",
+            headers={
+                "Host": "ollama.local:11434",
+                "Authorization": "Basic dXNlcjpzZWNyZXQ=",
+            },
+        )
+        assert merge_pinned_headers({}, target) == target.headers
+
+    async def test_userinfo_coexists_with_non_authorization_key_header(self):
+        # A basic-auth reverse proxy in front of an x-api-key provider
+        # needs both headers; only Authorization itself conflicts.
+        target = PinnedHttpTarget(
+            url="http://192.168.1.50/v1/models",
+            headers={"Authorization": "Basic dXNlcjpzZWNyZXQ="},
+        )
+        merged = merge_pinned_headers({"x-api-key": "sk-test"}, target)
+        assert merged == {
+            "x-api-key": "sk-test",
+            "Authorization": "Basic dXNlcjpzZWNyZXQ=",
+        }
+
+    async def test_authorization_match_is_case_insensitive(self):
+        target = PinnedHttpTarget(
+            url="http://192.168.1.50/v1/models",
+            headers={"Authorization": "Basic dXNlcjpzZWNyZXQ="},
+        )
+        merged = merge_pinned_headers({"authorization": "Bearer sk-test"}, target)
+        assert merged == {"authorization": "Bearer sk-test"}

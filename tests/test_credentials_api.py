@@ -308,6 +308,68 @@ class TestCredentialModelDiscovery:
         ]
 
     @pytest.mark.asyncio
+    async def test_discovery_api_key_wins_over_base_url_userinfo(self, monkeypatch):
+        """A base URL with userinfo pins Authorization: Basic from the URL;
+        the configured API key's Bearer header must still be what goes out
+        (one Authorization header, and it is the credential being tested)."""
+        from open_notebook.utils.url_validation import PinnedHttpTarget
+
+        requests = []
+
+        class FakeAsyncClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return None
+
+            async def get(self, url, headers=None, timeout=None, extensions=None):
+                requests.append({"url": url, "headers": headers})
+                return httpx.Response(
+                    200,
+                    json={"data": [{"id": "custom-openai-model"}]},
+                    request=httpx.Request("GET", url, headers=headers or {}),
+                )
+
+        async def fake_prepare_pinned(url, provider):
+            # What pinning a userinfo URL produces: Host for the original
+            # hostname plus Basic auth derived from the URL userinfo.
+            return PinnedHttpTarget(
+                url="https://192.0.2.10/v1/models",
+                headers={
+                    "Host": "llm-gateway.example.com",
+                    "Authorization": "Basic dXNlcjpzZWNyZXQ=",
+                },
+            )
+
+        monkeypatch.setattr(credentials_service.httpx, "AsyncClient", FakeAsyncClient)
+        monkeypatch.setattr(
+            credentials_service, "prepare_pinned_http_target", fake_prepare_pinned
+        )
+
+        models = await credentials_service.discover_with_config(
+            "openai",
+            {
+                "api_key": "sk-test",
+                "base_url": "https://user:secret@llm-gateway.example.com/v1",
+            },
+        )
+
+        assert [m["name"] for m in models] == ["custom-openai-model"]
+        assert requests == [
+            {
+                "url": "https://192.0.2.10/v1/models",
+                "headers": {
+                    "Authorization": "Bearer sk-test",
+                    "Host": "llm-gateway.example.com",
+                },
+            }
+        ]
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "provider,base_url,expected_url",
         [

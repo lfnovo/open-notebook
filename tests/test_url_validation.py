@@ -478,3 +478,19 @@ class TestMergePinnedHeaders:
         )
         merged = merge_pinned_headers({"authorization": "Bearer sk-test"}, target)
         assert merged == {"authorization": "Bearer sk-test"}
+
+    async def test_pinned_header_replaces_caller_case_variant(self):
+        # A caller's lowercase "host" must not survive next to the pinned
+        # "Host": header names are case-insensitive, so both would go out.
+        target = PinnedHttpTarget(
+            url="http://192.168.1.50:11434/v1/models",
+            headers={"Host": "ollama.local:11434"},
+        )
+        merged = merge_pinned_headers(
+            {"host": "attacker.example", "Authorization": "Bearer sk-test"},
+            target,
+        )
+        assert merged == {
+            "Authorization": "Bearer sk-test",
+            "Host": "ollama.local:11434",
+        }

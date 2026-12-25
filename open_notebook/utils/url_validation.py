@@ -61,6 +61,11 @@ def merge_pinned_headers(
     for name, value in target.headers.items():
         if name.lower() == "authorization" and caller_has_authorization:
             continue
+        # Header names are case-insensitive: a caller's lowercase "host"
+        # must not survive alongside the pinned "Host" (httpx would send
+        # both, and which one wins downstream is undefined).
+        for existing in [k for k in merged if k.lower() == name.lower()]:
+            del merged[existing]
         merged[name] = value
     return merged
 

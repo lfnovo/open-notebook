@@ -3,6 +3,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from open_notebook.exceptions import NotFoundError
+
 
 @pytest.fixture
 def client():
@@ -63,6 +65,31 @@ class TestNoteCreation:
         assert response.status_code == 200
         data = response.json()
         assert data["command_id"] is None
+
+
+class TestNoteCreationMissingNotebook:
+    """A note must not be saved when its notebook does not exist."""
+
+    @patch("open_notebook.domain.notebook.Notebook.get", new_callable=AsyncMock)
+    @patch("api.routers.notes.Note")
+    def test_create_note_missing_notebook_saves_nothing(
+        self, mock_note_cls, mock_notebook_get, client
+    ):
+        mock_note = AsyncMock()
+        mock_note_cls.return_value = mock_note
+        mock_notebook_get.side_effect = NotFoundError("Notebook not found")
+
+        response = client.post(
+            "/api/notes",
+            json={
+                "content": "Some content",
+                "note_type": "human",
+                "notebook_id": "notebook:missing",
+            },
+        )
+
+        assert response.status_code == 404
+        mock_note.save.assert_not_awaited()
 
 
 class TestNoteUpdate:

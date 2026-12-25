@@ -56,6 +56,12 @@ async def get_notes(
 async def create_note(note_data: NoteCreate):
     """Create a new note."""
     try:
+        if note_data.notebook_id:
+            from open_notebook.domain.notebook import Notebook
+
+            # Check the notebook before saving, so a 404 leaves no orphan note behind
+            await Notebook.get(note_data.notebook_id)
+
         # Auto-generate title if not provided and it's an AI note
         title = note_data.title
         if not title and note_data.note_type == "ai" and note_data.content:
@@ -91,10 +97,6 @@ async def create_note(note_data: NoteCreate):
 
         # Add to notebook if specified
         if note_data.notebook_id:
-            from open_notebook.domain.notebook import Notebook
-
-            # Verify the notebook exists (raises NotFoundError -> 404)
-            await Notebook.get(note_data.notebook_id)
             await new_note.add_to_notebook(note_data.notebook_id)
 
         return NoteResponse(

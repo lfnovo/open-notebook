@@ -7,7 +7,6 @@ schema_version = 1
 name = "Open Notebook"
 repo = "lfnovo/open-notebook"
 artifact = "app-docker"
-commands_doc = "AGENTS.md"                  # canonical commands: AGENTS.md → Commands, Makefile
 
 # Backend validator: the three required CI gates (AGENTS.md → Commands). `ruff check .` without
 # `--fix`, as .github/workflows/test.yml runs it: a gate never mutates the tree.

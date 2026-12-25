@@ -12,7 +12,7 @@ Every failure to read a record was reported as "not found", a dropped connection
 
 ## Decision
 
-"Not found" is said only when the record does not exist, and it is permanent: the client gets a 404 and a job does not try again. Any other failure to read is a failure of the database: the client gets a 500 and a job may try again.
+"Not found" is said only when the record does not exist, and it is permanent: a request for it gets a 404 and a job does not try again. Any other failure to read is a failure of the database: the client gets a 500 and a job may try again.
 
 ## Alternatives considered
 

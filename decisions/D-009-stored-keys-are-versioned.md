@@ -12,9 +12,9 @@ The API keys of the providers are kept in the database, encrypted with a key der
 
 ## Decision
 
-Provider keys are stored only encrypted, under a key that is slow to derive from the passphrase. Without a passphrase they are not stored at all. Each value says which format it is in:
+Provider keys are stored only encrypted, under a key that is slow to derive from the passphrase. Without a passphrase they are not stored at all. Each new value says which format it is in:
 
-- a new version still reads the older formats;
+- a new version still reads the older values, which do not say theirs;
 - a value that states its format and cannot be decrypted is an error, never handed over as if it were the key;
 - moving old values to the new format is an explicit step of the operator. It can be repeated, and it leaves alone what it cannot decrypt.
 

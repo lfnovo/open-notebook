@@ -28,4 +28,5 @@ Stopping also stops the provider, and turns of one conversation run one at a tim
 ## Consequences
 
 - A change to how an answer is generated reaches both forms.
+- The order of the turns is kept by the single process of the API. Running several needs another way to keep it.
 - The interface shows the stored answer at the end, which may differ slightly from what it streamed.

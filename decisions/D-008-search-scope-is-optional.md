@@ -12,7 +12,7 @@ Search and Ask always used the whole knowledge base. The API accepted a notebook
 
 ## Decision
 
-A search may be limited to one or more notebooks. With no limit it covers the whole knowledge base. The limit applies equally to text search, vector search and every step of Ask, and it is applied while searching, so it never costs results. A source or a note belongs to the search when it is in any of the chosen notebooks.
+A search may be limited to one or more notebooks. With no limit it covers the whole knowledge base. The limit applies equally to text search, vector search and every step of Ask, and it is applied while searching, so it never costs results. A source or a note belongs to the search when it is in any of the chosen notebooks, and what comes from a source, such as its insights, follows it.
 
 A notebook that does not exist is an error, never an empty result.
 

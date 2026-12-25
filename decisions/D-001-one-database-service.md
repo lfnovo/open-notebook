@@ -19,7 +19,7 @@ It is reconsidered only for a reason listed in [#372](https://github.com/lfnovo/
 ## Alternatives considered
 
 - **PostgreSQL with pgvector.** More mature, but without graph queries, and the queue still needs its own service.
-- **SQLite.** The simplest to run, with weak concurrency and no relations of this kind.
+- **SQLite.** The simplest to run, with weak concurrency and nothing made for graphs.
 - **MongoDB, Redis and Celery, or PostgreSQL with Neo4j.** Familiar, and they give up the single service.
 
 ## Consequences

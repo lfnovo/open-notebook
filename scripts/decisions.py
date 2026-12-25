@@ -16,7 +16,7 @@ check   validates the format, the links between decisions, the feature map's
         references and, with --base, that no active decision changed except to
         become superseded, or to be amended in place when the change declares it
         (an `Amends: D-NNN` line in a commit message of base..HEAD, or --amends),
-        and that the feature map was not removed.
+        and that no record, superseded or not, nor the feature map was removed.
 index   writes <dir>/INDEX.md, generated from the files; --check only reports
         whether it is stale (exit 1), --stdout prints it.
 impact  for a decision id, lists the decisions that refine it (transitively) and
@@ -495,11 +495,12 @@ def check_immutability(
             continue
         old_raw = git(root, "show", f"{base}:{rel}/{name}").stdout
         old, _, problem = parse_front_matter(old_raw)
-        if problem or not old or old.get("status") != "active":
-            continue
         new = current.get(name)
         if new is None:
-            report.error(name, f"active at {base} and now removed or renamed; decisions are never deleted")
+            if not (directory / name).exists():
+                report.error(name, f"existed at {base} and is now removed or renamed; decisions are never deleted")
+            continue
+        if problem or not old or old.get("status") != "active":
             continue
         if new.raw == old_raw:
             continue
@@ -538,6 +539,8 @@ def run_check(args, root: Path, directory: Path, features_path: Path) -> int:
     check_links(decisions, report)
     check_body(decisions, directory, report)
     check_features(features, decisions, root, features_path, report)
+    if not features_path.exists():
+        report.warn(args.features, "no feature map here; no decision is linked to a feature")
     if args.base:
         check_immutability(root, directory, decisions, args.base, set(args.amends), report)
         check_map_kept(root, features_path, args.base, report)
@@ -708,6 +711,7 @@ def run_impact(args, root: Path, directory: Path, features_path: Path) -> int:
     decisions = load_decisions(directory, report)
     features = load_features(features_path, report)
     check_links(decisions, report)
+    check_body(decisions, directory, report)
     check_features(features, decisions, root, features_path, report)
     for line in report.errors:
         print(f"ERROR {line}", file=sys.stderr)

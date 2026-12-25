@@ -22,5 +22,5 @@ A capability that is about supporting a platform or a media format, and needs he
 
 ## Consequences
 
-- A new provider or format starts upstream. Here it is configuration.
+- A new provider or format starts upstream. Here it is only declared and connected.
 - A bug may span two repositories, and its fix ships when the library does.

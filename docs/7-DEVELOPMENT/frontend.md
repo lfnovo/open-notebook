@@ -34,7 +34,7 @@ Provider tree in `app/layout.tsx` (outermost → innermost): ErrorBoundary → T
 
 ## Citations
 
-`src/lib/utils/remark-citations.ts` turns `[source:id]`, `[note:id]` and `[source_insight:id]` (also `insight:`) into links, on the text nodes of the parsed markdown only. `MarkdownRenderer` and the editor preview register it, so a new surface gets citations by using one of them, and decides what a click does with `onReferenceClick`. Plain text uses `compactReferenceMarkers()`. The numbered citations of the chat and the links of Ask still rewrite the string before parsing, because the numbering belongs to the whole document ([D-016](../../decisions/D-016-one-citation-syntax.md)).
+`src/lib/utils/remark-citations.ts` turns `[source:id]`, `[note:id]` and `[source_insight:id]` (also `insight:`) into links, on the text nodes of the parsed markdown only. The editor preview always registers it. `MarkdownRenderer` does it only when it gets `onReferenceClick`, which decides what a click does: without it the text is shown as it is, as a source's own text needs. Plain text uses `compactReferenceMarkers()`. The numbered citations of the chat and the links of Ask still rewrite the string before parsing, because the numbering belongs to the whole document, and so they also convert a marker written as code ([D-016](../../decisions/D-016-one-citation-syntax.md)).
 
 ## Language and direction
 
@@ -42,7 +42,7 @@ Provider tree in `app/layout.tsx` (outermost → innermost): ErrorBoundary → T
 
 ## Theme
 
-`src/app/globals.css` holds the tokens in layers: raw palette, then meaning, then the vocabularies of the product (`--type-*`, `--cite-*`, `--ctx-*`). Dark mode overrides only the raw layer and only works with the `dark` class on the document root: a nested `.dark` inherits values already resolved for light. Values are hex on purpose, to match the approved design exactly. `/dev/design` shows every token and component in both themes, and a change to a screen must leave it identical ([D-011](../../decisions/D-011-color-has-meaning.md)).
+`src/app/globals.css` holds the tokens in layers: raw palette, then meaning, then the vocabularies of the product (`--type-*`, `--cite-*`, `--ctx-*`). Dark mode overrides only the raw layer and only works with the `dark` class on the document root: a nested `.dark` inherits values already resolved for light. The palette is in hex on purpose, to match the approved design exactly; only what is translucent uses `rgba()`. `/dev/design` shows every token and component in both themes, and a change to a screen must leave it identical ([D-011](../../decisions/D-011-color-has-meaning.md)).
 
 ## Caching strategy
 

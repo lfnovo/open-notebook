@@ -47,8 +47,8 @@ reviews:
         - Capabilities that only work on one AI provider without a decision justifying the
           exclusivity — the core is provider-agnostic by default (D-020).
         - Features that conflict with the "What Open Notebook IS NOT" list.
-        - Choices a user or integrator would feel, introduced without a record in
-          decisions/ (half a page, same PR).
+        - Architecture choices, and choices a user or integrator would feel, introduced
+          without a record in decisions/ (half a page, same PR).
       file_paths:
         - VISION.md
 

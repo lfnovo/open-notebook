@@ -14,7 +14,7 @@ Arabic, Persian and Hebrew are read from right to left. The language is a prefer
 
 The language in use sets the language and the direction of the whole document, on every page, before anything is shown. It is the one the user chose; otherwise the first of the browser's languages that is available; otherwise English. A regional variant uses the one available when there is a single choice, and an ambiguous one is skipped.
 
-Nothing else decides the direction, and no component derives it from the language.
+The direction is decided in one place. Components read it from there and never derive it from the language.
 
 ## Alternatives considered
 

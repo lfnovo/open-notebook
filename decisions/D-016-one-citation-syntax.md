@@ -12,7 +12,7 @@ Answers cite sources, notes and insights with a marker in the text. Two screens 
 
 ## Decision
 
-One syntax, understood by every surface that shows a text. A citation appears as a short label in the language of the user. It is a link where the surface can open the item, and plain where it cannot, never a dead link. What is written as code, or already is a link, is left as it is.
+One syntax, understood by every surface that shows an answer, a note or an insight. The text of a source is shown as it is. A citation appears as a short label in the language of the user. It is a link where the surface can open the item, and plain where it cannot, never a dead link. What is written as code, or already is a link, is left as it is.
 
 ## Alternatives considered
 

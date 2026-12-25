@@ -12,7 +12,7 @@ Several issues in one release can each need a schema change, and it is tempting 
 
 ## Decision
 
-A migration that reached main is never edited, renumbered or merged into another. A correction is a new migration. Each one travels in the pull request that needs it, with the way back, and takes the next number in the order of merge. Two open pull requests that touch the same table are combined before the merge, not after.
+A migration that reached main is never edited, renumbered or merged into another. A correction is a new migration. Each one travels in the pull request that needs it, with the way back, and takes the next number in the order of merge. When two open pull requests change the same table, their migrations are agreed before the first one merges, not after.
 
 ## Alternatives considered
 

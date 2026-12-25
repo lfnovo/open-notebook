@@ -12,7 +12,7 @@ Colors were chosen component by component, each with its own dark version. They 
 
 ## Decision
 
-The visual identity is one set of named tokens, and a component uses a token by its meaning, never a raw color. A meaning has one color everywhere: the color of actions, the voice of the assistant, destruction, warning, each type of content. Red only destroys. Light and dark themes come from the same tokens, so a component never handles the theme.
+The visual identity is one set of named tokens, and a component uses a token by its meaning, never a raw color. A meaning has one color everywhere: the color of actions, the voice of the assistant, destruction, warning, each type of content. Red is only for what destroys or is broken. Light and dark themes come from the same tokens, so a component never handles the theme.
 
 ## Alternatives considered
 

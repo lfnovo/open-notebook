@@ -12,7 +12,7 @@ The password is optional, because one person on their own machine should not nee
 
 ## Decision
 
-With no password and no list of allowed origins, the browser may read the API only from pages of this machine or of the same host name the API was called by. With a password, any origin may. A list of origins set by the operator always wins. The installation with no configuration keeps working, from this machine, the local network or a server.
+With no password and no allowed origins set by the operator, the browser may read the API only from pages of this machine or of the same host name the API was called by. With a password, any origin may. What the operator sets always wins, "any origin" included. The installation with no configuration keeps working, from this machine, the local network or a server.
 
 ## Alternatives considered
 
@@ -24,4 +24,4 @@ With no password and no list of allowed origins, the browser may read the API on
 ## Consequences
 
 - With the interface and the API on different host names, the operator sets a password or lists the origin.
-- This limits reading, and is not authentication. Beyond one person on their own machine, the protection is the password.
+- This limits what another page can read, and is not authentication. It stops neither a request whose answer the page does not need, nor a site that makes its own name point to the API. Beyond one person on their own machine, the protection is the password.

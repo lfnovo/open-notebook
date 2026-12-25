@@ -23,5 +23,6 @@ do not duplicate them here.
 - **Dev-machine ports may belong to other projects**: check who owns 3000/5055/8000 before
   starting or killing anything; the frontend runs fine on `PORT=3001 npm run dev`.
 - **The next decision number is taken at merge.** Several open PRs often claim the same one
-  (four did in September 2026). At merge, rename the file and its `id` to the next free
-  number and run `python3 scripts/decisions.py index`; CI fails on a repeated number.
+  (four did in September 2026). At merge, give the file, its `id` and every reference to
+  it (`features.json`, the title inside the file, links) the next free number, then run
+  `python3 scripts/decisions.py index` and `check`; CI fails on a repeated number.

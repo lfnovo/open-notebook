@@ -13,7 +13,7 @@ Ingesting content, embedding it, generating insights and producing podcasts take
 
 ## Decision
 
-Long work is a job on a separate worker. Submitting it returns at once, its state can be read at any time, and it outlives the request and the restart of the API. A failure is explicit and says whether trying again can help. The interface never waits for a job to finish.
+Long work is a job on a separate worker. Submitting it returns at once, its state can be read at any time, and it outlives the request and the restart of the API. A failure is explicit, and one that trying again cannot fix is not tried again. The interface never waits for a job to finish.
 
 A caller of the API may ask to wait for the result, and then the same job runs. The queue behind this is an implementation detail and can be replaced ([#381](https://github.com/lfnovo/open-notebook/issues/381)).
 

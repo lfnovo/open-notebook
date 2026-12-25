@@ -14,7 +14,7 @@ Some providers serve the same API from regional addresses, with keys that only w
 
 Whether a provider accepts another address is declared once, with everything else that describes the provider. Where it is declared, the address given by the user, in a credential or in the environment, is used for every operation, listing the models included. Where it is not, the models are listed from the provider's own address.
 
-An address set through the product is checked each time before the server calls it. Private addresses are allowed, because that is where local models live.
+An address set through the product is checked before the server calls it. Private addresses are allowed, because that is where local models live.
 
 ## Alternatives considered
 

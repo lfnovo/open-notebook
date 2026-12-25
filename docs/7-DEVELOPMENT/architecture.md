@@ -87,9 +87,9 @@ Search is two SurrealDB functions, `fn::text_search` (BM25 over titles, full tex
 | `ask.py` | `POST /api/search/ask` | Search strategy → one answer per search (parallel) → final answer, streamed as SSE |
 | `prompt.py` | `api/routers/notes.py` | One node: generate a note title |
 
-The notebook-chat node is `async def` over `HybridSqliteSaver`, a `SqliteSaver` subclass that delegates async calls to the sync connection, so the streaming endpoint can consume the graph. The source-chat graph still uses a sync node with a new event loop because its checkpointer is synchronous ([D-015](../../decisions/D-015-streamed-turn-same-history.md)); when it is converted ([#1332](https://github.com/lfnovo/open-notebook/pull/1332)), it should reuse `HybridSqliteSaver`.
+The notebook-chat node is `async def` over `HybridSqliteSaver`, a `SqliteSaver` subclass that delegates async calls to the sync connection, so the streaming endpoint can consume the graph. The source-chat graph still uses a sync node with a new event loop because its checkpointer is synchronous ([D-015](../../decisions/D-015-streamed-turn-same-history.md)), so stopping it does not stop the provider. When it is converted, it should reuse `HybridSqliteSaver`.
 
-A streamed turn checkpoints the question before generating, and `settle_turn_end` (`open_notebook/utils/graph_utils.py`) writes how it ended, after the generation has stopped. Three limits to know:
+A streamed turn of the notebook chat checkpoints the question before generating, and `settle_turn_end` (`open_notebook/utils/graph_utils.py`) writes how it ended, after the generation has stopped. Three limits to know:
 
 - The lock that runs the turns of a session one at a time (`api/routers/_chat_shared.py`) lives in process memory: it holds for the single API process of the image, not across several.
 - A closed connection is noticed by polling once a second, independently of the tokens.

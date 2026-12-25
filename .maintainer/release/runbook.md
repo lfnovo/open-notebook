@@ -6,7 +6,7 @@ references (`[commands.validator]`, `[commands.frontend]`, `[artifacts.docker].g
 `[release].distribution_trigger`); this file holds what those fields cannot express: order,
 environment, manual steps, exact command sequences and the reasons behind them. The human
 process and its known gotchas live in [`.github/RELEASE_PROCESS.md`](../../.github/RELEASE_PROCESS.md)
-(designed in [ADR-005](../../docs/7-DEVELOPMENT/decisions/ADR-005-release-confidence-process.md));
+(the reasons are at its top);
 this file does not repeat them.
 
 ## Policy

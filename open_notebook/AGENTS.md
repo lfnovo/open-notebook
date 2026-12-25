@@ -17,7 +17,7 @@ Normative rules for working on the Python backend. Architecture and design ratio
 - Every user-supplied URL field must go through `validate_url()` (`open_notebook/utils/url_validation.py`, async) for SSRF protection. Private IPs/localhost are intentionally allowed (self-hosted Ollama, LM Studio).
 - Errors: raise typed exceptions from `open_notebook.exceptions` — global handlers map them to HTTP status codes (`NotFoundError`→404, `InvalidInputError`→400, `AuthenticationError`→401, `UnsupportedTypeException`→415, `RateLimitError`→429, `ConfigurationError`→422, `NetworkError`/`ExternalServiceError`→502, other `OpenNotebookError`→500). Don't raise bare `HTTPException` for domain errors. A router's catch-all `except Exception` (sanitized 500) must come after `except OpenNotebookError: raise` so typed errors reach the handlers (`tests/test_typed_exceptions_reach_handlers.py`).
 - Requests over `OPEN_NOTEBOOK_MAX_UPLOAD_SIZE_MB` (default 100) are rejected by `MaxBodySizeMiddleware` before auth/routing.
-- CORS is open by default (`CORS_ORIGINS`). When `CORS_ORIGINS` is unset and no password is set, the default admits only localhost and same-host origins (`api/cors.py`, [ADR-014](../docs/7-DEVELOPMENT/decisions/ADR-014-same-host-cors-without-password.md)); an explicit `CORS_ORIGINS`, including `*`, overrides this. `allow_credentials` flips to `True` only when origins are explicit. No rate limiting built in.
+- CORS is open by default (`CORS_ORIGINS`). When `CORS_ORIGINS` is unset and no password is set, the default admits only localhost and same-host origins (`api/cors.py`, [D-014](../decisions/D-014-no-password-same-host.md)); an explicit `CORS_ORIGINS`, including `*`, overrides this. `allow_credentials` flips to `True` only when origins are explicit. No rate limiting built in.
 
 ## AI / model provisioning (`open_notebook/ai/`)
 
@@ -41,7 +41,7 @@ Normative rules for working on the Python backend. Architecture and design ratio
 ## Domain (`open_notebook/domain/`)
 
 - `Source.save()` does **NOT** auto-embed — call `source.vectorize()` explicitly (fire-and-forget, returns a command id). `Note.save()` DOES auto-submit `embed_note`.
-- `ObjectModel.get()` is polymorphic via ID prefix — the subclass must be imported first or resolution fails. It raises `NotFoundError` **only** for a missing record and `DatabaseOperationError` for any other DB failure ([ADR-013](../docs/7-DEVELOPMENT/decisions/ADR-013-objectmodel-get-error-contract.md)) — so jobs can treat not-found as permanent and DB errors as retryable.
+- `ObjectModel.get()` is polymorphic via ID prefix — the subclass must be imported first or resolution fails. It raises `NotFoundError` **only** for a missing record and `DatabaseOperationError` for any other DB failure ([D-013](../decisions/D-013-not-found-means-missing.md)) — so jobs can treat not-found as permanent and DB errors as retryable.
 - `RecordModel` subclasses are singletons — call `clear_instance()` in tests.
 - Relationship strings passed to `relate()` must match the schema (`reference`, `artifact`, `refers_to`).
 

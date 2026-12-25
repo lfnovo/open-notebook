@@ -110,7 +110,7 @@ ENV API_HOST=0.0.0.0
 # These live UNDER /app/data so the user's volume mount persists them across
 # container restarts and upgrades: wheels (uv), the Chromium browser (playwright)
 # and Docling's ML models (huggingface) are downloaded once, then reused.
-# See scripts/docker-entrypoint.sh and docs/7-DEVELOPMENT/decisions/ADR-007-optin-runtimes.md.
+# See scripts/docker-entrypoint.sh and decisions/D-007-heavy-runtimes-are-opt-in.md.
 ENV UV_CACHE_DIR=/app/data/.cache/uv
 ENV PLAYWRIGHT_BROWSERS_PATH=/app/data/.cache/playwright
 ENV HF_HOME=/app/data/.cache/huggingface

@@ -36,6 +36,14 @@ Fixes #<!-- issue number, or "N/A (small fix)" -->
 **Test Details:**
 <!-- Describe your testing approach -->
 
+## Decisions
+
+<!-- See decisions/README.md. Write "none" when the change touches no design choice. -->
+
+- **Follows:** <!-- D-NNN: how the change follows it -->
+- **Contradicts:** none
+- **New:** none
+
 ## Design Alignment
 
 <!-- This section helps ensure your PR aligns with our project vision -->

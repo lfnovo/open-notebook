@@ -7,7 +7,7 @@ A map of the codebase: the processes, where each concern lives, and how data flo
 - [podcasts.md](podcasts.md): episode and speaker profiles, podcast jobs
 - [prompts.md](prompts.md): prompt templates and `Prompter`
 - [frontend.md](frontend.md): Next.js layers and data flows
-- [decisions/](decisions/README.md): why things are the way they are
+- [decisions/](../../decisions/README.md): why things are the way they are
 
 ## Processes
 
@@ -27,8 +27,8 @@ SurrealDB ───────── :8000 ◄───────────
 
 - **Frontend** (`frontend/`): Next.js 16 App Router, React 19, TypeScript, TanStack Query, Zustand, Tailwind 4, i18next. It talks only to the API.
 - **API** (`api/`): FastAPI. On startup it waits for SurrealDB and runs pending migrations. It serves CRUD, chat and Ask synchronously (chat and Ask call LangGraph directly) and hands long-running work to the worker.
-- **Worker** (`commands/`): [surreal-commands](https://github.com/lfnovo/surreal-commands) reads jobs from SurrealDB and runs the functions registered with `@command`. Without it, source processing, embeddings and podcasts never run ([ADR-004](decisions/ADR-004-background-workers.md)).
-- **SurrealDB** (v2): documents, graph edges, full-text (BM25) and vector search in one database ([ADR-001](decisions/ADR-001-surrealdb.md)).
+- **Worker** (`commands/`): [surreal-commands](https://github.com/lfnovo/surreal-commands) reads jobs from SurrealDB and runs the functions registered with `@command`. Without it, source processing, embeddings and podcasts never run ([D-004](../../decisions/D-004-long-work-in-background.md)).
+- **SurrealDB** (v2): documents, graph edges, full-text (BM25) and vector search in one database ([D-001](../../decisions/D-001-one-database-service.md)).
 - **Chat history** is not in SurrealDB: LangGraph's `SqliteSaver` keeps it in `./data/sqlite-db/checkpoints.sqlite` (`LANGGRAPH_CHECKPOINT_FILE` in `open_notebook/config.py`, a constant). Uploads go to `./data/uploads/` and podcast audio to `./data/podcasts/`.
 
 The Docker image runs the API, worker and frontend under supervisord (`supervisord.conf`); the `-single` image also runs SurrealDB.
@@ -87,7 +87,13 @@ Search is two SurrealDB functions, `fn::text_search` (BM25 over titles, full tex
 | `ask.py` | `POST /api/search/ask` | Search strategy → one answer per search (parallel) → final answer, streamed as SSE |
 | `prompt.py` | `api/routers/notes.py` | One node: generate a note title |
 
-The notebook-chat node is `async def` over `HybridSqliteSaver`, a `SqliteSaver` subclass that delegates async calls to the sync connection, so the streaming endpoint can consume the graph. The source-chat graph still uses a sync node with a new event loop because its checkpointer is synchronous ([ADR-015](decisions/ADR-015-graph-streamed-chat-turns.md)).
+The notebook-chat node is `async def` over `HybridSqliteSaver`, a `SqliteSaver` subclass that delegates async calls to the sync connection, so the streaming endpoint can consume the graph. The source-chat graph still uses a sync node with a new event loop because its checkpointer is synchronous ([D-015](../../decisions/D-015-streamed-turn-same-history.md)), so stopping it does not stop the provider. When it is converted, it should reuse `HybridSqliteSaver`.
+
+A streamed turn of the notebook chat checkpoints the question before generating, and `settle_turn_end` (`open_notebook/utils/graph_utils.py`) writes how it ended, after the generation has stopped. Three limits to know:
+
+- The lock that runs the turns of a session one at a time (`api/routers/_chat_shared.py`) lives in process memory: it holds for the single API process of the image, not across several.
+- A closed connection is noticed by polling once a second, independently of the tokens.
+- `ThinkingFilter` (`api/routers/_sse.py`) is a heuristic: reasoning without its opening tag can show for a moment, until the final event replaces the text.
 
 ## How a model call happens
 

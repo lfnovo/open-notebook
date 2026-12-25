@@ -30,7 +30,7 @@ Or all at once: `make start-all` (status: `make status`, stop: `make stop-all`).
 - **Async-first**: every DB query, graph invocation and AI call is `await`-ed. No sync DB access.
 - **Never commit secrets.** Credentials are encrypted at rest and require `OPEN_NOTEBOOK_ENCRYPTION_KEY` to be set.
 - Auth is a simple password middleware and CORS is open by default (limited to localhost and the same host while no password is set and `CORS_ORIGINS` is unset) — **dev defaults, not production hardening**. Don't build features that assume otherwise.
-- Product direction questions (does this feature fit?) → [VISION.md](VISION.md). Past decisions ("why is it like this?") → [docs/7-DEVELOPMENT/decisions/](docs/7-DEVELOPMENT/decisions/). Structural decisions made while coding should produce a new decision record there.
+- Product direction questions (does this feature fit?) → [VISION.md](VISION.md). Past decisions ("why is it like this?") → [decisions/](decisions/README.md). A choice made while coding gets its record in the same PR; one that contradicts an active decision waits until the decision changes.
 - **Conventional Commits** for commits and PR titles (`fix(podcasts): …`, `feat(providers): …`, `docs: …`).
 - **Every user-visible change adds a CHANGELOG entry** under `## [Unreleased]`, in the one section for its type (`### Added` / `### Changed` / `### Deprecated` / `### Removed` / `### Fixed` / `### Security`); never create a duplicate section. Details: [contributing.md](docs/7-DEVELOPMENT/contributing.md#changelog).
 - Maintainer profile lives in `.maintainer/`; do not run release, triage or discussions workflows without it.
@@ -44,6 +44,6 @@ Or all at once: `make start-all` (status: `make status`, stop: `make stop-all`).
 | Dev environment setup | [docs/7-DEVELOPMENT/development-setup.md](docs/7-DEVELOPMENT/development-setup.md) |
 | Code standards & testing | [docs/7-DEVELOPMENT/code-standards.md](docs/7-DEVELOPMENT/code-standards.md) · [testing.md](docs/7-DEVELOPMENT/testing.md) |
 | Product identity & current posture | [VISION.md](VISION.md) |
-| Decision log (ADRs/PDRs) | [docs/7-DEVELOPMENT/decisions/](docs/7-DEVELOPMENT/decisions/) |
+| Decisions, and the map of what the product does | [decisions/INDEX.md](decisions/INDEX.md) · [features.json](features.json) |
 | Contribution process (Discussions → Issues → PRs) | [docs/7-DEVELOPMENT/contributing.md](docs/7-DEVELOPMENT/contributing.md) |
 | User/operator docs (install, configure, troubleshoot) | [docs/](docs/index.md) |

@@ -3,7 +3,7 @@ Runtime availability probes for the opt-in heavy extraction engines.
 
 Docling and local Crawl4AI are installed on demand at container startup (see
 scripts/docker-entrypoint.sh and
-docs/7-DEVELOPMENT/decisions/ADR-007-optin-runtimes.md), so availability is a
+decisions/D-007-heavy-runtimes-are-opt-in.md), so availability is a
 *runtime* property: it cannot be read off the enable flags, and it does not
 survive a redeploy that drops them.
 

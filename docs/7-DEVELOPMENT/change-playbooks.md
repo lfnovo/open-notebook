@@ -56,7 +56,7 @@ The provider registry is the source of truth. Most backend tables and the fronte
 
 | Step | File | What to do |
 |------|------|------------|
-| 1 | `open_notebook/ai/provider_registry.py` | Add a `ProviderSpec` to `_PROVIDER_SPECS`. Its position is the display order in the UI. Set `name` (Esperanto's provider name), `display_name`, `modalities`, `required_env=("X_API_KEY",)`, `test_model` (the cheapest model, used by the connection test), `docs_url` (where users get a key), and `openai_compat_discovery_url` if the provider has an OpenAI-style `GET /models`. If the provider has regional endpoints, also declare `optional_env=("X_BASE_URL",)` ([ADR-012](decisions/ADR-012-provider-endpoint-overrides.md)): env migration and model discovery then honor the override. |
+| 1 | `open_notebook/ai/provider_registry.py` | Add a `ProviderSpec` to `_PROVIDER_SPECS`. Its position is the display order in the UI. Set `name` (Esperanto's provider name), `display_name`, `modalities`, `required_env=("X_API_KEY",)`, `test_model` (the cheapest model, used by the connection test), `docs_url` (where users get a key), and `openai_compat_discovery_url` if the provider has an OpenAI-style `GET /models`. If the provider has regional endpoints, also declare `optional_env=("X_BASE_URL",)` ([D-012](../../decisions/D-012-declared-endpoint-overrides.md)): env migration and model discovery then honor the override. |
 | 2 | `api/models.py` | Add the name to the `SupportedProvider` Literal. (Python typing can't build it from the registry at runtime.) |
 | 3 | `open_notebook/ai/key_provider.py` | Add `"<name>": {"env_var": "X_API_KEY"}` to `PROVIDER_CONFIG`. Without it, models that fall back to environment keys (no linked credential) can't be provisioned. |
 | 4 | `api/routers/models.py` | Add `"<name>": "X_API_KEY"` to `env_var_map` in `get_provider_availability()`. Without it, `GET /api/models/providers` reports an env-only setup as unavailable. |
@@ -118,7 +118,7 @@ Providers that need several config fields (like `azure`, `vertex`, `openai_compa
 | 4 | Verify | Restart the API. Migrations run on startup; the log shows `Running migration N` and `Migrations completed successfully. Database is now at version N`. |
 
 - Applied versions are recorded in the `_sbl_migrations` table and never re-run.
-- One migration per PR that needs one, numbered in merge order. Never consolidate migrations after one lands on `main`: dev images apply it immediately ([ADR-006](decisions/ADR-006-migration-granularity.md)).
+- One migration per PR that needs one, numbered in merge order. Never consolidate migrations after one lands on `main`: dev images apply it immediately ([D-006](../../decisions/D-006-migrations-are-final-on-main.md)).
 - Test against a database with existing data, not only an empty one.
 
 ---
@@ -140,7 +140,7 @@ Providers that need several config fields (like `azure`, `vertex`, `openai_compa
 | Step | What to do |
 |------|------------|
 | 1 | Pages are in `frontend/src/app/`, feature components in `frontend/src/components/<feature>/`, primitives in `frontend/src/components/ui/`. |
-| 2 | Follow existing patterns: TanStack Query for server state, Zustand stores (`src/lib/stores/`) for client state, design tokens for styling ([ADR-011](decisions/ADR-011-design-token-system.md); no raw Tailwind palette classes). |
+| 2 | Follow existing patterns: TanStack Query for server state, Zustand stores (`src/lib/stores/`) for client state, design tokens for styling ([D-011](../../decisions/D-011-color-has-meaning.md); no raw Tailwind palette classes). |
 | 3 | New user-visible text goes into every locale (next playbook). |
 | 4 | Check loading, empty and error states, both themes, and a narrow viewport. Add a colocated `*.test.tsx` for logic worth testing. |
 
@@ -165,7 +165,7 @@ You can't forget a locale silently: each non-en-US locale ends with `satisfies T
 | 1 | `frontend/src/lib/locales/<code>/index.ts` | Copy `en-US/index.ts`, translate it, export it, and end the object with `} satisfies TranslationShape;`. |
 | 2 | `frontend/src/lib/locales/index.ts` | Import it, add it to `resources` and to the `languages` array. The language toggle (`components/common/LanguageToggle.tsx`) renders `languages`, so the new language appears there with no further edit. |
 | 3 | `frontend/src/lib/utils/date-locale.ts` | Import the matching `date-fns/locale` and add it to `LOCALE_MAP`. |
-| 4 | `frontend/src/lib/language-resolution.ts` | Right-to-left languages only: check that `languageToDirection` lists the language's base code (`ar`, `fa`, `he` and `ur` are there), so the page and the Radix components switch direction ([ADR-017](decisions/ADR-017-document-language-direction.md)). |
+| 4 | `frontend/src/lib/language-resolution.ts` | Right-to-left languages only: check that `languageToDirection` lists the language's base code (`ar`, `fa`, `he` and `ur` are there), so the page and the Radix components switch direction ([D-017](../../decisions/D-017-language-sets-direction.md)). |
 | 5 | Test | Switch to the language in the toggle; dates and labels should change. |
 
 ---

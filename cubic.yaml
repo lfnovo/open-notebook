@@ -35,7 +35,7 @@ reviews:
     Test evidence must be real (actual output), especially for bug fixes, which should
     include a regression test. Many PRs are agent-generated; hold them to the same bar.
     Normative rules live in AGENTS.md (root, open_notebook/, frontend/); product direction
-    lives in VISION.md; past decisions in docs/7-DEVELOPMENT/decisions/.
+    lives in VISION.md; past decisions in decisions/.
 
   custom_rules:
     - name: Vision & principles alignment
@@ -43,12 +43,12 @@ reviews:
         Check the PR against the product identity and current posture defined in the
         linked VISION.md. Flag:
         - Features that gratuitously preclude multi-user (hard-coded single-tenancy in
-          schema, auth, or data scoping) — see PDR-001.
-        - Capabilities that only work on one AI provider without a PDR justifying the
-          exclusivity — the core is provider-agnostic by default (PDR-002).
+          schema, auth, or data scoping) — see D-019.
+        - Capabilities that only work on one AI provider without a decision justifying the
+          exclusivity — the core is provider-agnostic by default (D-020).
         - Features that conflict with the "What Open Notebook IS NOT" list.
-        - Structural/architectural decisions introduced without a decision record in
-          docs/7-DEVELOPMENT/decisions/ (half a page, same PR).
+        - Architecture choices, and choices a user or integrator would feel, introduced
+          without a record in decisions/ (half a page, same PR).
       file_paths:
         - VISION.md
 

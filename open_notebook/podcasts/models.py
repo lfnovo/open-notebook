@@ -298,7 +298,7 @@ class PodcastEpisode(ObjectModel):
         Listing episodes otherwise calls get_job_detail() -> surreal_commands
         .get_command_status() once per episode, each its own round trip
         against the `command` table (no connection pooling in the repository
-        layer, see docs/7-DEVELOPMENT/architecture.md) - O(n) queries for n
+        layer, see docs/7-DEVELOPMENT/code-standards.md) - O(n) queries for n
         episodes. surreal_commands has no batch lookup, but its command table
         lives in the same database (same SURREAL_* env vars), so this queries
         it directly in one shot instead of looping through the library's

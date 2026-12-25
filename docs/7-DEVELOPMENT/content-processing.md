@@ -22,7 +22,7 @@ export OPEN_NOTEBOOK_CHUNK_OVERLAP=150
 - Empty/whitespace-only input raises `ValueError` — which background commands treat as a permanent (non-retried) failure by design.
 - The embedding model comes from `model_manager` (see [credentials.md](credentials.md) for how provider config is resolved).
 
-**Who triggers embedding** (see also the domain rules in `open_notebook/AGENTS.md`):
+**Who triggers embedding**:
 
 | Content | Trigger |
 |---|---|

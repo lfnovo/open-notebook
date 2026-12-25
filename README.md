@@ -285,7 +285,7 @@ We welcome contributions! We're especially looking for help with:
 
 **Current Tech Stack**: Python, FastAPI, Next.js, React, SurrealDB
 
-See our [Contributing Guide](CONTRIBUTING.md) for detailed information on how to get started, including our guidelines for [AI-assisted contributions](docs/7-DEVELOPMENT/contributing.md#ai-assisted-and-agent-generated-prs). To understand what we're building (and what we'll say no to), read [VISION.md](VISION.md).
+See our [Contributing Guide](CONTRIBUTING.md) for detailed information on how to get started, including our guidelines for [AI-assisted contributions](CONTRIBUTING.md#ai-assisted-and-agent-generated-prs). To understand what we're building (and what we'll say no to), read [VISION.md](VISION.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

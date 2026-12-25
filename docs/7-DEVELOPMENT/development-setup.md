@@ -105,7 +105,7 @@ To use AI features, add a provider credential and models in the app under **Mana
 
 ## Before you open a PR
 
-Run what CI runs. The list lives in [contributing.md](contributing.md#before-you-open-a-pr) so it is maintained in one place.
+Run what CI runs. The list is in [AGENTS.md](../../AGENTS.md#commands).
 
 Optional: `uv run pre-commit install` installs git hooks (`.pre-commit-config.yaml`) that run ruff, ruff format and mypy on each commit.
 

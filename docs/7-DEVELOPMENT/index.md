@@ -5,16 +5,16 @@ Documentation for people (and coding agents) working on the Open Notebook codeba
 ## Start here
 
 1. **[Development Setup](development-setup.md)**: install, configure and run the stack from source.
-2. **[Contributing](contributing.md)**: the Discussions → Issues → PRs workflow, commit and CHANGELOG conventions, and the checks CI runs.
+2. **[Contributing](../../CONTRIBUTING.md)**: the Discussions → Issues → PRs workflow, commit and CHANGELOG conventions, and the checks CI runs.
 3. **[Change Playbooks](change-playbooks.md)**: step-by-step recipes for common changes (new field, endpoint, provider, migration, command, language).
 
-The normative rules for coding agents (and humans in a hurry) are in the `AGENTS.md` files: [root](../../AGENTS.md), [backend](../../open_notebook/AGENTS.md) (also covers `api/`, `commands/`, `prompts/`) and [frontend](../../frontend/AGENTS.md).
+The rules every change follows, for people and agents, are in [AGENTS.md](../../AGENTS.md), and what blocks a merge is in [REVIEW.md](../../REVIEW.md).
 
 ## Reference
 
 | Page | What it covers |
 |---|---|
-| [Architecture](architecture.md) | Processes, code layout, data model, workflows, model calls, background jobs |
+| [Architecture](../../ARCHITECTURE.md) | Processes, data, model calls, errors, and what a change reaches |
 | [Credentials](credentials.md) | Provider credentials, encryption, provider registry, provisioning |
 | [Content Processing](content-processing.md) | Chunking, embedding, context building, encryption utility |
 | [Podcasts](podcasts.md) | Episode and speaker profiles, model resolution, job lifecycle |

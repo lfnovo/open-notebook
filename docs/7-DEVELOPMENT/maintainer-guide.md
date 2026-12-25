@@ -99,7 +99,7 @@ Thanks for the clear report. We've confirmed this as work the project should tra
 I see you'd like to work on this. Before you start:
 
 1. Please share your proposed approach/solution
-2. Review our [Contributing Guide](contributing.md) and [VISION.md](../../VISION.md)
+2. Review our [Contributing Guide](../../CONTRIBUTING.md) and [VISION.md](../../VISION.md)
 3. Once we agree on the approach, I'll assign this to you
 
 Looking forward to your thoughts!
@@ -316,7 +316,7 @@ Let me know what you prefer!
 ```markdown
 Thanks for the PR! I appreciate you taking the time to contribute.
 
-However, to maintain project coherence, we require non-trivial PRs to be linked to an approved Issue that was assigned to the contributor. Small obvious fixes remain exempt. This is explained in our [Contributing Guide](contributing.md).
+However, to maintain project coherence, we require non-trivial PRs to be linked to an approved Issue that was assigned to the contributor. Small obvious fixes remain exempt. This is explained in our [Contributing Guide](../../CONTRIBUTING.md).
 
 This helps us:
 - Ensure work aligns with project vision

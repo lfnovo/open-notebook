@@ -153,7 +153,7 @@ The development workflow is described in the [Development Setup](../7-DEVELOPMEN
 ## Next steps
 
 - [Development quick start](../7-DEVELOPMENT/quick-start.md)
-- [Architecture](../7-DEVELOPMENT/architecture.md)
-- [Contributing](../7-DEVELOPMENT/contributing.md)
+- [Architecture](../../ARCHITECTURE.md)
+- [Contributing](../../CONTRIBUTING.md)
 
 **Need help?** [Discord](https://discord.gg/37XJPXfz2w) · [GitHub Issues](https://github.com/lfnovo/open-notebook/issues)

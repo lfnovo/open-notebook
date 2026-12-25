@@ -317,7 +317,7 @@ docker compose up -d
 
 **الحزمة التقنية الحالية**: Python وFastAPI وNext.js وReact وSurrealDB
 
-راجع [دليل المساهمة](../../../CONTRIBUTING.md) للحصول على معلومات مفصّلة حول كيفية البدء، بما في ذلك إرشاداتنا الخاصة بـ[المساهمات المُعدّة بمساعدة الذكاء الاصطناعي](../../7-DEVELOPMENT/contributing.md#ai-assisted-and-agent-generated-prs). ولفهم ما نبنيه (وما سنرفضه)، اقرأ [VISION.md](../../../VISION.md).
+راجع [دليل المساهمة](../../../CONTRIBUTING.md) للحصول على معلومات مفصّلة حول كيفية البدء، بما في ذلك إرشاداتنا الخاصة بـ[المساهمات المُعدّة بمساعدة الذكاء الاصطناعي](../../../CONTRIBUTING.md#ai-assisted-and-agent-generated-prs). ولفهم ما نبنيه (وما سنرفضه)، اقرأ [VISION.md](../../../VISION.md).
 
 <p align="left">(<a href="#readme-top">العودة إلى الأعلى</a>)</p>
 

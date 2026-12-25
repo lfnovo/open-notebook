@@ -204,7 +204,7 @@ Current priorities and what is out of scope live in [VISION.md](../../VISION.md)
 
 - [VISION.md](../../VISION.md) - Product identity and current posture
 - [Design Principles](design-principles.md) - Engineering practices and anti-patterns
-- [Decision Records](decisions/README.md) - Why things are the way they are
+- [Decision Records](../../decisions/README.md) - Why things are the way they are
 - [Code Standards](code-standards.md) - Coding guidelines by language
 - [Testing Guide](testing.md) - How to write tests
 - [Development Setup](development-setup.md) - Getting started locally

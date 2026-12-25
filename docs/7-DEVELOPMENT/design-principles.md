@@ -5,7 +5,7 @@ Engineering practices and decision-making guidance for contributors.
 > **Looking for the product vision?** What Open Notebook is (and is not), the durable product
 > principles, and the current posture live in **[VISION.md](../../VISION.md)** — read that first.
 > The reasoning behind past structural choices lives in the
-> **[decision records](decisions/README.md)**.
+> **[decision records](../../decisions/README.md)**.
 
 ## 🎨 UI/UX Principles
 
@@ -139,7 +139,7 @@ When evaluating new features or changes, ask:
 - Should this be a separate tool instead?
 
 **When a decision resolves a structural question** — architecture or product — capture it as a
-[decision record](decisions/README.md) in the same PR. Half a page, written while the context is
+[decision record](../../decisions/README.md) in the same PR. Half a page, written while the context is
 still loaded.
 
 ---

@@ -84,6 +84,10 @@ line_length = 88
 [tool.ruff]
 line-length = 88
 
+[tool.ruff.format]
+# Copied as is from the oss-maintainer plugin, which keeps it up to date.
+exclude = ["scripts/decisions.py"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 ignore = [

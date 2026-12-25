@@ -6,7 +6,7 @@
   worker (`commands/`), the prompt templates (`prompts/`), the Next.js frontend (`frontend/`),
   the SurrealDB schema and migrations, the Docker images (regular and `-single`) and the
   `docker-compose` files, the documentation under `docs/`.
-- The product decisions recorded in `VISION.md` and `docs/7-DEVELOPMENT/decisions/`.
+- The product decisions recorded in `VISION.md` and `decisions/`.
 
 ## What we do not own
 

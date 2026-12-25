@@ -57,6 +57,8 @@ Use `/docs` for request and response shapes. This map shows where things are:
 | Embeddings | `/api/embed`, `/api/embeddings/rebuild` |
 | Settings and config | `/api/settings`, `/api/config`, `/api/capabilities`, `/api/languages`, `/api/auth/status` |
 
+Search and Ask take `notebook_ids` (up to 50) or a single `notebook_id`, which are merged. Without either they cover the whole knowledge base. A malformed id returns 400 and an unknown one 404 ([D-008](../../decisions/D-008-search-scope-is-optional.md)).
+
 ## Async operations
 
 Source processing, embedding and podcast generation run on the background worker (see [architecture.md](architecture.md#background-jobs)). The endpoint that starts them returns right away with a record and/or a job id:
@@ -125,7 +127,7 @@ Errors return JSON with a `detail` message. Domain errors map to status codes in
 | 422 | Request validation failed, or a model or provider isn't configured (`ConfigurationError`) |
 | 429 | Provider rate limit (`RateLimitError`) |
 | 502 | Provider unreachable or failed (`NetworkError`, `ExternalServiceError`) |
-| 500 | Anything else, including database failures (`DatabaseOperationError`; see [ADR-013](decisions/ADR-013-objectmodel-get-error-contract.md)) |
+| 500 | Anything else, including database failures (`DatabaseOperationError`; see [D-013](../../decisions/D-013-not-found-means-missing.md)) |
 
 ## Credential encryption migration
 
@@ -136,4 +138,4 @@ curl -X POST http://localhost:5055/api/credentials/migrate-encryption \
   -H "Authorization: Bearer $OPEN_NOTEBOOK_PASSWORD"
 ```
 
-It is idempotent and only rewrites a key it can decrypt. **Back up the database first:** versions before 1.15 can't read the new format. Details: [credentials.md](credentials.md#migration-paths) and [ADR-009](decisions/ADR-009-pbkdf2-credential-encryption.md).
+It is idempotent and only rewrites a key it can decrypt. **Back up the database first:** versions before 1.15 can't read the new format. Details: [credentials.md](credentials.md#migration-paths) and [D-009](../../decisions/D-009-stored-keys-are-versioned.md).

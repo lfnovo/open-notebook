@@ -25,7 +25,7 @@ The normative rules for coding agents (and humans in a hurry) are in the `AGENTS
 | [Testing](testing.md) | Test layout, commands and patterns |
 | [Security](security.md) | Query, template and file-handling safety; secrets; review checklist |
 | [Design Principles](design-principles.md) | Engineering practices and anti-patterns |
-| [Decision Records](decisions/README.md) | ADRs and PDRs: why things are the way they are |
+| [Decisions](../../decisions/INDEX.md) | Why things are the way they are |
 | [VISION.md](../../VISION.md) | Product identity, current posture and priorities |
 | [Maintainer Guide](maintainer-guide.md) | Triage, reviews, labels |
 

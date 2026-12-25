@@ -32,6 +32,18 @@ Provider tree in `app/layout.tsx` (outermost → innermost): ErrorBoundary → T
 2. The client interceptor deletes the Content-Type header so the browser sets the multipart boundary.
 3. On success, `queryClient.invalidateQueries(['sources'])` refetches lists; `useSourceStatus` polls every 2s while the source is processing.
 
+## Citations
+
+`src/lib/utils/remark-citations.ts` turns `[source:id]`, `[note:id]` and `[source_insight:id]` (also `insight:`) into links, on the text nodes of the parsed markdown only. `MarkdownRenderer` and the editor preview register it, so a new surface gets citations by using one of them, and decides what a click does with `onReferenceClick`. Plain text uses `compactReferenceMarkers()`. The numbered citations of the chat and the links of Ask still rewrite the string before parsing, because the numbering belongs to the whole document ([D-016](../../decisions/D-016-one-citation-syntax.md)).
+
+## Language and direction
+
+`I18nProvider` sets `html.lang`, `html.dir` and the Radix direction from the language i18next resolved, and renders nothing until it knows it. A small inline script in the root layout does the same before hydration. That script embeds `resolveLanguage` and `languageToDirection` (`src/lib/language-resolution.ts`) by source, so both must stay self-contained, and `language-script.test.ts` keeps them in step ([D-017](../../decisions/D-017-language-sets-direction.md)).
+
+## Theme
+
+`src/app/globals.css` holds the tokens in layers: raw palette, then meaning, then the vocabularies of the product (`--type-*`, `--cite-*`, `--ctx-*`). Dark mode overrides only the raw layer and only works with the `dark` class on the document root: a nested `.dark` inherits values already resolved for light. Values are hex on purpose, to match the approved design exactly. `/dev/design` shows every token and component in both themes, and a change to a screen must leave it identical ([D-011](../../decisions/D-011-color-has-meaning.md)).
+
 ## Caching strategy
 
 Query keys are hierarchical (`QUERY_KEYS.sources(notebookId)`), but invalidation is deliberately **broad** (`['sources']` catches everything) — a precision/simplicity trade-off. Frequently changing data uses `refetchOnWindowFocus: true`.

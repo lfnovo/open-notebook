@@ -34,6 +34,7 @@ export function useCreateNote() {
       queryClient.invalidateQueries({ 
         queryKey: QUERY_KEYS.notes(variables.notebook_id) 
       })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notebooks }) // card counts
       toast({
         title: t('common.success'),
         description: t('notebooks.noteCreatedSuccess'),
@@ -85,6 +86,7 @@ export function useDeleteNote() {
     onSuccess: () => {
       // Invalidate all notes queries (with and without notebook IDs)
       queryClient.invalidateQueries({ queryKey: ['notes'] })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notebooks }) // card counts
       toast({
         title: t('common.success'),
         description: t('notebooks.noteDeletedSuccess'),

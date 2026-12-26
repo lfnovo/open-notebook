@@ -6,6 +6,7 @@ from api.models import EmbedRequest, EmbedResponse
 from open_notebook.ai.models import model_manager
 from open_notebook.domain.notebook import Note, Source
 from open_notebook.exceptions import (
+    InvalidInputError,
     NotFoundError,
     OpenNotebookError,
 )
@@ -86,6 +87,11 @@ async def embed_content(embed_request: EmbedRequest):
             # Get the item and submit embedding job
             if item_type == "source":
                 source_item = await Source.get(item_id)
+
+                # Same refusal as POST /sources/{id}/insights: there is nothing
+                # to embed, and vectorize() would raise a plain ValueError (500).
+                if not source_item.full_text or not source_item.full_text.strip():
+                    raise InvalidInputError("Source has no text content")
 
                 # Submit embed_source job (returns command_id for tracking)
                 command_id = await source_item.vectorize()

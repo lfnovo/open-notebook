@@ -39,6 +39,16 @@ const SEPARATORS_ONLY = /[\s,;]*/y
 
 export type CitationType = 'source' | 'note' | 'source_insight'
 
+export interface RemarkCitationsOptions {
+  /**
+   * Also rewrite markers without brackets, e.g. `note:abc123`. Default `true`,
+   * because a model answer may cite that way. Turn it off for text the user
+   * wrote themselves: a note saying "read source:Wikipedia" must stay as
+   * written, while its bracketed `[source:id]` citations still become links.
+   */
+  bareReferences?: boolean
+}
+
 /** Minimal mdast shape - only what this plugin reads and writes. */
 export interface CitationNode {
   type: string
@@ -132,7 +142,11 @@ function referencesInGroup(content: string): Array<{ type: CitationType; id: str
  * @returns the replacement nodes, or `null` when the text holds no citation
  * (the caller can then leave the node untouched).
  */
-export function splitCitationsInText(value: string): CitationNode[] | null {
+export function splitCitationsInText(
+  value: string,
+  options: RemarkCitationsOptions = {}
+): CitationNode[] | null {
+  const bareReferences = options.bareReferences !== false
   const nodes: CitationNode[] = []
   let pending = ''
   let index = 0
@@ -165,7 +179,8 @@ export function splitCitationsInText(value: string): CitationNode[] | null {
       continue
     }
 
-    const reference = isWordCharacter(value[index - 1]) ? null : readReferenceAt(value, index)
+    const reference =
+      bareReferences && !isWordCharacter(value[index - 1]) ? readReferenceAt(value, index) : null
     if (reference) {
       flushPending()
       nodes.push(linkNode(reference.type, reference.id))
@@ -182,7 +197,7 @@ export function splitCitationsInText(value: string): CitationNode[] | null {
   return found ? nodes : null
 }
 
-function rewriteChildren(node: CitationNode): void {
+function rewriteChildren(node: CitationNode, options: RemarkCitationsOptions): void {
   const children = node.children
   if (!children) return
 
@@ -190,7 +205,7 @@ function rewriteChildren(node: CitationNode): void {
     const child = children[index]
 
     if (child.type === 'text' && typeof child.value === 'string') {
-      const replacement = splitCitationsInText(child.value)
+      const replacement = splitCitationsInText(child.value, options)
       if (replacement) {
         children.splice(index, 1, ...replacement)
         index += replacement.length - 1
@@ -199,7 +214,7 @@ function rewriteChildren(node: CitationNode): void {
     }
 
     if (!SKIP_PARENTS.has(child.type)) {
-      rewriteChildren(child)
+      rewriteChildren(child, options)
     }
   }
 }
@@ -208,8 +223,8 @@ function rewriteChildren(node: CitationNode): void {
  * The remark plugin itself. Register it in a remark plugin list, e.g.
  * `remarkPlugins={[remarkGfm, remarkCitations]}`.
  */
-export function remarkCitations() {
+export function remarkCitations(options: RemarkCitationsOptions = {}) {
   return (tree: CitationNode): void => {
-    rewriteChildren(tree)
+    rewriteChildren(tree, options)
   }
 }

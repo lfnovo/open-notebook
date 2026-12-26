@@ -7,7 +7,8 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Bot, User, Send, Square, Loader2, FileText, Lightbulb, StickyNote, Clock } from 'lucide-react'
+import { Bot, User, Square, Loader2, FileText, Lightbulb, StickyNote, Clock, MessageSquarePlus } from 'lucide-react'
+import { SendDirectional } from '@/components/ui/directional-icons'
 import { MarkdownRenderer } from '@/components/ui/markdown-renderer'
 import {
   SourceChatMessage,
@@ -49,6 +50,8 @@ interface ChatPanelProps {
   onSelectSession?: (sessionId: string) => void
   onDeleteSession?: (sessionId: string) => void
   onUpdateSession?: (sessionId: string, title: string) => void
+  /** Clears the thread; the first message creates the session. */
+  onNewChat?: () => void
   loadingSessions?: boolean
   // Generic props for reusability
   title?: string
@@ -73,6 +76,7 @@ export function ChatPanel({
   onSelectSession,
   onDeleteSession,
   onUpdateSession,
+  onNewChat,
   loadingSessions = false,
   title,
   contextType = 'source',
@@ -120,36 +124,53 @@ export function ChatPanel({
             <span aria-hidden className="h-3.5 w-[3px] rounded-full bg-teal" />
             {title || (contextType === 'source' ? t('chat.chatWith', { name: t('navigation.sources') }) : t('chat.chatWith', { name: t('common.notebook') }))}
           </CardTitle>
-          {onSelectSession && onCreateSession && onDeleteSession && (
-            <Dialog open={sessionManagerOpen} onOpenChange={setSessionManagerOpen}>
+          <div className="flex items-center gap-1">
+            {onSelectSession && onCreateSession && onDeleteSession && (
+              <Dialog open={sessionManagerOpen} onOpenChange={setSessionManagerOpen}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-2 text-muted-foreground"
+                  onClick={() => setSessionManagerOpen(true)}
+                  aria-label={t('chat.sessions')}
+                  // Switching mid-reply would show the old session's messages (#1391)
+                  disabled={loadingSessions || isStreaming}
+                >
+                  <Clock className="h-4 w-4" />
+                  <span className="hidden text-xs sm:inline">{t('chat.sessions')}</span>
+                </Button>
+                <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden">
+                  <DialogTitle className="sr-only">{t('chat.sessionsTitle')}</DialogTitle>
+                  <SessionManager
+                    sessions={sessions}
+                    currentSessionId={currentSessionId ?? null}
+                    onCreateSession={(title) => onCreateSession?.(title)}
+                    onSelectSession={(sessionId) => {
+                      onSelectSession(sessionId)
+                      setSessionManagerOpen(false)
+                    }}
+                    onUpdateSession={(sessionId, title) => onUpdateSession?.(sessionId, title)}
+                    onDeleteSession={(sessionId) => onDeleteSession?.(sessionId)}
+                    loadingSessions={loadingSessions}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
+            {onNewChat && (
               <Button
                 variant="ghost"
                 size="sm"
                 className="gap-2 text-muted-foreground"
-                onClick={() => setSessionManagerOpen(true)}
-                // Switching mid-reply would show the old session's messages (#1391)
-                disabled={loadingSessions || isStreaming}
+                onClick={onNewChat}
+                aria-label={t('chat.newChat')}
+                // Clearing mid-reply would drop the answer that is still arriving (#1391)
+                disabled={isStreaming}
               >
-                <Clock className="h-4 w-4" />
-                <span className="text-xs">{t('chat.sessions')}</span>
+                <MessageSquarePlus className="h-4 w-4" />
+                <span className="hidden text-xs sm:inline">{t('chat.newChat')}</span>
               </Button>
-              <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden">
-                <DialogTitle className="sr-only">{t('chat.sessionsTitle')}</DialogTitle>
-                <SessionManager
-                  sessions={sessions}
-                  currentSessionId={currentSessionId ?? null}
-                  onCreateSession={(title) => onCreateSession?.(title)}
-                  onSelectSession={(sessionId) => {
-                    onSelectSession(sessionId)
-                    setSessionManagerOpen(false)
-                  }}
-                  onUpdateSession={(sessionId, title) => onUpdateSession?.(sessionId, title)}
-                  onDeleteSession={(sessionId) => onDeleteSession?.(sessionId)}
-                  loadingSessions={loadingSessions}
-                />
-              </DialogContent>
-            </Dialog>
-          )}
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col min-h-0 p-0">
@@ -352,7 +373,7 @@ function ChatComposer({
             {isStreaming ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-4 w-4" />
+              <SendDirectional className="h-4 w-4" />
             )}
           </Button>
         )}

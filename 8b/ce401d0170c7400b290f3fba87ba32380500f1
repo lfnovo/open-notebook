@@ -1,0 +1,14 @@
+CHANGELOG.md
+  h_b951d72cb60ead 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8bce401d0170c7400b290f3fba87ba32380500f1",
+  "prompts": {},
+  "humans": {
+    "h_b951d72cb60ead": {
+      "author": "Luis Novo <lfnovo@gmail.com>"
+    }
+  }
+}

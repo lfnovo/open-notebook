@@ -19,15 +19,16 @@
  */
 
 /**
- * Parsing rules are copied from `parseSourceReferences()` in
- * `./source-references` on purpose, so a marker rendered by this plugin is
- * exactly a marker the converters would have recognised:
- * - `insight:` stays accepted as an alias for `source_insight:` (some models
- *   emit the short form) and is normalised to the canonical type;
- * - a repeated prefix (`source:source:abc`) is skipped, the id is `abc`;
- * - the `source_insight` alternative comes first so it wins over `insight`.
+ * The one reference pattern, shared with the converters in
+ * `./source-references` so a marker rendered by this plugin is exactly a
+ * marker they recognise: one or more type prefixes, then the id.
+ * - Models sometimes stack prefixes (`source:source:abc`, or
+ *   `insight:source_insight:abc` when they put the short alias before an id
+ *   that already carries its table): all of them are skipped, the id is `abc`.
+ * - Each prefix must be followed by `:`, so `source` never matches the start
+ *   of `source_insight:`; the order of the alternation does not matter.
  */
-const REFERENCE_SOURCE = '(source_insight|insight|note|source):(?:\\1:)*([a-zA-Z0-9_]+)'
+export const REFERENCE_SOURCE = '((?:(?:source_insight|insight|note|source):)+)([a-zA-Z0-9_]+)'
 const MAX_ID_LENGTH = 100
 
 // Sticky patterns: `exec()` must match exactly at `lastIndex`, which is what
@@ -70,8 +71,13 @@ export function citationLabel(type: CitationType): string {
   return type === 'source_insight' ? 'insight' : type
 }
 
-function normalizeType(rawType: string): CitationType {
-  return rawType === 'insight' ? 'source_insight' : (rawType as CitationType)
+/**
+ * The type of a reference is its last prefix, the one written next to the id.
+ * `insight:` is an alias for `source_insight` (some models emit the short form).
+ */
+export function referenceType(prefixes: string): CitationType {
+  const last = prefixes.slice(0, -1).split(':').pop()
+  return (last === 'insight' ? 'source_insight' : last) as CitationType
 }
 
 function linkNode(type: CitationType, id: string): CitationNode {
@@ -105,7 +111,7 @@ function readReferenceAt(value: string, index: number): { type: CitationType; id
   const match = REFERENCE_AT.exec(value)
   if (!match) return null
   if (match[2].length > MAX_ID_LENGTH) return null
-  return { type: normalizeType(match[1]), id: match[2], end: REFERENCE_AT.lastIndex }
+  return { type: referenceType(match[1]), id: match[2], end: REFERENCE_AT.lastIndex }
 }
 
 /**

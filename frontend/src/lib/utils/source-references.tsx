@@ -1,7 +1,7 @@
 import React from 'react'
 import { FileText, Lightbulb, FileEdit } from 'lucide-react'
 
-import { splitCitationsInText } from './remark-citations'
+import { REFERENCE_SOURCE, referenceType, splitCitationsInText } from './remark-citations'
 import { useTranslation } from '@/lib/hooks/use-translation'
 
 export type ReferenceType = 'source' | 'note' | 'source_insight'
@@ -55,21 +55,11 @@ export interface ReferenceData {
   id: string
 }
 
-// One or more type prefixes, then the id. Models sometimes stack prefixes
-// (`source:source:abc`, or `insight:source_insight:abc` when they put the short
-// alias before an id that already carries its table): all of them are skipped.
-// Each prefix must be followed by `:`, so `source` never matches the start of
-// `source_insight:`; the order of the alternation does not matter.
-// A new RegExp per call: the global flag keeps its position in lastIndex.
+// The pattern lives in remark-citations so chat answers and notes read the
+// same markers. A new RegExp per call: the global flag keeps its position in
+// lastIndex.
 function referencePattern(): RegExp {
-  return /((?:(?:source_insight|insight|note|source):)+)([a-zA-Z0-9_]+)/g
-}
-
-// The type of a reference is its last prefix, the one written next to the id.
-// `insight:` is an alias for `source_insight`.
-function referenceType(prefixes: string): ReferenceType {
-  const last = prefixes.slice(0, -1).split(':').pop()
-  return (last === 'insight' ? 'source_insight' : last) as ReferenceType
+  return new RegExp(REFERENCE_SOURCE, 'g')
 }
 
 /**
@@ -89,8 +79,7 @@ export function parseSourceReferences(text: string): ParsedReference[] {
   // This handles references both inside and outside brackets.
   // `insight:` is accepted as an alias for `source_insight` — some models emit the
   // short form — and normalized below so all downstream rendering (icon, link,
-  // click handler) treats it identically. Keep `source_insight` first in the
-  // alternation so it wins over the `insight` alias.
+  // click handler) treats it identically.
   // Stacked prefixes (`source:source:abc`, `insight:source_insight:abc`; some
   // models emit them) are skipped, so the id is `abc`: see referencePattern.
   const pattern = referencePattern()

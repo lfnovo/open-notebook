@@ -14,11 +14,12 @@ re-resolve to a metadata endpoint (while Host/SNI stay on the original host).
 """
 
 import asyncio
+import base64
 import ipaddress
 import socket
 from dataclasses import dataclass, field
 from typing import Any, Dict
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import ParseResult, unquote, urlparse, urlunparse
 
 # AWS's IMDSv6 metadata endpoint. Unlike the IPv4 metadata address
 # (169.254.169.254), this is a Unique Local Address, not link-local, so it is
@@ -140,11 +141,25 @@ async def prepare_pinned_http_target(url: str, provider: str) -> PinnedHttpTarge
     if not hostname:
         raise ValueError("Invalid URL: hostname could not be determined.")
 
+    # Credentials in the URL (http://user:pass@host) go out as an
+    # Authorization: Basic header and are never kept in the pinned URL: httpx
+    # puts the whole URL in its error messages, and callers log or return those
+    # messages, so a failed basic-auth request would otherwise write the
+    # password wherever the error goes.
+    auth_headers = _basic_auth_headers(parsed)
+
     try:
         ip = ipaddress.ip_address(hostname)
         _reject_dangerous_ip(ip, hostname)
-        # Already an IP literal — no rewrite / Host / SNI override needed.
-        return PinnedHttpTarget(url=url.strip())
+        # Already an IP literal — no DNS rewrite / Host / SNI override needed,
+        # but the userinfo still has to come out of the URL.
+        literal_netloc = f"[{hostname}]" if ":" in hostname else hostname
+        if parsed.port is not None:
+            literal_netloc = f"{literal_netloc}:{parsed.port}"
+        return PinnedHttpTarget(
+            url=_rebuild_url(parsed, literal_netloc),
+            headers=auth_headers,
+        )
     except ValueError as ve:
         if "Link-local" in str(ve) or "Invalid URL" in str(ve) or "metadata" in str(ve):
             raise
@@ -173,7 +188,21 @@ async def prepare_pinned_http_target(url: str, provider: str) -> PinnedHttpTarge
         netloc = host_for_url
         host_header = ascii_hostname
 
-    pinned_url = urlunparse(
+    pinned_url = _rebuild_url(parsed, netloc)
+    extensions: Dict[str, Any] = {}
+    if parsed.scheme == "https":
+        extensions["sni_hostname"] = ascii_hostname
+
+    return PinnedHttpTarget(
+        url=pinned_url,
+        headers={"Host": host_header, **auth_headers},
+        extensions=extensions,
+    )
+
+
+def _rebuild_url(parsed: ParseResult, netloc: str) -> str:
+    """Return ``parsed`` with a new netloc; userinfo is never included."""
+    return urlunparse(
         (
             parsed.scheme,
             netloc,
@@ -183,15 +212,15 @@ async def prepare_pinned_http_target(url: str, provider: str) -> PinnedHttpTarge
             parsed.fragment,
         )
     )
-    extensions: Dict[str, Any] = {}
-    if parsed.scheme == "https":
-        extensions["sni_hostname"] = ascii_hostname
 
-    return PinnedHttpTarget(
-        url=pinned_url,
-        headers={"Host": host_header},
-        extensions=extensions,
-    )
+
+def _basic_auth_headers(parsed: ParseResult) -> Dict[str, str]:
+    """Turn URL userinfo into an Authorization: Basic header, if present."""
+    if parsed.username is None and parsed.password is None:
+        return {}
+    credentials = f"{unquote(parsed.username or '')}:{unquote(parsed.password or '')}"
+    token = base64.b64encode(credentials.encode("utf-8")).decode("ascii")
+    return {"Authorization": f"Basic {token}"}
 
 
 async def _resolve_safe_ips(hostname: str) -> list[str]:

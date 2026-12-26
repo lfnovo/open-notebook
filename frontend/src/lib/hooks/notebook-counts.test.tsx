@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useNotebooks } from './use-notebooks'
 import { useCreateNote, useDeleteNote } from './use-notes'
+import { useSaveInsightAsNote } from './use-insights'
 import {
   useAddSourcesToNotebook,
   useCreateSource,
@@ -14,10 +15,12 @@ import {
 const notebooksApi = vi.hoisted(() => ({ list: vi.fn(), addSource: vi.fn(), removeSource: vi.fn() }))
 const notesApi = vi.hoisted(() => ({ create: vi.fn(), delete: vi.fn() }))
 const sourcesApi = vi.hoisted(() => ({ create: vi.fn(), delete: vi.fn() }))
+const insightsApi = vi.hoisted(() => ({ saveAsNote: vi.fn() }))
 
 vi.mock('@/lib/api/notebooks', () => ({ notebooksApi }))
 vi.mock('@/lib/api/notes', () => ({ notesApi }))
 vi.mock('@/lib/api/sources', () => ({ sourcesApi }))
+vi.mock('@/lib/api/insights', () => ({ insightsApi }))
 vi.mock('@/lib/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 type Counts = { source_count: number; note_count: number }
@@ -43,6 +46,14 @@ const cases: { name: string; useChange: () => () => Promise<unknown>; expected: 
     useChange: () => {
       const m = useCreateNote()
       return () => m.mutateAsync({ content: 'Tomatoes need sun', notebook_id: 'notebook:garden' })
+    },
+    expected: { source_count: 1, note_count: 2 },
+  },
+  {
+    name: 'an insight is saved as a note',
+    useChange: () => {
+      const m = useSaveInsightAsNote()
+      return () => m.mutateAsync({ insightId: 'source_insight:1', notebookId: 'notebook:garden' })
     },
     expected: { source_count: 1, note_count: 2 },
   },
@@ -99,6 +110,7 @@ describe('notebook counts after changing notes and sources', () => {
     const sourceGone = async () => { server.source_count -= 1 }
     notesApi.create.mockImplementation(async () => { server.note_count += 1; return { id: 'note:2' } })
     notesApi.delete.mockImplementation(async () => { server.note_count -= 1 })
+    insightsApi.saveAsNote.mockImplementation(async () => { server.note_count += 1; return { id: 'note:3' } })
     sourcesApi.create.mockImplementation(async () => { await sourceAdded(); return { id: 'source:new' } })
     sourcesApi.delete.mockImplementation(sourceGone)
     notebooksApi.addSource.mockImplementation(sourceAdded)

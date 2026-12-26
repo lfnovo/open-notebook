@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import { sourcesApi, type SourceSortField } from '@/lib/api/sources'
+import { QUERY_KEYS } from '@/lib/api/query-client'
 import { SourceListResponse } from '@/lib/types/api'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -34,6 +36,7 @@ export default function SourcesPage() {
     source: null
   })
   const router = useRouter()
+  const queryClient = useQueryClient()
   const tableRef = useRef<HTMLTableElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const offsetRef = useRef(0)
@@ -271,6 +274,7 @@ export default function SourcesPage() {
 
     try {
       await sourcesApi.delete(deleteDialog.source.id)
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notebooks }) // card counts
       toast.success(t('sources.deleteSuccess'))
       // Remove the deleted source from the list
       setSources(prev => prev.filter(s => s.id !== deleteDialog.source?.id))

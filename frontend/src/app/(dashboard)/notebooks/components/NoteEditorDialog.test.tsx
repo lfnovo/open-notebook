@@ -4,12 +4,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NoteEditorDialog } from './NoteEditorDialog'
 import { useNote } from '@/lib/hooks/use-notes'
 
+const { updateNote } = vi.hoisted(() => ({ updateNote: vi.fn() }))
+
 // useTranslation is mocked globally in setup.ts (t returns the key string)
 
 vi.mock('@/lib/hooks/use-notes', () => ({
   useNote: vi.fn(),
   useCreateNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useUpdateNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useUpdateNote: () => ({ isPending: false, mutateAsync: updateNote }),
 }))
 
 vi.mock('@/components/ui/markdown-editor', () => ({
@@ -230,6 +232,27 @@ describe('NoteEditorDialog', () => {
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
     expect(screen.queryByText('notebooks.unsavedNoteTitle')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['cleared', '', 'sources.untitledNote'],
+    ['renamed', 'Renamed note', 'Renamed note'],
+  ])('saves a %s title', async (_action, title, shown) => {
+    renderLoadedNote()
+
+    fireEvent.click(screen.getByRole('button', { name: 'My note' }))
+    const titleInput = screen.getByDisplayValue('My note')
+    fireEvent.change(titleInput, { target: { value: title } })
+    fireEvent.keyDown(titleInput, { key: 'Enter' })
+    expect(await screen.findByRole('button', { name: shown })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'sources.saveNote' }))
+
+    await waitFor(() =>
+      expect(updateNote).toHaveBeenCalledWith({
+        id: 'note:note-1',
+        data: { title, content: 'Note body' },
+      })
+    )
   })
 
   it('warns the browser on unload only while there are unsaved edits', () => {

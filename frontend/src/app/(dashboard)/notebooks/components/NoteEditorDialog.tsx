@@ -119,7 +119,8 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
       await updateNote.mutateAsync({
         id: noteIdWithPrefix,
         data: {
-          title: data.title || undefined,
+          // Send a cleared title as-is so the clear persists.
+          title: data.title,
           content: data.content,
         },
       })

@@ -1,6 +1,5 @@
-import { format, formatDistanceStrict } from 'date-fns'
+import { format, formatDistance, formatDistanceStrict } from 'date-fns'
 import { describe, expect, it } from 'vitest'
-import { format, formatDistance } from 'date-fns'
 import { enUS, it as itLocale } from 'date-fns/locale'
 
 import { languages } from '@/lib/locales'

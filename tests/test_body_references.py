@@ -26,10 +26,7 @@ def assert_missing(response, detail="missing record"):
 def test_embed_missing_item(client, model, async_processing):
     item_type = model.lower()
     with (
-        patch(
-            "api.routers.embedding.CommandService.submit_command_job",
-            return_value="cmd",
-        ) as submit,
+        patch("open_notebook.domain.notebook.submit_command") as submit,
         patch("api.routers.embedding.model_manager.get_embedding_model"),
         patch(
             f"api.routers.embedding.{model}.get",
@@ -44,7 +41,7 @@ def test_embed_missing_item(client, model, async_processing):
                 "async_processing": async_processing,
             },
         )
-    submit.assert_not_awaited()
+    submit.assert_not_called()
     assert_missing(response, f"{item_type} not found")
 
 
@@ -58,7 +55,7 @@ def test_embed_invalid_prefix(client, item_type, item_id, async_processing):
         patch("api.routers.embedding.model_manager.get_embedding_model") as get_model,
         patch("api.routers.embedding.Source.get") as get_source,
         patch("api.routers.embedding.Note.get") as get_note,
-        patch("api.routers.embedding.CommandService.submit_command_job") as submit,
+        patch("open_notebook.domain.notebook.submit_command") as submit,
     ):
         response = client.post(
             "/api/embed",

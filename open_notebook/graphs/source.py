@@ -278,10 +278,23 @@ async def content_process(state: SourceState) -> dict:
                 # #567 for the same class of bug fixed for embeddings).
                 from open_notebook.ai.key_provider import provision_provider_keys
 
-                await provision_provider_keys(
-                    stt_model.provider,
-                    credential=await stt_model.get_credential_obj(),
-                )
+                credential = await stt_model.get_credential_obj()
+                if stt_model.provider == "gradium":
+                    # Provisioning writes the key and base URL separately and
+                    # keeps a stale GRADIUM_BASE_URL when the credential has
+                    # none, which would send this key to another endpoint.
+                    # Set both, as one resolved pair.
+                    from open_notebook.ai.gradium import resolve_gradium_config
+
+                    resolved = await resolve_gradium_config(
+                        credential.to_esperanto_config() if credential else {}
+                    )
+                    os.environ["GRADIUM_API_KEY"] = resolved["api_key"]
+                    os.environ["GRADIUM_BASE_URL"] = resolved["base_url"]
+                else:
+                    await provision_provider_keys(
+                        stt_model.provider, credential=credential
+                    )
                 logger.debug(
                     f"Using speech-to-text model: {stt_model.provider}/{stt_model.name}"
                 )

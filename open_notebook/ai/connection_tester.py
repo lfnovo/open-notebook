@@ -6,6 +6,7 @@ by making minimal API calls to each provider, and to test individual model
 configurations end-to-end.
 """
 
+import asyncio
 import io
 import json
 import os
@@ -333,6 +334,7 @@ DEFAULT_TEST_VOICES = {
     "openai_compatible": "alloy",
     "deepgram": "aura-2-thalia-en",
     "xai": "eve",
+    "gradium": "Bla6SbVMczYnOhfK",  # public catalog voice (Marlowe, en-US)
 }
 
 
@@ -479,6 +481,76 @@ _MODEL_UNAVAILABLE_MARKERS = (
 )
 
 
+async def _test_gradium_connection(
+    api_key: Optional[str], base_url: Optional[str] = None
+) -> Tuple[bool, str]:
+    """Check a Gradium API key against the REST API (no credits spent)."""
+    from open_notebook.ai.gradium import api_root
+
+    if not api_key:
+        return False, "No API key configured"
+    try:
+        url = f"{api_root(base_url)}/usages/credits"
+        target = await prepare_pinned_http_target(url, "gradium")
+        headers = dict(target.headers)
+        headers["x-api-key"] = api_key
+        async with httpx.AsyncClient(
+            timeout=10.0, verify=httpx_verify_setting()
+        ) as client:
+            response = await client.get(
+                target.url, headers=headers, extensions=target.extensions
+            )
+        if response.status_code == 200:
+            return True, "Connection successful"
+        if response.status_code in (401, 403):
+            return False, "Invalid API key"
+        return False, f"Server returned status {response.status_code}"
+    except ValueError as e:
+        return False, str(e)
+    except httpx.ConnectError:
+        return False, "Cannot connect to server. Check the URL is correct."
+    except httpx.TimeoutException:
+        return False, "Connection timed out. Check if server is accessible."
+    except Exception as e:
+        return False, f"Connection error: {str(e)[:100]}"
+
+
+_FULL_DUPLEX_TEST_TIMEOUT_S = 90.0
+
+
+async def _test_gradium_full_duplex(esp_model, model_name: str) -> Tuple[bool, str]:
+    """Voice a two-line dialogue: proves access to Full-Duplex TTS,
+    which single-voice speech does not exercise."""
+    from esperanto.providers.tts.gradium import GradiumTextToSpeechModel
+
+    from open_notebook.ai.gradium import TEST_DIALOGUE_VOICE_IDS
+
+    if not isinstance(esp_model, GradiumTextToSpeechModel):
+        return False, "Model type mismatch: expected a Gradium text-to-speech model"
+    try:
+        # A request handler waits on this: bound it end to end, whatever the
+        # server sends.
+        response = await asyncio.wait_for(
+            esp_model.agenerate_multi_speaker_speech(
+                # Full-Duplex TTS needs two speakers at least.
+                "S0: Hello from Open Notebook.\nS1: Hi there.",
+                [
+                    {"speaker": f"S{i}", "voice": voice}
+                    for i, voice in enumerate(TEST_DIALOGUE_VOICE_IDS)
+                ],
+                model_name=model_name,
+                idle_timeout=30,
+                # Two short lines: anything near this long means a broken endpoint.
+                max_audio_seconds=15,
+                capacity_retries=0,
+            ),
+            timeout=_FULL_DUPLEX_TEST_TIMEOUT_S,
+        )
+    except asyncio.TimeoutError:
+        return False, f"No answer within {_FULL_DUPLEX_TEST_TIMEOUT_S:.0f}s"
+    return True, f"Audio generated: {len(response.audio_data)} bytes"
+
+
 def classify_provider_test_error(error_msg: str) -> Tuple[bool, str]:
     """Classify a provider connection-test exception into (success, message).
 
@@ -557,6 +629,11 @@ async def test_individual_model(model) -> Tuple[bool, str]:
                     False,
                     f"Model type mismatch: expected a text-to-speech model, got {type(esp_model).__name__}",
                 )
+            from open_notebook.ai.gradium import is_full_duplex
+
+            if is_full_duplex(model.provider, model.name):
+                return await _test_gradium_full_duplex(esp_model, model.name)
+
             # For ElevenLabs, look up first available voice (API uses voice_id, not name)
             voice = DEFAULT_TEST_VOICES.get(model.provider)
             if not voice and hasattr(esp_model, "available_voices"):

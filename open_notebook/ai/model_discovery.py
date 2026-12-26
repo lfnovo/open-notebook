@@ -681,6 +681,26 @@ async def discover_deepgram_models() -> List[DiscoveredModel]:
     return discovered
 
 
+async def discover_gradium_models() -> List[DiscoveredModel]:
+    """Gradium's known models, from esperanto's static discovery.
+
+    Gradium has no model-listing API: text-to-speech offers the one-voice
+    ``default`` model and ``full-duplex-tts`` (a whole podcast dialogue in one
+    session, ADR-0XX); speech-to-text offers ``default``.
+    """
+    if not os.environ.get("GRADIUM_API_KEY"):
+        return []
+
+    from esperanto import AIFactory
+
+    models = await asyncio.to_thread(AIFactory.get_provider_models, "gradium")
+    return [
+        DiscoveredModel(name=m.id, provider="gradium", model_type=m.type)
+        for m in models
+        if m.type in ("text_to_speech", "speech_to_text")
+    ]
+
+
 async def discover_cohere_models() -> List[DiscoveredModel]:
     """Discover Cohere models via esperanto's static discovery.
 
@@ -937,6 +957,7 @@ PROVIDER_DISCOVERY_FUNCTIONS = {
     "voyage": discover_voyage_models,
     "elevenlabs": discover_elevenlabs_models,
     "deepgram": discover_deepgram_models,
+    "gradium": discover_gradium_models,
     "openai_compatible": discover_openai_compatible_models,
     "anthropic_compatible": discover_anthropic_compatible_models,
     "dashscope": discover_dashscope_models,

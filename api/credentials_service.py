@@ -16,6 +16,7 @@ from pydantic import SecretStr
 
 from api.models import CredentialResponse, validate_url_key_provider_required_fields
 from open_notebook.ai.connection_tester import normalize_anthropic_compatible_base_url
+from open_notebook.ai.gradium import FULL_DUPLEX_MODEL
 from open_notebook.ai.model_discovery import (
     ANTHROPIC_FALLBACK_MODELS,
     audio_seed,
@@ -24,6 +25,7 @@ from open_notebook.ai.model_discovery import (
 )
 from open_notebook.ai.provider_registry import PROVIDERS
 from open_notebook.domain.credential import Credential
+from open_notebook.exceptions import InvalidInputError
 from open_notebook.utils.encryption import (
     DEFAULT_ENCRYPTION_KEY,
     PBKDF2_MARKER,
@@ -271,6 +273,7 @@ async def test_credential(credential_id: str) -> dict:
             _is_vertex_credentials_file_error,
             _test_anthropic_compatible_connection,
             _test_azure_connection,
+            _test_gradium_connection,
             _test_ollama_connection,
             _test_openai_compatible_connection,
             classify_provider_test_error,
@@ -318,6 +321,14 @@ async def test_credential(credential_id: str) -> dict:
             api_key = config.get("api_key")
             success, message = await _test_openai_compatible_connection(
                 base_url, api_key
+            )
+            return {"provider": provider, "success": success, "message": message}
+
+        if provider == "gradium":
+            # Check the key against the REST API without spending credits
+            # (building an Esperanto model only checks the key's format).
+            success, message = await _test_gradium_connection(
+                config.get("api_key"), config.get("base_url")
             )
             return {"provider": provider, "success": success, "message": message}
 
@@ -460,6 +471,9 @@ async def discover_with_config(provider: str, config: dict) -> List[dict]:
             "whisper-base",
             "whisper-tiny",
         ],
+        # Gradium: "default" exists for both text-to-speech and
+        # speech-to-text (the type is chosen when registering).
+        "gradium": ["default", FULL_DUPLEX_MODEL],
     }
 
     if provider in STATIC_MODELS:
@@ -808,6 +822,16 @@ async def register_models(credential_id: str, models_data: list) -> dict:
         {"provider": cred.provider.lower()},
     )
     existing_keys = {(m["name"], m["type"]) for m in existing_models}
+
+    if cred.provider.lower() == "gradium":
+        # Discovery lists Gradium names without types (and "default" exists
+        # for both modalities), so check every pair before saving any.
+        from open_notebook.ai.gradium import model_type_problem
+
+        for model_data in models_data:
+            problem = model_type_problem(model_data.name, model_data.model_type)
+            if problem:
+                raise InvalidInputError(problem)
 
     created = 0
     existing = 0

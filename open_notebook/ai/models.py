@@ -250,6 +250,11 @@ class ModelManager:
             provider, config = await resolve_anthropic_compatible_config(
                 config, **kwargs
             )
+        elif model.provider == "gradium":
+            from open_notebook.ai.gradium import resolve_gradium_config
+
+            config = {**await resolve_gradium_config(config), **kwargs}
+            provider = "gradium"
         else:
             config.update(kwargs)
             # DB stores underscores but Esperanto expects hyphens.

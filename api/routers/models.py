@@ -224,6 +224,13 @@ async def create_model(model_data: ModelCreate):
                 detail=f"Invalid model type. Must be one of: {valid_types}",
             )
 
+        if model_data.provider.lower() == "gradium":
+            from open_notebook.ai.gradium import model_type_problem
+
+            problem = model_type_problem(model_data.name, model_data.type)
+            if problem:
+                raise HTTPException(status_code=400, detail=problem)
+
         # Check for duplicate model name under the same provider and type (case-insensitive)
         from open_notebook.database.repository import repo_query
 
@@ -414,6 +421,7 @@ async def get_provider_availability():
             "voyage": "VOYAGE_API_KEY",
             "elevenlabs": "ELEVENLABS_API_KEY",
             "deepgram": "DEEPGRAM_API_KEY",
+            "gradium": "GRADIUM_API_KEY",
             "ollama": "OLLAMA_API_BASE",
             "omlx": "OMLX_API_BASE",
             "dashscope": "DASHSCOPE_API_KEY",

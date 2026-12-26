@@ -2098,6 +2098,7 @@ dependencies = [
     { name = "esperanto" },
     { name = "fastapi" },
     { name = "httpx", extra = ["socks"] },
+    { name = "imageio-ffmpeg" },
     { name = "langchain" },
     { name = "langchain-anthropic" },
     { name = "langchain-core" },
@@ -2120,6 +2121,7 @@ dependencies = [
     { name = "tiktoken" },
     { name = "tomli" },
     { name = "uvicorn" },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -2145,6 +2147,7 @@ requires-dist = [
     { name = "esperanto", specifier = "==2.28.0" },
     { name = "fastapi", specifier = ">=0.104.0" },
     { name = "httpx", extras = ["socks"], specifier = ">=0.27.0" },
+    { name = "imageio-ffmpeg", specifier = ">=0.6.0" },
     { name = "langchain", specifier = ">=1.3.9,<2" },
     { name = "langchain-anthropic", specifier = ">=1.4.6,<2" },
     { name = "langchain-core", specifier = ">=1.4.6,<2" },
@@ -2167,6 +2170,7 @@ requires-dist = [
     { name = "tiktoken", specifier = ">=0.12.0" },
     { name = "tomli", specifier = ">=2.0.2" },
     { name = "uvicorn", specifier = ">=0.24.0" },
+    { name = "websockets", specifier = ">=13.0" },
 ]
 
 [package.metadata.requires-dev]

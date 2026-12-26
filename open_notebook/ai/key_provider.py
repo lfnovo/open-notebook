@@ -61,6 +61,9 @@ PROVIDER_CONFIG = {
     "deepgram": {
         "env_var": "DEEPGRAM_API_KEY",
     },
+    "gradium": {
+        "env_var": "GRADIUM_API_KEY",
+    },
     # URL-based providers
     "ollama": {
         "env_var": "OLLAMA_API_BASE",

@@ -189,6 +189,7 @@ Thanks to the [Esperanto](https://github.com/lfnovo/esperanto) library, we suppo
 | Voyage       | ❌          | ✅               | ❌             | ❌             |
 | ElevenLabs   | ❌          | ❌               | ✅             | ✅             |
 | Deepgram     | ❌          | ❌               | ✅             | ✅             |
+| Gradium      | ❌          | ❌               | ✅             | ✅             |
 | Ollama       | ✅          | ✅               | ❌             | ❌             |
 | oMLX         | ✅          | ✅               | ❌             | ❌             |
 | Azure OpenAI | ✅          | ✅               | ✅             | ✅             |

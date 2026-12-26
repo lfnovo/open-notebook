@@ -56,6 +56,18 @@ rapid-mlx serve qwen3.5-4b-4bit --port 8081
 
 Base URL `http://host.docker.internal:8081/v1` (Open Notebook in Docker) or `http://localhost:8081/v1` (from source). With Docker Desktop, also pass `--trusted-hosts host.docker.internal localhost 127.0.0.1`, because Rapid-MLX rejects unknown `Host` headers by default. No API key unless the server was started with `--api-key`. See [Rapid-MLX's Open Notebook guide](https://rapidmlx.com/docs/frontends/#open-notebook) for remote hosts and embeddings.
 
+## dory2-metal
+
+[dory2-metal](https://github.com/maralski/dory2-metal) runs NVIDIA's Nemotron-Labs-Dory2.0-4B on the GPU of an Apple Silicon Mac:
+
+```bash
+brew install maralski/tap/dory2-metal
+dory pull    # downloads 8.2 GB, keeps 4 GB
+dory serve   # port 8427
+```
+
+Base URL `http://host.docker.internal:8427/v1` (Open Notebook in Docker) or `http://localhost:8427/v1` (from source). No API key. **Discover Models** lists `dory2-4b` and `dory2-4b-k1` to `dory2-4b-k4`: the same model, with its middle layers run one to four times per token. `dory2-4b-k1` answers fastest and suits transformations; `dory2-4b` uses all four. It is a language model only, so embeddings need another provider. The server answers one request at a time and the others wait. With `OPEN_NOTEBOOK_WORKER_MAX_TASKS=1`, background jobs run one at a time too, and further jobs stay queued until the running one is done; chat requests are not limited by it. How to set it: [Advanced → Worker concurrency](advanced.md#worker-concurrency).
+
 ## vLLM
 
 ```bash

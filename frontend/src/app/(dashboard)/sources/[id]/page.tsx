@@ -59,6 +59,7 @@ export default function SourceDetailPage() {
             isStreaming={chat.isStreaming}
             contextIndicators={chat.contextIndicators}
             onSendMessage={(message, model) => chat.sendMessage(message, model)}
+            onStop={chat.cancelStreaming}
             modelOverride={chat.currentSession?.model_override ?? chat.pendingModelOverride ?? undefined}
             onModelChange={(model) => chat.setModelOverride(model ?? null)}
             sessions={chat.sessions}

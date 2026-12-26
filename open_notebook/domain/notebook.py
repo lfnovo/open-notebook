@@ -776,6 +776,16 @@ class Note(ObjectModel):
             Optional[str]: The command_id if embedding was submitted, None
                 otherwise (either no content to embed, or submission failed)
         """
+        # SurrealDB would store the NUL byte but could never read the note back.
+        # Checked here and not in a field validator, which would also run on
+        # load and make existing notes with a NUL byte even harder to reach.
+        for text in (self.title, self.content):
+            if text and "\x00" in text:
+                raise InvalidInputError(
+                    "Note contains a NUL byte (\\x00), which the database can't store. "
+                    "Remove it and try again."
+                )
+
         # Call parent save (without embedding)
         await super().save()
 

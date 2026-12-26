@@ -2,13 +2,14 @@ from typing import Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from loguru import logger
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from open_notebook.database.repository import repo_query
 from open_notebook.exceptions import (
     InvalidInputError,
     OpenNotebookError,
     as_name_conflict,
+    invalid_input,
     name_conflict,
 )
 from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
@@ -189,6 +190,8 @@ async def create_episode_profile(profile_data: EpisodeProfileCreate):
         raise
     except OpenNotebookError:
         raise
+    except ValidationError as e:
+        raise invalid_input(e, "episode profile") from e
     except Exception as e:
         conflict = as_name_conflict(e, "episode profile", profile_data.name)
         if conflict is not None:
@@ -230,6 +233,8 @@ async def update_episode_profile(profile_id: str, profile_data: EpisodeProfileCr
         raise
     except OpenNotebookError:
         raise
+    except ValidationError as e:
+        raise invalid_input(e, "episode profile") from e
     except Exception as e:
         conflict = as_name_conflict(e, "episode profile", profile_data.name)
         if conflict is not None:

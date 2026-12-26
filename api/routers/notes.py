@@ -78,7 +78,8 @@ async def create_note(note_data: NoteCreate):
                     "prompt": prompt,
                 }
             )
-            title = result.get("output", "Untitled Note")
+            # Nobody typed this title, so clean it instead of refusing the note
+            title = result.get("output", "Untitled Note").replace("\x00", "")
 
         # Validate note_type
         note_type: Optional[Literal["human", "ai"]] = None

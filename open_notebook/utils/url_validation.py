@@ -41,6 +41,35 @@ class PinnedHttpTarget:
     extensions: Dict[str, Any] = field(default_factory=dict)
 
 
+def merge_pinned_headers(
+    headers: Dict[str, str], target: PinnedHttpTarget
+) -> Dict[str, str]:
+    """Merge a caller's headers with a pinned target's, one precedence rule.
+
+    The target's ``Host`` (and any other pinning header) wins, but an
+    ``Authorization`` the caller set explicitly — typically
+    ``Bearer <api_key>`` — wins over the ``Authorization: Basic`` derived
+    from URL userinfo: only one Authorization header can go out, and the
+    explicitly configured API key is the credential the connection test
+    already validates with. Userinfo still fills Authorization when the
+    caller set none, and it coexists with non-Authorization key headers
+    (``x-api-key``, ``api-key``), so a basic-auth reverse proxy in front of
+    such a provider keeps working.
+    """
+    merged = dict(headers)
+    caller_has_authorization = any(name.lower() == "authorization" for name in merged)
+    for name, value in target.headers.items():
+        if name.lower() == "authorization" and caller_has_authorization:
+            continue
+        # Header names are case-insensitive: a caller's lowercase "host"
+        # must not survive alongside the pinned "Host" (httpx would send
+        # both, and which one wins downstream is undefined).
+        for existing in [k for k in merged if k.lower() == name.lower()]:
+            del merged[existing]
+        merged[name] = value
+    return merged
+
+
 async def validate_url(url: str, provider: str) -> None:
     """
     Validate URL format for API endpoints.

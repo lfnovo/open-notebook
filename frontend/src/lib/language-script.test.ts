@@ -47,7 +47,7 @@ describe('document language before hydration', () => {
       expect(await detectLanguage()).toBe(language)
     }
   })
-  it.each([['ar', 'ar-SA', 'rtl'], ['fa', 'fa-IR', 'rtl'], ['fr', 'fr-FR', 'ltr']])(
+  it.each([['ar', 'ar-SA', 'rtl'], ['fa', 'fa-IR', 'rtl'], ['fr', 'fr-FR', 'ltr'], ['ko', 'ko-KR', 'ltr']])(
     'uses the available translation for regionless %s', async (saved, language, direction) => {
       localStorage.setItem('i18nextLng', saved)
       new Function(languageScript)()
@@ -60,6 +60,7 @@ describe('document language before hydration', () => {
     ['ar-EG', 'ar-SA', 'rtl'], ['ar-AE', 'ar-SA', 'rtl'],
     ['ar-SA-u-nu-arab', 'ar-SA', 'rtl'], ['ar-EG-u-nu-latn', 'ar-SA', 'rtl'],
     ['fa-AF', 'fa-IR', 'rtl'], ['fr-CA', 'fr-FR', 'ltr'], ['pt-PT', 'pt-BR', 'ltr'],
+    ['ko-KR', 'ko-KR', 'ltr'], ['ko-KR-u-nu-latn', 'ko-KR', 'ltr'],
     // Two Chinese variants are registered, so a region alone does not pick one.
     ['zh-HK', 'en-US', 'ltr'], ['he-IL', 'en-US', 'ltr'],
   ])('resolves regional or extended preference %s to %s on startup and detection', async (preference, language, direction) => {
@@ -100,11 +101,11 @@ describe('document language before hydration', () => {
   })
 
   it.each([
-    [['ko-KR', 'fr-FR'], 'fr-FR', 'ltr'],
-    [['ko-KR', 'ar-EG', 'fr-FR'], 'ar-SA', 'rtl'],
+    [['fi-FI', 'fr-FR'], 'fr-FR', 'ltr'],
+    [['fi-FI', 'ar-EG', 'fr-FR'], 'ar-SA', 'rtl'],
     // A region alone does not pick a Chinese variant, so the next entry decides.
     [['zh-HK', 'pt-PT'], 'pt-BR', 'ltr'],
-    [['ko-KR', 'he-IL'], 'en-US', 'ltr'],
+    [['fi-FI', 'he-IL'], 'en-US', 'ltr'],
   ])('skips unsupported browser preferences in %j and uses %s', async (languages, language, direction) => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages)
     new Function(languageScript)()
@@ -114,7 +115,7 @@ describe('document language before hydration', () => {
   })
 
   it('uses the browser preference when the saved language has no translation', async () => {
-    localStorage.setItem('i18nextLng', 'ko-KR')
+    localStorage.setItem('i18nextLng', 'fi-FI')
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-CA', 'en-US'])
     new Function(languageScript)()
     expect(document.documentElement.lang).toBe('fr-FR')

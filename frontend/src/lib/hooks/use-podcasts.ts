@@ -5,7 +5,11 @@ import { podcastsApi, EpisodeProfileInput, SpeakerProfileInput } from '@/lib/api
 import { QUERY_KEYS } from '@/lib/api/query-client'
 import { useToast } from '@/lib/hooks/use-toast'
 import { useTranslation } from '@/lib/hooks/use-translation'
-import { getApiErrorKey, getApiErrorMessage } from '@/lib/utils/error-handler'
+import {
+  getApiErrorKey,
+  getApiErrorMessage,
+  isNotFoundError,
+} from '@/lib/utils/error-handler'
 
 import {
   ACTIVE_EPISODE_STATUSES,
@@ -54,11 +58,14 @@ const unfinishedJobs = new Set<string>()
 
 async function fetchEpisodes() {
   // Check the jobs before reading the list: once a job has finished, the list
-  // read after it is final. A failed check keeps the job for the next poll.
+  // read after it is final. A failed check keeps the job for the next poll, but
+  // a 404 means the job no longer exists, so following it cannot change anything.
   const finishedJobs: string[] = []
   await Promise.all(
     [...unfinishedJobs].map(async (jobId) => {
-      const status = await podcastsApi.getJobStatus(jobId).catch(() => 'new')
+      const status = await podcastsApi
+        .getJobStatus(jobId)
+        .catch((error: unknown) => (isNotFoundError(error) ? 'not-found' : 'new'))
       if (status !== 'new' && status !== 'running') {
         finishedJobs.push(jobId)
       }

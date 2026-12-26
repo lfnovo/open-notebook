@@ -125,6 +125,19 @@ describe('podcast episode list polling', () => {
     expect(shown(result)).toEqual(['episode:1 completed'])
   })
 
+  it('stops following a job whose status check answers 404', async () => {
+    const { result } = renderPodcasts()
+    await wait(100)
+    api.getJobStatus.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 404 },
+    })
+    await generate(result)
+
+    expect(api.getJobStatus).toHaveBeenCalledTimes(1)
+    await expectNoMorePolling()
+  })
+
   it('stops when the job fails before creating an episode', async () => {
     const { result } = renderPodcasts()
     await wait(100)

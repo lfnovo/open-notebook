@@ -333,7 +333,7 @@ export function createReferenceLinkComponent(
           className="text-primary hover:underline cursor-pointer inline font-medium"
           type="button"
         >
-          <IconComponent className="h-3 w-3 inline mr-1" aria-hidden="true" />
+          <IconComponent className="h-3 w-3 inline me-1" aria-hidden="true" />
           {children}
         </button>
       )
@@ -453,11 +453,13 @@ const PROTECTED_IN_PREVIEW = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\]\([^)\n]
  * Replace citation markers with their compact label, for surfaces that render
  * plain text and cannot host a link (e.g. the note card preview).
  *
- * `[source:abc123]` / `source:abc123` → `[source]`, `[note:xyz]` → `[note]`,
+ * `[source:abc123]` / `[note:xyz]` → `[source]`, `[note]`,
  * `[source_insight:x]` → `[insight]`. Ordinary brackets (`[see above]`) and
- * everything else are left untouched. Uses the same splitter as the remark
- * plugin, so the plain-text preview and the rendered note never disagree about
- * what counts as a citation.
+ * everything else are left untouched - including unbracketed tokens such as
+ * `source:Wikipedia`, which are the note author's own prose here exactly as in
+ * the editor preview. Uses the same splitter and the same option as the remark
+ * plugin, so the card preview and the editor preview never disagree about what
+ * counts as a citation.
  *
  * @param text - Plain text that may contain citation markers
  * @returns the text with compact markers
@@ -492,7 +494,9 @@ function compactPlainText(
   text: string,
   labelFor?: (type: ReferenceType) => string
 ): string {
-  const nodes = splitCitationsInText(text)
+  // Bracketed citations only, matching the note editor preview: the card shows
+  // the note's own prose, so `source:Wikipedia` must survive here too.
+  const nodes = splitCitationsInText(text, { bareReferences: false })
   if (!nodes) return text
 
   return nodes

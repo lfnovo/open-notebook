@@ -30,6 +30,8 @@ import { compactReferenceMarkers, citationTypeLabel, type ReferenceType } from '
 import { useModalManager } from '@/lib/hooks/use-modal-manager'
 
 interface NotesColumnProps {
+  /** False on the mobile tabs: the desktop collapse preference does not apply there. */
+  collapsible?: boolean
   notes?: NoteResponse[]
   isLoading: boolean
   notebookId: string
@@ -44,7 +46,8 @@ export function NotesColumn({
   notebookId,
   contextSelections,
   onContextModeChange,
-  onBulkContextModeChange
+  onBulkContextModeChange,
+  collapsible = true,
 }: NotesColumnProps) {
   const { t, language } = useTranslation()
   const [editorOpen, setEditorOpen] = useState(false)
@@ -71,7 +74,8 @@ export function NotesColumn({
   )
 
   // Collapsible column state
-  const { notesCollapsed, toggleNotes } = useNotebookColumnsStore()
+  const { notesCollapsed: storedNotesCollapsed, toggleNotes } = useNotebookColumnsStore()
+  const notesCollapsed = collapsible && storedNotesCollapsed
   const notesLabel = t('common.notes')
   const collapseButton = useMemo(
     () => createCollapseButton(toggleNotes, notesLabel),
@@ -121,7 +125,7 @@ export function NotesColumn({
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="sm" className="text-muted-foreground" title={t('sources.bulkContext')}>
                         <ListChecks className="h-4 w-4" />
-                        <ChevronDown className="h-4 w-4 ml-1" />
+                        <ChevronDown className="h-4 w-4 ms-1" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -135,7 +139,7 @@ export function NotesColumn({
                   </DropdownMenu>
                 )}
                 <Button size="sm" onClick={() => handleOpenEditor()}>
-                  <Plus className="h-4 w-4 mr-2" />
+                  <Plus className="h-4 w-4 me-2" />
                   {t('common.writeNote')}
                 </Button>
                 {collapseButton}
@@ -214,7 +218,7 @@ export function NotesColumn({
                               }}
                               className="text-destructive focus:text-destructive"
                             >
-                              <Trash2 className="h-4 w-4 mr-2" />
+                              <Trash2 className="h-4 w-4 me-2" />
                               {t('notebooks.deleteNote')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>

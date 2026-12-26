@@ -57,5 +57,7 @@ What this makes easier, what it makes harder, what to watch. (bullets)
 | [ADR-014](ADR-014-same-host-cors-without-password.md) | Same-host CORS default when no password is set | Accepted |
 | [ADR-015](ADR-015-graph-streamed-chat-turns.md) | Chat turns stream from inside the graph, over an async bridge to the SQLite checkpointer | Accepted |
 | [ADR-016](ADR-016-citation-rendering-remark-plugin.md) | Citations render through one remark plugin, not per-surface string pre-processing | Accepted |
+| [ADR-017](ADR-017-document-language-direction.md) | The UI language and direction are applied to the root document | Accepted |
+| [ADR-018](ADR-018-rtl-layout-mirroring.md) | Layouts mirror through logical utilities and the direction context | Accepted |
 | [PDR-001](PDR-001-single-user-first.md) | Single-user first; don't preclude multi-user | Accepted |
 | [PDR-002](PDR-002-provider-agnostic-core.md) | Provider-agnostic core by default | Accepted |

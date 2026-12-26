@@ -11,6 +11,7 @@ vi.mock('@/lib/api/chat', () => ({
     listSessions: vi.fn(),
     getSession: vi.fn(),
     createSession: vi.fn(),
+    deleteSession: vi.fn(),
     buildContext: vi.fn(),
     sendMessageStream: vi.fn(),
   },
@@ -458,5 +459,130 @@ describe('useNotebookChat', () => {
       configurable: true,
       value: originalLocation,
     })
+  })
+
+  // New chat clears to an empty thread; the auto-select effect must not pull the
+  // latest session back in underneath it (#1713).
+  it('keeps a new chat empty instead of selecting the latest session', async () => {
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(chatApi.getSession).mockResolvedValue({
+      ...session,
+      messages: [{ id: 'm1', type: 'human', content: 'previous question' }],
+    })
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+
+    act(() => result.current.startNewChat())
+
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+    expect(result.current.currentSessionId).toBeNull()
+  })
+
+  // The empty chat behaves like one that never had a session: the first message
+  // creates it and titles it from the message (#1713).
+  it('creates the session from the first message after a new chat', async () => {
+    const created = { ...session, id: 'chat_session:2', title: 'hello' }
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(chatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    vi.mocked(chatApi.createSession).mockResolvedValue(created)
+    vi.mocked(chatApi.sendMessageStream).mockResolvedValue(
+      sseStream([{ type: 'token', content: 'hi' }, { type: 'complete', content: 'hi' }])
+    )
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => result.current.startNewChat())
+    await act(async () => {
+      expect(await result.current.sendMessage('hello')).toBe(true)
+    })
+
+    expect(chatApi.createSession).toHaveBeenCalledWith(
+      expect.objectContaining({ notebook_id: 'notebook:1', title: 'hello' })
+    )
+    expect(chatApi.sendMessageStream).toHaveBeenCalledWith(
+      expect.objectContaining({ session_id: 'chat_session:2' }),
+      expect.anything()
+    )
+    expect(result.current.currentSessionId).toBe('chat_session:2')
+  })
+
+  // A create started from the Sessions dialog can resolve after the user has
+  // already pressed New chat; the late result must not reopen the thread.
+  it('ignores a session create that resolves after a new chat', async () => {
+    const created = { ...session, id: 'chat_session:late', title: 'typed' }
+    vi.mocked(chatApi.listSessions).mockResolvedValue([session])
+    vi.mocked(chatApi.getSession).mockResolvedValue({ ...session, messages: [] })
+    let resolveCreate!: (value: typeof created) => void
+    vi.mocked(chatApi.createSession).mockReturnValue(
+      new Promise(resolve => { resolveCreate = resolve })
+    )
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => { result.current.createSession('typed') })
+    act(() => result.current.startNewChat())
+
+    await act(async () => {
+      resolveCreate(created)
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    expect(chatApi.createSession).toHaveBeenCalled()
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+  })
+
+  // The cached list still held the deleted session until it was refetched, so
+  // the auto-select effect opened that session again.
+  it('opens the next session when the open one is deleted', async () => {
+    const older = { ...session, id: 'chat_session:0', title: 'older' }
+    let resolveList!: (value: typeof session[]) => void
+    vi.mocked(chatApi.listSessions)
+      .mockResolvedValueOnce([session, older])
+      .mockReturnValue(new Promise(resolve => { resolveList = resolve }))
+    vi.mocked(chatApi.getSession).mockImplementation(async id => ({
+      ...(id === older.id ? older : session),
+      messages: [{ id: 'm1', type: 'human', content: `question in ${id}` }],
+    }))
+    vi.mocked(chatApi.deleteSession).mockResolvedValue()
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.messages[0]?.content).toBe(`question in ${session.id}`))
+
+    act(() => result.current.deleteSession(session.id))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('chat.sessionDeleted'))
+    await act(async () => { resolveList([older]) })
+    await waitFor(() => expect(result.current.sessions).toEqual([older]))
+
+    expect(result.current.currentSessionId).toBe(older.id)
+    await waitFor(() => expect(result.current.messages[0]?.content).toBe(`question in ${older.id}`))
+  })
+
+  it('leaves an empty chat when the only session is deleted and the list cannot be refetched', async () => {
+    vi.mocked(chatApi.listSessions)
+      .mockResolvedValueOnce([session])
+      .mockRejectedValue(new Error('Network Error'))
+    vi.mocked(chatApi.getSession).mockResolvedValue({
+      ...session,
+      messages: [{ id: 'm1', type: 'human', content: 'hello' }],
+    })
+    vi.mocked(chatApi.deleteSession).mockResolvedValue()
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+
+    act(() => result.current.deleteSession(session.id))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('chat.sessionDeleted'))
+    await waitFor(() => expect(chatApi.listSessions).toHaveBeenCalledTimes(2))
+
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
   })
 })

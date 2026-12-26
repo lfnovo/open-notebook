@@ -282,6 +282,16 @@ describe('MarkdownEditor preview citations', () => {
     expect(container.textContent).toContain('[source]')
   })
 
+  it('leaves prose that looks like a marker verbatim in the note preview', () => {
+    const { container } = renderPreview(
+      'Read more at source:Wikipedia and note:important, taken from [source:abc123].'
+    )
+
+    expect(container.textContent).toContain('source:Wikipedia')
+    expect(container.textContent).toContain('note:important')
+    expect(container.querySelector('a')?.getAttribute('href')).toBe('#ref-source-abc123')
+  })
+
   it('does not link citation markers inside a code block', () => {
     const { container } = renderPreview('```\n[source:abc123]\n```')
     expect(container.querySelector('a')).toBeNull()

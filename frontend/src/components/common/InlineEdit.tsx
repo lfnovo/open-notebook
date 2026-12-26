@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useId, type RefObject } from 'react'
 import { cn } from '@/lib/utils'
+import { isComposingKey } from '@/lib/utils/keyboard'
 import { useTranslation } from '@/lib/hooks/use-translation'
 
 interface InlineEditProps {
@@ -73,6 +74,8 @@ export function InlineEdit({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (isComposingKey(e)) return
+
     if (e.key === 'Enter' && !multiline) {
       e.preventDefault()
       handleSave()
@@ -87,7 +90,7 @@ export function InlineEdit({
       <button
         type="button"
         className={cn(
-          "cursor-pointer hover:bg-muted/50 rounded px-2 py-1 -mx-2 -my-1 transition-colors text-left w-full break-all",
+          "cursor-pointer hover:bg-muted/50 rounded px-2 py-1 -mx-2 -my-1 transition-colors text-start w-full break-all",
           className
         )}
         onClick={(e) => {

@@ -14,7 +14,6 @@ interface NavigationState {
   setReturnTo: (path: string, label: string, preserveState?: object) => void
   clearReturnTo: () => void
   getReturnPath: () => string
-  getReturnLabel: () => string
 }
 
 export const useNavigationStore = create<NavigationState>()(
@@ -49,22 +48,6 @@ export const useNavigationStore = create<NavigationState>()(
         }
 
         return returnTo?.path || '/sources'
-      },
-
-      getReturnLabel: () => {
-        const state = get()
-        const returnTo = state.returnTo
-
-        // Check if context is stale (older than 1 hour)
-        if (returnTo?.preserveState?.timestamp) {
-          const isStale = Date.now() - returnTo.preserveState.timestamp > 3600000
-          if (isStale) {
-            set({ returnTo: undefined })
-            return 'Back to Sources'
-          }
-        }
-
-        return returnTo?.label || 'Back to Sources'
       }
     }),
     {

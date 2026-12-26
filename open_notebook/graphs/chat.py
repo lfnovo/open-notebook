@@ -14,6 +14,7 @@ from open_notebook.domain.notebook import Notebook
 from open_notebook.exceptions import IncompleteGenerationError, OpenNotebookError
 from open_notebook.utils import clean_thinking_content
 from open_notebook.utils.checkpointing import HybridSqliteSaver
+from open_notebook.utils.date_utils import current_date_label
 from open_notebook.utils.error_classifier import classify_error
 from open_notebook.utils.text_utils import extract_text_content
 
@@ -33,7 +34,8 @@ NODE_NAME = "agent"
 
 def build_chat_payload(state: ThreadState) -> list:
     """Render the system prompt and prepend it to the thread's messages."""
-    system_prompt = Prompter(prompt_template="chat/system").render(data=state)  # type: ignore[arg-type]
+    prompt_data = {**state, "current_date": current_date_label()}
+    system_prompt = Prompter(prompt_template="chat/system").render(data=prompt_data)  # type: ignore[arg-type]
     return [SystemMessage(content=system_prompt)] + state.get("messages", [])
 
 

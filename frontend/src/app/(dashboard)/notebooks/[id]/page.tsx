@@ -16,7 +16,8 @@ import { useIsDesktop } from '@/lib/hooks/use-media-query'
 import { useTranslation } from '@/lib/hooks/use-translation'
 import { cn } from '@/lib/utils'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ArrowLeft, FileText, StickyNote, MessageSquare } from 'lucide-react'
+import { FileText, StickyNote, MessageSquare } from 'lucide-react'
+import { ArrowStart } from '@/components/ui/directional-icons'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import {
@@ -150,7 +151,7 @@ export default function NotebookPage() {
           <p className="text-muted-foreground">{t('notebooks.notFoundDesc')}</p>
           <Button asChild variant="outline" className="mt-4">
             <Link href="/notebooks">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+              <ArrowStart className="h-4 w-4 me-2" />
               {t('navigation.notebooks')}
             </Link>
           </Button>
@@ -204,6 +205,7 @@ export default function NotebookPage() {
                     hasNextPage={hasNextPage}
                     isFetchingNextPage={isFetchingNextPage}
                     fetchNextPage={fetchNextPage}
+                    collapsible={false}
                   />
                 )}
                 {mobileActiveTab === 'notes' && (
@@ -213,6 +215,7 @@ export default function NotebookPage() {
                     notebookId={notebookId}
                     contextSelections={contextSelections.notes}
                     onContextModeChange={handleNoteContextModeChange}
+                    collapsible={false}
                     onBulkContextModeChange={handleBulkNoteContext}
                   />
                 )}
@@ -269,7 +272,7 @@ export default function NotebookPage() {
             </div>
 
             {/* Chat Column - always expanded, takes remaining space */}
-            <div className="transition-all duration-150 flex-1 min-w-0 lg:pr-6 lg:-mr-6">
+            <div className="transition-all duration-150 flex-1 min-w-0 lg:pe-6 lg:-me-6">
               <ChatColumn
                 notebookId={notebookId}
                 contextSelections={contextSelections}

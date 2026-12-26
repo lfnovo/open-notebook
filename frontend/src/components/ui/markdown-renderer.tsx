@@ -66,8 +66,10 @@ export interface MarkdownRendererProps {
   components?: Components
   /**
    * Called when a `[source:id]` / `[note:id]` / `[source_insight:id]` citation
-   * is clicked. Without it, citations still render (as a non-clickable marker)
-   * because the markdown itself is rewritten by `remarkCitations`.
+   * is clicked. Also the switch for `remarkCitations`: passing a handler means
+   * the markdown may contain citations and gets them rewritten. Callers that
+   * render verbatim text (e.g. a source's own full text, where any token like
+   * `source:Wikipedia` must survive) omit the handler.
    */
   onReferenceClick?: (type: ReferenceType, id: string) => void
 }
@@ -128,7 +130,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({ children, compo
     thead: ({ children }) => <thead className="bg-muted">{children}</thead>,
     tbody: ({ children }) => <tbody>{children}</tbody>,
     tr: ({ children }) => <tr className="border-b border-border">{children}</tr>,
-    th: ({ children }) => <th className="border border-border px-3 py-2 text-left font-semibold">{children}</th>,
+    th: ({ children }) => <th className="border border-border px-3 py-2 text-start font-semibold">{children}</th>,
     td: ({ children }) => <td className="border border-border px-3 py-2">{children}</td>,
     code: ({ children, className, node }) => {
       const match = /language-(\w+)/.exec(className || '')
@@ -157,7 +159,9 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({ children, compo
   return (
     <div className="prose prose-sm prose-neutral dark:prose-invert max-w-none break-words prose-headings:font-semibold prose-a:text-primary prose-a:break-all prose-code:before:content-none prose-code:after:content-none prose-pre:p-0 prose-pre:bg-transparent prose-p:mb-4 prose-p:leading-7 prose-li:mb-2">
         <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkMath, remarkCitations]}
+          remarkPlugins={onReferenceClick
+            ? [remarkGfm, remarkCjkFriendly, remarkMath, remarkCitations]
+            : [remarkGfm, remarkCjkFriendly, remarkMath]}
           rehypePlugins={[[rehypeKatex, KATEX_OPTIONS]]}
           components={{ ...defaultComponents, ...components }}
         >

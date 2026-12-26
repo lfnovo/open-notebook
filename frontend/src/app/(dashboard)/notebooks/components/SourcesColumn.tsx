@@ -26,6 +26,8 @@ import { useNotebookColumnsStore } from '@/lib/stores/notebook-columns-store'
 import { useTranslation } from '@/lib/hooks/use-translation'
 
 interface SourcesColumnProps {
+  /** False on the mobile tabs: the desktop collapse preference does not apply there. */
+  collapsible?: boolean
   sources?: SourceListResponse[]
   isLoading: boolean
   notebookId: string
@@ -51,6 +53,7 @@ export function SourcesColumn({
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
+  collapsible = true,
 }: SourcesColumnProps) {
   const { t } = useTranslation()
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -67,7 +70,8 @@ export function SourcesColumn({
   const removeFromNotebook = useRemoveSourceFromNotebook()
 
   // Collapsible column state
-  const { sourcesCollapsed, toggleSources } = useNotebookColumnsStore()
+  const { sourcesCollapsed: storedSourcesCollapsed, toggleSources } = useNotebookColumnsStore()
+  const sourcesCollapsed = collapsible && storedSourcesCollapsed
   const collapseButton = useMemo(
     () => createCollapseButton(toggleSources, t('navigation.sources')),
     [toggleSources, t('navigation.sources')]
@@ -169,7 +173,7 @@ export function SourcesColumn({
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="sm" className="text-muted-foreground" title={t('sources.bulkContext')}>
                         <ListChecks className="h-4 w-4" />
-                        <ChevronDown className="h-4 w-4 ml-1" />
+                        <ChevronDown className="h-4 w-4 ms-1" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -188,18 +192,18 @@ export function SourcesColumn({
                 <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
                   <DropdownMenuTrigger asChild>
                     <Button size="sm" className="shrink-0 whitespace-nowrap">
-                      <Plus className="h-4 w-4 mr-2" />
+                      <Plus className="h-4 w-4 me-2" />
                       {t('sources.addSource')}
-                      <ChevronDown className="h-4 w-4 ml-2" />
+                      <ChevronDown className="h-4 w-4 ms-2" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => { setDropdownOpen(false); setAddDialogOpen(true); }}>
-                      <Plus className="h-4 w-4 mr-2" />
+                      <Plus className="h-4 w-4 me-2" />
                       {t('sources.addSource')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => { setDropdownOpen(false); setAddExistingDialogOpen(true); }}>
-                      <Link2 className="h-4 w-4 mr-2" />
+                      <Link2 className="h-4 w-4 me-2" />
                       {t('sources.addExistingTitle')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>

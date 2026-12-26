@@ -74,8 +74,8 @@ docker compose exec open_notebook printenv SURREAL_URL SURREAL_USER SURREAL_NAME
 | `surrealdb` isn't running, or crashed (often a permissions error on `./surreal_data`) | Read its log. The shipped service runs as `user: root` so it can write the bind mount |
 | `SURREAL_URL` uses `localhost` inside Docker | Use the service name: `ws://surrealdb:8000/rpc` |
 | Wrong user or password | `SURREAL_USER`/`SURREAL_PASSWORD` must match the `--user`/`--pass` SurrealDB started with. With the shipped file, set both in `.env` so the two services agree |
-| Running from source with the Docker URL | Use `ws://localhost:8000/rpc` in `.env` |
-| Corporate proxy, API log shows HTTP 403 on the database websocket | Add `surrealdb` and `localhost` to `NO_PROXY` ([Environment Reference → Outbound proxy](../5-CONFIGURATION/environment-reference.md#outbound-proxy)) |
+| Running from source with `make database` | Use `ws://127.0.0.1:8000/rpc` in `.env` |
+| Corporate proxy, API log shows HTTP 403 on the database websocket | Add the database host, such as `surrealdb` or `127.0.0.1`, to `NO_PROXY` ([Environment Reference → Outbound proxy](../5-CONFIGURATION/environment-reference.md#outbound-proxy)) |
 
 More: [Database](../5-CONFIGURATION/database.md).
 

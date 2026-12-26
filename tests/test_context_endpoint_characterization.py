@@ -219,11 +219,12 @@ async def test_default_path_survives_insight_batch_failure(client):
 
 
 @pytest.mark.asyncio
-async def test_missing_notebook_returns_404(client):
+async def test_missing_notebook_returns_400(client):
     with patch(PATCH_NOTEBOOK, new=AsyncMock(return_value=None)):
         response = client.post(
             "/api/chat/context",
             json={"notebook_id": "notebook:missing", "context_config": {}},
         )
 
-    assert response.status_code == 404
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Notebook not found"

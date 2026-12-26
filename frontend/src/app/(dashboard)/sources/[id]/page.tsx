@@ -3,17 +3,19 @@
 import { useRouter, useParams } from 'next/navigation'
 import { useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowStart } from '@/components/ui/directional-icons'
 import { useSourceChat } from '@/lib/hooks/use-source-chat'
 import { ChatPanel } from '@/components/sources/ChatPanel'
 import { useNavigation } from '@/lib/hooks/use-navigation'
 import { SourceDetailContent } from '@/components/sources/SourceDetailContent'
+import { useTranslation } from '@/lib/hooks/use-translation'
 
 export default function SourceDetailPage() {
   const router = useRouter()
   const params = useParams()
   const sourceId = params?.id ? decodeURIComponent(params.id as string) : ''
   const navigation = useNavigation()
+  const { t } = useTranslation()
 
   // Initialize source chat
   const chat = useSourceChat(sourceId)
@@ -34,8 +36,8 @@ export default function SourceDetailPage() {
           onClick={handleBack}
           className="mb-4"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          {navigation.getReturnLabel()}
+          <ArrowStart className="me-2 h-4 w-4" />
+          {t('common.back')}
         </Button>
       </div>
 
@@ -57,18 +59,16 @@ export default function SourceDetailPage() {
             isStreaming={chat.isStreaming}
             contextIndicators={chat.contextIndicators}
             onSendMessage={(message, model) => chat.sendMessage(message, model)}
-            modelOverride={chat.currentSession?.model_override}
-            onModelChange={(model) => {
-              if (chat.currentSessionId) {
-                chat.updateSession(chat.currentSessionId, { model_override: model })
-              }
-            }}
+            onStop={chat.cancelStreaming}
+            modelOverride={chat.currentSession?.model_override ?? chat.pendingModelOverride ?? undefined}
+            onModelChange={(model) => chat.setModelOverride(model ?? null)}
             sessions={chat.sessions}
             currentSessionId={chat.currentSessionId}
             onCreateSession={(title) => chat.createSession({ title })}
             onSelectSession={chat.switchSession}
             onUpdateSession={(sessionId, title) => chat.updateSession(sessionId, { title })}
             onDeleteSession={chat.deleteSession}
+            onNewChat={chat.startNewChat}
             loadingSessions={chat.loadingSessions}
           />
         </div>

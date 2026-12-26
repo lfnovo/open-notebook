@@ -65,6 +65,15 @@ By participating in this project, you are expected to uphold our [Code of Conduc
 5. **Join the exploration** - Help answer questions, evaluate trade-offs, or test prototypes
 6. **Wait for graduation before coding** - If accepted, the proposal becomes one or more approved Issues that can be assigned
 
+### Proposing a Third-Party Service or Tool
+
+If you build or represent a product (a model host, an extraction service, a testing or CI tool), Discussions are open to you too. A few decisions are made elsewhere, or follow a fixed rule:
+
+- **AI providers and gateways** are decided in [Esperanto](https://github.com/lfnovo/esperanto), not here. Any host that speaks the OpenAI API already works through the [OpenAI Compatible](../5-CONFIGURATION/openai-compatible.md) provider. See [where a new provider is decided](change-playbooks.md#playbook-add-an-ai-provider).
+- **Extraction engines** (documents and URLs) live in [content-core](https://github.com/lfnovo/content-core). New engines are meant to ship as their own packages, owned by their authors; propose one in [lfnovo/content-core#116](https://github.com/lfnovo/content-core/discussions/116).
+- **Tests and CI must pass without an external service.** Tooling this repository depends on has to run locally, including in CI.
+- **Lead with the user problem and evidence.** A case the current options fail on (pages an engine can't read, a model that doesn't fit) moves a proposal further than a feature list.
+
 ### Contributing Code (Pull Requests)
 
 **IMPORTANT: For non-trivial work, start from an approved and assigned Issue before coding. Ideas reach that point through Discussions; reproducible bugs reach it through Issue triage.**

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { getDateLocale } from '@/lib/utils/date-locale'
+import { isComposingKey } from '@/lib/utils/keyboard'
 import { useTranslation } from '@/lib/hooks/use-translation'
 import {
   AlertDialog,
@@ -103,7 +104,7 @@ export function SessionManager({
 
   return (
     <>
-      <Card className="h-full flex flex-col">
+      <Card className="h-full flex flex-col max-h-[85vh]">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center justify-between">
             <span className="flex items-center gap-2">
@@ -119,8 +120,8 @@ export function SessionManager({
             </Button>
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 p-0 min-h-0">
-          <ScrollArea className="h-full px-4">
+        <CardContent className="flex-1 flex flex-col p-0 min-h-0">
+          <ScrollArea className="flex-1 min-h-0 px-4">
             {isCreating && (
               <div className="p-3 border rounded-lg mb-3">
                 <Input
@@ -129,7 +130,8 @@ export function SessionManager({
                   placeholder={t('chat.sessionTitlePlaceholder')}
                   className="mb-2"
                   autoFocus
-                  onKeyPress={(e) => {
+                  onKeyDown={(e) => {
+                    if (isComposingKey(e)) return
                     if (e.key === 'Enter') handleCreateSession()
                   }}
                 />
@@ -178,7 +180,8 @@ export function SessionManager({
                         <Input
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          onKeyPress={(e) => {
+                          onKeyDown={(e) => {
+                            if (isComposingKey(e)) return
                             if (e.key === 'Enter') handleSaveEdit()
                             if (e.key === 'Escape') handleCancelEdit()
                           }}
@@ -236,7 +239,7 @@ export function SessionManager({
                           </Badge>
                         )}
                         {session.model_override && (
-                          <Badge variant="outline" className="mt-2 ml-2 text-xs">
+                          <Badge variant="outline" className="mt-2 ms-2 text-xs">
                             {getModelName(session.model_override)}
                           </Badge>
                         )}

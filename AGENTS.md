@@ -15,7 +15,7 @@ Start in this order — each tier depends on the one below:
 3. `make worker-start` — surreal-commands worker. **Required**: podcasts, embeddings and source processing are async jobs that silently queue forever without it
 4. `make frontend` — UI (depends on the API for all data)
 
-Or all at once: `make start-all` (status: `make status`, stop: `make stop-all`). First-time setup (`uv sync`, `npm install`, a `.env` with `SURREAL_URL=ws://localhost:8000/rpc`): [development-setup.md](docs/7-DEVELOPMENT/development-setup.md).
+Or all at once: `make start-all` (status: `make status`, stop: `make stop-all`). First-time setup (`uv sync`, `npm install`, a `.env` with `SURREAL_URL=ws://127.0.0.1:8000/rpc`): [development-setup.md](docs/7-DEVELOPMENT/development-setup.md).
 
 ## Commands
 

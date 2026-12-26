@@ -19,6 +19,7 @@ from open_notebook.utils.context_builder import (
     build_source_context,
     format_source_context,
 )
+from open_notebook.utils.date_utils import current_date_label
 from open_notebook.utils.error_classifier import classify_error
 from open_notebook.utils.text_utils import extract_text_content
 
@@ -141,6 +142,7 @@ def _call_model_with_source_context_inner(
         "insights": [insight.model_dump() for insight in insights] if insights else [],
         "context": formatted_context,
         "context_indicators": context_indicators,
+        "current_date": current_date_label(),
     }
 
     # Apply the source_chat prompt template

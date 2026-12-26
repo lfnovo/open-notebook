@@ -9,6 +9,7 @@ import { chatApi, ChatStreamError } from '@/lib/api/chat'
 import { QUERY_KEYS } from '@/lib/api/query-client'
 import {
   NotebookChatMessage,
+  NotebookChatSession,
   CreateNotebookChatSessionRequest,
   UpdateNotebookChatSessionRequest,
   SourceListResponse,
@@ -166,6 +167,12 @@ export function useNotebookChat({ notebookId, sources, notes, contextSelections 
     mutationFn: (sessionId: string) =>
       chatApi.deleteSession(sessionId),
     onSuccess: (_, deletedId) => {
+      // Drop it from the cached list right away, or the auto-select effect
+      // opens the deleted session again before the refetch answers.
+      queryClient.setQueryData<NotebookChatSession[]>(
+        QUERY_KEYS.notebookChatSessions(notebookId),
+        (previous) => previous?.filter(session => session.id !== deletedId)
+      )
       queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.notebookChatSessions(notebookId)
       })

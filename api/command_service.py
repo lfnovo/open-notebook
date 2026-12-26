@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional
 from loguru import logger
 from surreal_commands import get_command_status, submit_command
 
-from open_notebook.exceptions import InvalidInputError
+from open_notebook.exceptions import NUL_BYTE_MESSAGE, InvalidInputError
 
 
 def _contains_nul_byte(value: Any) -> bool:
@@ -42,10 +42,7 @@ class CommandService:
             # byte, and never returns its id; the row then breaks the
             # worker's queue query (#1558).
             if _contains_nul_byte(command_args):
-                raise InvalidInputError(
-                    "Command input contains a NUL byte (\\x00), "
-                    "which the database can't store"
-                )
+                raise InvalidInputError(f"Command input {NUL_BYTE_MESSAGE}")
 
             # surreal-commands expects: submit_command(app_name, command_name, args)
             cmd_id = submit_command(

@@ -2,8 +2,9 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from loguru import logger
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from api.models import reject_nul_bytes
 from open_notebook.ai.models import Model
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.exceptions import (
@@ -98,6 +99,8 @@ class SpeakerProfileCreate(BaseModel):
     speakers: List[Dict[str, Any]] = Field(
         ..., description="Array of speaker configurations"
     )
+
+    _no_nul_bytes = field_validator("name", "description", "speakers")(reject_nul_bytes)
 
 
 async def _validate_voice_models(

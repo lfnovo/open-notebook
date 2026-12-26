@@ -2,11 +2,36 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from open_notebook.exceptions import NUL_BYTE_MESSAGE
+
+
+def _contains_nul_byte(value: Any) -> bool:
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, dict):
+        return any(
+            _contains_nul_byte(k) or _contains_nul_byte(v) for k, v in value.items()
+        )
+    if isinstance(value, (list, tuple)):
+        return any(_contains_nul_byte(v) for v in value)
+    return False
+
+
+def reject_nul_bytes(value: Any) -> Any:
+    # SurrealDB stores a string holding a NUL byte but then can't read the
+    # record back, so a note, source, profile or queued command holding one
+    # breaks later queries (#1558, #1767).
+    if _contains_nul_byte(value):
+        raise ValueError(NUL_BYTE_MESSAGE)
+    return value
+
 
 # Notebook models
 class NotebookCreate(BaseModel):
     name: str = Field(..., description="Name of the notebook")
     description: str = Field(default="", description="Description of the notebook")
+
+    _no_nul_bytes = field_validator("name", "description")(reject_nul_bytes)
 
 
 class NotebookUpdate(BaseModel):
@@ -15,6 +40,8 @@ class NotebookUpdate(BaseModel):
     archived: Optional[bool] = Field(
         None, description="Whether the notebook is archived"
     )
+
+    _no_nul_bytes = field_validator("name", "description")(reject_nul_bytes)
 
 
 class NotebookResponse(BaseModel):
@@ -151,6 +178,10 @@ class TransformationCreate(BaseModel):
         None, description="Model ID to use by default for this transformation"
     )
 
+    _no_nul_bytes = field_validator("name", "title", "description", "prompt")(
+        reject_nul_bytes
+    )
+
 
 class TransformationUpdate(BaseModel):
     name: Optional[str] = Field(None, description="Transformation name")
@@ -166,6 +197,10 @@ class TransformationUpdate(BaseModel):
     )
     model_id: Optional[str] = Field(
         None, description="Model ID to use by default for this transformation"
+    )
+
+    _no_nul_bytes = field_validator("name", "title", "description", "prompt")(
+        reject_nul_bytes
     )
 
 
@@ -213,18 +248,7 @@ class DefaultPromptUpdate(BaseModel):
         ..., description="Default transformation instructions"
     )
 
-
-def reject_nul_bytes(value: Any) -> Any:
-    # SurrealDB stores a NUL byte but then can't read the record back, so
-    # a note, source or queued command holding one breaks later queries
-    # (#1558, #1767).
-    values = value if isinstance(value, list) else [value]
-    if any(isinstance(v, str) and "\x00" in v for v in values):
-        raise ValueError(
-            "contains a NUL byte (\\x00), which the database can't store. "
-            "Remove it and try again."
-        )
-    return value
+    _no_nul_bytes = field_validator("transformation_instructions")(reject_nul_bytes)
 
 
 # Notes API models

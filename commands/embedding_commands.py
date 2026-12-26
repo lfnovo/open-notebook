@@ -20,6 +20,7 @@ from open_notebook.exceptions import (
     ConfigurationError,
     ContextLengthExceededError,
     NotFoundError,
+    QuotaExceededError,
 )
 from open_notebook.utils.chunking import ContentType, chunk_text, detect_content_type
 from open_notebook.utils.embedding import generate_embedding, generate_embeddings
@@ -37,6 +38,7 @@ EMBED_RETRY_CONFIG = {
         ValueError,
         ConfigurationError,
         ContextLengthExceededError,
+        QuotaExceededError,
     ],  # Don't retry validation/config errors
     "retry_log_level": "warning",
 }
@@ -95,6 +97,15 @@ async def _embed_record(
         cmd_id = get_command_id(input_data)
         logger.error(f"Failed to embed {kind} {record_id} (command: {cmd_id}): {e}")
         return None, processing_time, str(e)
+    except QuotaExceededError as e:
+        # Permanent until the user adds credit; re-raise so the job is marked
+        # failed (stop_on prevents automatic retries).
+        cmd_id = get_command_id(input_data)
+        logger.error(
+            f"Failed to embed {kind} {record_id} (command: {cmd_id}), "
+            f"provider quota exhausted: {e}"
+        )
+        raise
     except Exception as e:
         # Transient failure - will be retried (surreal-commands logs final failure)
         cmd_id = get_command_id(input_data)
@@ -484,13 +495,21 @@ async def create_insight_command(
         if not insight_id:
             raise ValueError("Failed to create insight - no ID in result")
 
-        # 2. Submit embedding command (fire-and-forget)
-        submit_command(
-            "open_notebook",
-            "embed_insight",
-            {"insight_id": insight_id},
-        )
-        logger.debug(f"Submitted embed_insight command for {insight_id}")
+        # 2. Submit embedding command (fire-and-forget).
+        # The insight is already durably saved above, so a transient
+        # submission failure here must not trigger a retry of CREATE (#1665).
+        try:
+            submit_command(
+                "open_notebook",
+                "embed_insight",
+                {"insight_id": insight_id},
+            )
+            logger.debug(f"Submitted embed_insight command for {insight_id}")
+        except Exception as e:
+            logger.exception(
+                f"Insight {insight_id} created for source {input_data.source_id}, "
+                f"but failed to submit embed_insight command: {e}"
+            )
 
         processing_time = time.time() - start_time
         logger.info(

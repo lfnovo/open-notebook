@@ -59,7 +59,7 @@ export function NotebookHeader({ notebook }: NotebookHeaderProps) {
                 name="notebook-name"
                 value={notebook.name}
                 onSave={handleUpdateName}
-                className="font-display text-2xl font-bold tracking-tight line-clamp-2 break-words text-left"
+                className="font-display text-2xl font-bold tracking-tight line-clamp-2 break-words text-start"
                 inputClassName="font-display text-2xl font-bold tracking-tight"
                 placeholder={t('notebooks.namePlaceholder')}
               />
@@ -75,12 +75,12 @@ export function NotebookHeader({ notebook }: NotebookHeaderProps) {
               >
                 {notebook.archived ? (
                   <>
-                    <ArchiveRestore className="h-4 w-4 mr-2" />
+                    <ArchiveRestore className="h-4 w-4 me-2" />
                     {t('notebooks.unarchive')}
                   </>
                 ) : (
                   <>
-                    <Archive className="h-4 w-4 mr-2" />
+                    <Archive className="h-4 w-4 me-2" />
                     {t('notebooks.archive')}
                   </>
                 )}
@@ -91,7 +91,7 @@ export function NotebookHeader({ notebook }: NotebookHeaderProps) {
                 onClick={() => setShowDeleteDialog(true)}
                 className="text-destructive hover:text-destructive"
               >
-                <Trash2 className="h-4 w-4 mr-2" />
+                <Trash2 className="h-4 w-4 me-2" />
                 {t('common.delete')}
               </Button>
             </div>

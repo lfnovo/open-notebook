@@ -236,8 +236,8 @@ async def get_notebook_delete_preview(notebook_id: str):
         )
 
 
-def _notebook_record_id(notebook_id: str) -> RecordID:
-    """Parse a notebook id, raising InvalidInputError (mapped to 400) if malformed.
+def _parse_record_id(record_id: str, table: str) -> RecordID:
+    """Parse a `table` id, raising InvalidInputError (mapped to 400) otherwise.
 
     `ensure_record_id` lets SurrealDB's parse error escape, and the catch-all
     below would report it as a 500 leaking a driver message. A malformed id is a
@@ -245,11 +245,12 @@ def _notebook_record_id(notebook_id: str) -> RecordID:
     already produce through `ObjectModel.get`; the `except OpenNotebookError`
     arm re-raises it and the global handler answers 400.
     """
+    message = f"Invalid {table} id (expected the format '{table}:<id>')"
     try:
-        return ensure_record_id(notebook_id)
+        parsed = ensure_record_id(record_id)
     except Exception as e:
         # Parsing is pure, so any failure here means "not a record id". A
-        # parseable id is left alone: unknown records still 404.
+        # parseable id of the right table is left alone: unknown records still 404.
         #
         # The message is deliberately constant. Echoing the id back would only
         # repeat what the caller just sent, and it makes the response grow with
@@ -257,9 +258,10 @@ def _notebook_record_id(notebook_id: str) -> RecordID:
         # detail. Other routers here cap reflected text at 200 characters
         # (api/routers/credentials.py, api/routers/models.py); naming the
         # expected format says the same thing in a fixed length.
-        raise InvalidInputError(
-            "Invalid notebook id (expected the format 'notebook:<id>')"
-        ) from e
+        raise InvalidInputError(message) from e
+    if parsed.table_name != table:
+        raise InvalidInputError(message)
+    return parsed
 
 
 @router.get("/notebooks/{notebook_id}", response_model=NotebookResponse)
@@ -274,7 +276,7 @@ async def get_notebook(notebook_id: str):
             FROM $notebook_id
         """
         result = await repo_query(
-            query, {"notebook_id": _notebook_record_id(notebook_id)}
+            query, {"notebook_id": _parse_record_id(notebook_id, "notebook")}
         )
 
         if not result:
@@ -376,26 +378,20 @@ async def add_source_to_notebook(notebook_id: str, source_id: str):
     try:
         # Verify the notebook and source exist (raises NotFoundError -> 404)
         await Notebook.get(notebook_id)
+        ids = {
+            "notebook_id": _parse_record_id(notebook_id, "notebook"),
+            "source_id": _parse_record_id(source_id, "source"),
+        }
         await Source.get(source_id)
 
         # Check if reference already exists (idempotency)
         existing_ref = await repo_query(
-            "SELECT * FROM reference WHERE out = $notebook_id AND in = $source_id",
-            {
-                "notebook_id": ensure_record_id(notebook_id),
-                "source_id": ensure_record_id(source_id),
-            },
+            "SELECT * FROM reference WHERE out = $notebook_id AND in = $source_id", ids
         )
 
         # If reference doesn't exist, create it
         if not existing_ref:
-            await repo_query(
-                "RELATE $source_id->reference->$notebook_id",
-                {
-                    "notebook_id": ensure_record_id(notebook_id),
-                    "source_id": ensure_record_id(source_id),
-                },
-            )
+            await repo_query("RELATE $source_id->reference->$notebook_id", ids)
 
         return {"message": "Source linked to notebook successfully"}
     except HTTPException:
@@ -424,8 +420,8 @@ async def remove_source_from_notebook(notebook_id: str, source_id: str):
         await repo_query(
             "DELETE FROM reference WHERE out = $notebook_id AND in = $source_id",
             {
-                "notebook_id": ensure_record_id(notebook_id),
-                "source_id": ensure_record_id(source_id),
+                "notebook_id": _parse_record_id(notebook_id, "notebook"),
+                "source_id": _parse_record_id(source_id, "source"),
             },
         )
 

@@ -174,7 +174,7 @@ describe('ChatPanel composer', () => {
     uaSpy.mockRestore()
   })
 
-  it('does not send while streaming', () => {
+  it('does not send while streaming, but keeps the draft for type-ahead', () => {
     const onSendMessage = vi.fn()
     render(
       <ChatPanel
@@ -182,14 +182,51 @@ describe('ChatPanel composer', () => {
         isStreaming={true}
         contextIndicators={null}
         onSendMessage={onSendMessage}
+        onStop={vi.fn()}
       />
     )
 
     const textarea = getTextarea()
-    // Textarea is disabled while streaming, but the guard must also hold.
+    // The input stays editable so the next question can be typed ahead, but
+    // the Enter press is ignored until the turn ends — nothing is queued.
+    expect(textarea.disabled).toBe(false)
+    fireEvent.change(textarea, { target: { value: 'next question' } })
     fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true })
 
     expect(onSendMessage).not.toHaveBeenCalled()
+    expect(textarea.value).toBe('next question')
+  })
+
+  it('shows a Stop button while streaming when a stop handler exists', () => {
+    const onStop = vi.fn()
+    render(
+      <ChatPanel
+        messages={[]}
+        isStreaming={true}
+        contextIndicators={null}
+        onSendMessage={vi.fn()}
+        onStop={onStop}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'chat.stop' }))
+    expect(onStop).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the spinner when there is no stop handler (source chat)', () => {
+    render(
+      <ChatPanel
+        messages={[]}
+        isStreaming={true}
+        contextIndicators={null}
+        onSendMessage={vi.fn()}
+      />
+    )
+
+    expect(screen.queryByRole('button', { name: 'chat.stop' })).toBeNull()
+    // The Send button stands in as the spinner, and stays disabled while the
+    // turn streams.
+    expect(screen.getByRole('button', { name: 'chat.send' })).toBeDisabled()
   })
 })
 
@@ -216,5 +253,54 @@ describe('ChatPanel sessions button', () => {
 
     rerender(<ChatPanel {...props} isStreaming={true} />)
     expect(sessionsButton).toBeDisabled()
+  })
+})
+
+describe('ChatPanel new chat button', () => {
+  beforeEach(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+  })
+
+  const props = {
+    messages: [],
+    contextIndicators: null,
+    onSendMessage: vi.fn(),
+  }
+
+  it('is not rendered without a handler', () => {
+    render(<ChatPanel {...props} isStreaming={false} />)
+    expect(screen.queryByRole('button', { name: /chat.newChat/ })).toBeNull()
+  })
+
+  // Clearing mid-reply would drop the answer that is still arriving (#1713).
+  it('clears the thread on click and waits until the reply is done', () => {
+    const onNewChat = vi.fn()
+    const { rerender } = render(<ChatPanel {...props} isStreaming={false} onNewChat={onNewChat} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /chat.newChat/ }))
+    expect(onNewChat).toHaveBeenCalledTimes(1)
+
+    rerender(<ChatPanel {...props} isStreaming={true} onNewChat={onNewChat} />)
+    expect(screen.getByRole('button', { name: /chat.newChat/ })).toBeDisabled()
+  })
+
+  // The labels collapse to icons below `sm`, so both actions need an explicit
+  // accessible name.
+  it('keeps an accessible name when the label is collapsed', () => {
+    render(
+      <ChatPanel
+        {...props}
+        isStreaming={false}
+        onNewChat={vi.fn()}
+        sessions={[]}
+        onSelectSession={vi.fn()}
+        onCreateSession={vi.fn()}
+        onDeleteSession={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'chat.newChat' }))
+      .toHaveAttribute('aria-label', 'chat.newChat')
+    expect(screen.getByRole('button', { name: 'chat.sessions' }))
+      .toHaveAttribute('aria-label', 'chat.sessions')
   })
 })

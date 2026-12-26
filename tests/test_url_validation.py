@@ -16,6 +16,7 @@ loop - see open_notebook/utils/url_validation.py), so every test here is
 async too.
 """
 
+import base64
 import socket
 from unittest.mock import patch
 
@@ -196,6 +197,59 @@ class TestPinnedHttpTarget:
         assert target.url == "http://192.168.1.50:11434/api/tags"
         assert target.headers == {"Host": "ollama.local:11434"}
         assert target.extensions == {}
+
+    async def test_hostname_pinning_moves_userinfo_to_auth_header(self):
+        fake_addrs = [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.1.50", 0)),
+        ]
+        with patch(
+            "open_notebook.utils.url_validation.socket.getaddrinfo",
+            return_value=fake_addrs,
+        ):
+            target = await prepare_pinned_http_target(
+                "http://user:secret@ollama.local:11434/api/tags", "ollama"
+            )
+
+        assert target.url == "http://192.168.1.50:11434/api/tags"
+        assert "user" not in target.url
+        assert "secret" not in target.url
+        assert target.headers == {
+            "Host": "ollama.local:11434",
+            "Authorization": "Basic dXNlcjpzZWNyZXQ=",
+        }
+        assert target.extensions == {}
+
+    async def test_ip_literal_pinning_moves_userinfo_to_auth_header(self):
+        target = await prepare_pinned_http_target(
+            "http://user:secret@127.0.0.1:11434/api/tags", "ollama"
+        )
+
+        assert target.url == "http://127.0.0.1:11434/api/tags"
+        assert target.headers == {"Authorization": "Basic dXNlcjpzZWNyZXQ="}
+
+    async def test_ipv6_literal_pinning_moves_userinfo_to_auth_header(self):
+        target = await prepare_pinned_http_target(
+            "http://user:secret@[::1]:11434/api/tags", "ollama"
+        )
+
+        assert target.url == "http://[::1]:11434/api/tags"
+        assert target.headers == {"Authorization": "Basic dXNlcjpzZWNyZXQ="}
+
+    async def test_userinfo_is_percent_decoded_for_basic_auth(self):
+        fake_addrs = [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.1.50", 0)),
+        ]
+        with patch(
+            "open_notebook.utils.url_validation.socket.getaddrinfo",
+            return_value=fake_addrs,
+        ):
+            target = await prepare_pinned_http_target(
+                "http://user%40corp:p%3Ass@ollama.local/api/tags", "ollama"
+            )
+
+        expected = base64.b64encode(b"user@corp:p:ss").decode("ascii")
+        assert target.url == "http://192.168.1.50/api/tags"
+        assert target.headers["Authorization"] == f"Basic {expected}"
 
     async def test_https_sets_sni_hostname(self):
         fake_addrs = [

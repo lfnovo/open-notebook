@@ -1,4 +1,5 @@
 import time
+from collections import Counter
 from typing import Any, Dict, List, Optional
 
 from langchain_core.runnables import RunnableConfig
@@ -18,6 +19,7 @@ from open_notebook.exceptions import (
     IncompleteGenerationError,
     InvalidInputError,
     NotFoundError,
+    QuotaExceededError,
 )
 
 try:
@@ -90,6 +92,7 @@ async def _replace_placeholder_title(input_data: SourceProcessingInput) -> None:
             ContextLengthExceededError,
             IncompleteGenerationError,
             NotFoundError,
+            QuotaExceededError,
         ],  # Don't retry validation/config errors, incomplete generations, or a
         # record deleted mid-processing (NotFoundError means "missing", never a
         # DB failure: ObjectModel.get raises DatabaseOperationError for those)
@@ -154,6 +157,32 @@ async def process_source_command(
         # 3. Process source with all notebooks
         logger.info(f"Processing source with {len(input_data.notebook_ids)} notebooks")
 
+        # Skip transformations that already produced an insight on this source
+        # so a process_source retry only runs the remaining ones (#1665).
+        # Titles are not unique, so the saved insights are counted per title
+        # and only that many transformations are skipped: two that share a
+        # title must both run. The check reads a snapshot, and add_insight
+        # only queues create_insight, so a fast retry can still miss an
+        # insight that has not been written yet (the in-flight case is #891).
+        if transformations:
+            saved = Counter(
+                insight.insight_type for insight in await source.get_insights()
+            )
+            remaining = []
+            skipped = []
+            for transformation in transformations:
+                if saved[transformation.title] > 0:
+                    saved[transformation.title] -= 1
+                    skipped.append(transformation.title)
+                else:
+                    remaining.append(transformation)
+            if skipped:
+                logger.info(
+                    f"Skipping transformations already saved for source "
+                    f"{source.id}: {skipped}"
+                )
+            transformations = remaining
+
         # Execute source_graph with all notebooks.
         # LangGraph accepts a partial state dict at runtime, but its typed
         # overloads require the full state type (langgraph typing limitation).
@@ -197,6 +226,15 @@ async def process_source_command(
         )
         await _replace_placeholder_title(input_data)
         raise  # Preserve failed job status; stop_on prevents automatic retries.
+    except QuotaExceededError as e:
+        # The provider has no credit or quota left: permanent until the user
+        # adds credit, and stop_on prevents automatic retries.
+        logger.error(
+            f"Source processing failed (permanent), provider quota exhausted "
+            f"for source {input_data.source_id}: {e}"
+        )
+        await _replace_placeholder_title(input_data)
+        raise
     except NotFoundError as e:
         # E.g. the source was deleted while extraction ran (save_source re-reads
         # it). Permanent: stop_on prevents retries that would starve the queue.
@@ -261,6 +299,7 @@ class RunTransformationOutput(CommandOutput):
             IncompleteGenerationError,
             InvalidInputError,
             NotFoundError,
+            QuotaExceededError,
         ],  # Don't retry validation/config errors, incomplete generations, or
         # a source/transformation deleted before the job ran
         "retry_log_level": "warning",
@@ -326,6 +365,14 @@ async def run_transformation_command(
             processing_time=processing_time,
         )
 
+    except QuotaExceededError as e:
+        # The provider has no credit or quota left: permanent until the user
+        # adds credit, and stop_on prevents automatic retries.
+        logger.error(
+            f"Transformation {input_data.transformation_id} failed (permanent) "
+            f"on source {input_data.source_id}, provider quota exhausted: {e}"
+        )
+        raise
     except (IncompleteGenerationError, InvalidInputError, NotFoundError) as e:
         # e.g. the source has no text to transform
         logger.error(

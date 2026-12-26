@@ -77,7 +77,7 @@ def _parse_cors_origins(raw: str) -> list[str]:
     value = raw.strip()
     if value == "*":
         return ["*"]
-    return [origin.strip() for origin in value.split(",") if origin.strip()]
+    return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
 
 
 def _uses_same_host_cors(cors_origins_raw: str | None, password_set: bool) -> bool:

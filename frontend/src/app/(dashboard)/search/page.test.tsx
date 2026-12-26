@@ -203,6 +203,36 @@ describe('SearchPage', () => {
     )
   })
 
+  describe('Enter in the search box', () => {
+    const typeQuery = () => {
+      render(<SearchPage />)
+      const input = screen.getByRole('textbox', { name: 'common.accessibility.enterSearch' })
+      fireEvent.change(input, { target: { value: '検索' } })
+      return input
+    }
+    const mutate = () => mockUseSearch.mock.results.at(-1)?.value.mutate
+
+    it.each([
+      { name: 'isComposing', init: { key: 'Enter', isComposing: true } },
+      { name: 'keyCode 229 (Safari)', init: { key: 'Enter', keyCode: 229 } },
+    ])('does not search on a composing Enter ($name)', ({ init }) => {
+      const input = typeQuery()
+
+      fireEvent.keyDown(input, init)
+
+      expect(mutate()).not.toHaveBeenCalled()
+    })
+
+    it('searches on a plain Enter', () => {
+      const input = typeQuery()
+
+      fireEvent.keyDown(input, { key: 'Enter' })
+
+      expect(mutate()).toHaveBeenCalledTimes(1)
+      expect(mutate()).toHaveBeenCalledWith(expect.objectContaining({ query: '検索' }))
+    })
+  })
+
   describe('Ask default models', () => {
     beforeEach(() => {
       mockUseSearchParams.mockReturnValue(

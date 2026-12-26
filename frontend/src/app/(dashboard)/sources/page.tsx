@@ -274,6 +274,7 @@ export default function SourcesPage() {
 
     try {
       await sourcesApi.delete(deleteDialog.source.id)
+      queryClient.invalidateQueries({ queryKey: ['sources'] }) // notebook source lists
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notebooks }) // card counts
       toast.success(t('sources.deleteSuccess'))
       // Remove the deleted source from the list

@@ -52,4 +52,29 @@ describe('Sources page delete', () => {
     const back = renderHook(() => useNotebooks(false), { wrapper })
     await waitFor(() => expect(back.result.current.data?.[0].source_count).toBe(0))
   })
+
+  it('marks cached notebook source lists out of date after deleting a source', async () => {
+    notebooksApi.list.mockResolvedValue([])
+    sourcesApi.list.mockResolvedValue([
+      { id: 'source:soil', title: 'Soil basics', asset: null, embedded: true, embedded_chunks: 0, insights_count: 0, created: '2026-12-22T09:00:00Z', updated: '2026-12-22T09:00:00Z' },
+    ])
+    sourcesApi.delete.mockResolvedValue(undefined)
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+    })
+    // The notebook page was opened earlier and cached its source list.
+    const notebookSources = ['sources', 'infinite', 'notebook:garden']
+    queryClient.setQueryData(notebookSources, { pages: [{ sources: [{ id: 'source:soil' }] }], pageParams: [0] })
+
+    render(
+      <QueryClientProvider client={queryClient}><SourcesPage /></QueryClientProvider>
+    )
+    const row = (await screen.findByText('Soil basics')).closest('tr')!
+    fireEvent.click(within(row).getByRole('button'))
+    fireEvent.click(await screen.findByRole('button', { name: /delete/i }))
+    await waitFor(() => expect(sourcesApi.delete).toHaveBeenCalledWith('source:soil'))
+
+    await waitFor(() => expect(queryClient.getQueryState(notebookSources)?.isInvalidated).toBe(true))
+  })
 })

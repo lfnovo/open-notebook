@@ -15,6 +15,7 @@ import { plPL } from './pl-PL';
 import { trTR } from './tr-TR';
 import { idID } from './id-ID';
 import { arSA } from './ar-SA';
+import { svSE } from './sv-SE';
 
 export const resources = {
   'zh-CN': { translation: zhCN },
@@ -34,6 +35,7 @@ export const resources = {
   'tr-TR': { translation: trTR },
   'id-ID': { translation: idID },
   'ar-SA': { translation: arSA },
+  'sv-SE': { translation: svSE },
 } as const;
 
 export type TranslationKeys = typeof enUS;
@@ -63,7 +65,8 @@ export const languages: Language[] = [
   { code: 'pl-PL', label: 'Polski' },
   { code: 'id-ID', label: 'Bahasa Indonesia' },
   { code: 'ar-SA', label: 'العربية' },
+  { code: 'sv-SE', label: 'Svenska' },
 ];
 
 
-export { zhCN, enUS, zhTW, ptBR, jaJP, itIT, frFR, faIR, ruRU, bnIN, caES, esES, deDE, plPL, trTR, idID, arSA };
+export { zhCN, enUS, zhTW, ptBR, jaJP, itIT, frFR, faIR, ruRU, bnIN, caES, esES, deDE, plPL, trTR, idID, arSA, svSE };

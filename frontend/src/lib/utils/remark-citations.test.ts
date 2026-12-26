@@ -48,6 +48,11 @@ describe('splitCitationsInText', () => {
     expect(compact('[source:source:abc]')).toBe('{#ref-source-abc:[source]}')
   })
 
+  it('skips stacked prefixes of different types, as parseSourceReferences does', () => {
+    expect(compact('[insight:source_insight:q1]')).toBe('{#ref-source_insight-q1:[insight]}')
+    expect(compact('See source:source_insight:q2.')).toBe('See {#ref-source_insight-q2:[insight]}.')
+  })
+
   it('rewrites every reference of a comma-separated bracket list', () => {
     expect(compact('[source:a, note:b]')).toBe('{#ref-source-a:[source]} {#ref-note-b:[note]}')
     expect(compact('[note:a; source:b]')).toBe('{#ref-note-a:[note]} {#ref-source-b:[source]}')

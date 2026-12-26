@@ -235,6 +235,64 @@ class TestProcessSourceRetryTransformationSkip:
         assert graph_input["apply_transformations"] == []
 
     @pytest.mark.asyncio
+    async def test_process_source_retry_runs_second_transformation_with_same_title(
+        self,
+    ):
+        """Titles are not unique: when two transformations share a title and
+        only one insight was saved, the retry skips one and runs the other.
+        """
+        from commands.source_commands import (
+            SourceProcessingInput,
+            process_source_command,
+        )
+
+        t1 = _make_transformation("transformation:1", "summary_short", "Summary")
+        t2 = _make_transformation("transformation:2", "summary_long", "Summary")
+        t3 = _make_transformation("transformation:3", "key_points", "Key Points")
+        existing = [
+            SourceInsight(
+                id="source_insight:ins1",
+                insight_type="Summary",
+                content="The only summary saved before the failure",
+            )
+        ]
+        source = _make_mock_source(insights=existing)
+        processed_source = _make_mock_source(insights=existing)
+
+        with (
+            patch(
+                "commands.source_commands.Transformation.get",
+                new=AsyncMock(side_effect=[t1, t2, t3]),
+            ),
+            patch(
+                "commands.source_commands.Source.get",
+                new=AsyncMock(return_value=source),
+            ),
+            patch(
+                "commands.source_commands.source_graph.ainvoke",
+                new=AsyncMock(return_value={"source": processed_source}),
+            ) as mock_ainvoke,
+        ):
+            result = await process_source_command(
+                SourceProcessingInput(
+                    source_id="source:s1",
+                    content_state={"content": "hello"},
+                    notebook_ids=[],
+                    transformations=[
+                        "transformation:1",
+                        "transformation:2",
+                        "transformation:3",
+                    ],
+                    embed=False,
+                )
+            )
+
+        assert result.success is True
+        assert mock_ainvoke.await_args is not None
+        graph_input = mock_ainvoke.await_args.args[0]
+        assert graph_input["apply_transformations"] == [t2, t3]
+
+    @pytest.mark.asyncio
     async def test_process_source_initial_run_runs_all_transformations(self):
         """When no insights exist yet, all requested transformations run (#1665)."""
         from commands.source_commands import (

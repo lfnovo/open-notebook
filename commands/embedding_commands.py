@@ -506,7 +506,7 @@ async def create_insight_command(
             )
             logger.debug(f"Submitted embed_insight command for {insight_id}")
         except Exception as e:
-            logger.error(
+            logger.exception(
                 f"Insight {insight_id} created for source {input_data.source_id}, "
                 f"but failed to submit embed_insight command: {e}"
             )

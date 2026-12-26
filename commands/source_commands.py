@@ -1,4 +1,5 @@
 import time
+from collections import Counter
 from typing import Any, Dict, List, Optional
 
 from langchain_core.runnables import RunnableConfig
@@ -158,21 +159,29 @@ async def process_source_command(
 
         # Skip transformations that already produced an insight on this source
         # so a process_source retry only runs the remaining ones (#1665).
+        # Titles are not unique, so the saved insights are counted per title
+        # and only that many transformations are skipped: two that share a
+        # title must both run. The check reads a snapshot, and add_insight
+        # only queues create_insight, so a fast retry can still miss an
+        # insight that has not been written yet (the in-flight case is #891).
         if transformations:
-            existing_insights = await source.get_insights()
-            existing_types = {insight.insight_type for insight in existing_insights}
-            if existing_types:
-                skipped = [
-                    t.title for t in transformations if t.title in existing_types
-                ]
-                if skipped:
-                    logger.info(
-                        f"Skipping transformations already saved for source "
-                        f"{source.id}: {skipped}"
-                    )
-                transformations = [
-                    t for t in transformations if t.title not in existing_types
-                ]
+            saved = Counter(
+                insight.insight_type for insight in await source.get_insights()
+            )
+            remaining = []
+            skipped = []
+            for transformation in transformations:
+                if saved[transformation.title] > 0:
+                    saved[transformation.title] -= 1
+                    skipped.append(transformation.title)
+                else:
+                    remaining.append(transformation)
+            if skipped:
+                logger.info(
+                    f"Skipping transformations already saved for source "
+                    f"{source.id}: {skipped}"
+                )
+            transformations = remaining
 
         # Execute source_graph with all notebooks.
         # LangGraph accepts a partial state dict at runtime, but its typed

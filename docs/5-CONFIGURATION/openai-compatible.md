@@ -66,7 +66,7 @@ dory pull    # downloads 8.2 GB, keeps 4 GB
 dory serve   # port 8427
 ```
 
-Base URL `http://host.docker.internal:8427/v1` (Open Notebook in Docker) or `http://localhost:8427/v1` (from source). No API key. **Discover Models** lists `dory2-4b` and `dory2-4b-k1` to `dory2-4b-k4`: the same model, with its middle layers run one to four times per token. `dory2-4b-k1` answers fastest and suits transformations; `dory2-4b` uses all four. It is a language model only, so embeddings need another provider. The server answers one request at a time: set `OPEN_NOTEBOOK_WORKER_MAX_TASKS=1`.
+Base URL `http://host.docker.internal:8427/v1` (Open Notebook in Docker) or `http://localhost:8427/v1` (from source). No API key. **Discover Models** lists `dory2-4b` and `dory2-4b-k1` to `dory2-4b-k4`: the same model, with its middle layers run one to four times per token. `dory2-4b-k1` answers fastest and suits transformations; `dory2-4b` uses all four. It is a language model only, so embeddings need another provider. The server answers one request at a time and the others wait. `OPEN_NOTEBOOK_WORKER_MAX_TASKS=1` keeps background jobs from queueing up behind each other; it does not affect chat. How to set it: [Advanced → Worker concurrency](advanced.md#worker-concurrency).
 
 ## vLLM
 

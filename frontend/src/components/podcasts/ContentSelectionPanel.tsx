@@ -21,9 +21,9 @@ import {
   NotebookSelection,
   NotebookSummary,
   SourceMode,
-  formatNumber,
   getSourceDefaultMode,
 } from './generate-podcast-selection'
+import { formatNumber } from '@/lib/utils/format-number'
 
 interface ContentSelectionPanelProps {
   notebooks: NotebookResponse[]

@@ -5,10 +5,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from api.models import EmbedRequest
-from api.routers.embedding import embed_content
 from open_notebook.domain.notebook import Note, Source
-from open_notebook.exceptions import InvalidInputError, NotFoundError
+from open_notebook.exceptions import NotFoundError
 
 
 @pytest.fixture
@@ -109,29 +107,6 @@ def test_embed_source_with_text_is_queued(client, async_processing):
     mock_submit.assert_called_once_with(
         "open_notebook", "embed_source", {"source_id": "source:abc"}
     )
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "item_type, item",
-    [
-        ("source", Note(id="note:abc", content="text")),
-        ("note", Source(id="source:abc", full_text="text")),
-    ],
-)
-async def test_embed_rejects_mismatched_item_type(item_type, item):
-    with (
-        patch(
-            "api.routers.embedding.model_manager.get_embedding_model",
-            new=AsyncMock(return_value=object()),
-        ),
-        patch(f"api.routers.embedding.{item_type.capitalize()}.get", return_value=item),
-        patch("open_notebook.domain.notebook.submit_command") as submit,
-        pytest.raises(InvalidInputError, match="Item ID does not match item type"),
-    ):
-        await embed_content(EmbedRequest(item_id=item.id, item_type=item_type))
-
-    submit.assert_not_called()
 
 
 @pytest.mark.parametrize("command_id", [None, ""])

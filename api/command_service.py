@@ -24,8 +24,7 @@ def reject_nul_bytes(value: object) -> None:
     # worker's queue query (#1558).
     if _contains_nul_byte(value):
         raise InvalidInputError(
-            "Command input contains a NUL byte (\\x00), "
-            "which the database can't store"
+            "Command input contains a NUL byte (\\x00), which the database can't store"
         )
 
 

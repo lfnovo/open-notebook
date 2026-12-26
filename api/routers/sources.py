@@ -39,6 +39,7 @@ from api.models import (
     SourceStatusResponse,
     SourceUpdate,
 )
+from api.routers._references import body_reference
 from commands.source_commands import SourceProcessingInput
 from open_notebook.config import UPLOADS_FOLDER
 from open_notebook.database.repository import ensure_record_id, repo_query
@@ -889,11 +890,7 @@ async def create_source(
     try:
         # Verify all specified notebooks exist (backward compatibility support)
         for notebook_id in source_data.notebooks or []:
-            notebook = await Notebook.get(notebook_id)
-            if not notebook:
-                raise HTTPException(
-                    status_code=404, detail=f"Notebook {notebook_id} not found"
-                )
+            await body_reference(Notebook.get(notebook_id))
 
         # Handle file upload if provided
         if upload_file and source_data.type == "upload":
@@ -909,11 +906,7 @@ async def create_source(
         # Validate transformations exist
         transformation_ids = source_data.transformations or []
         for trans_id in transformation_ids:
-            transformation = await Transformation.get(trans_id)
-            if not transformation:
-                raise HTTPException(
-                    status_code=404, detail=f"Transformation {trans_id} not found"
-                )
+            await body_reference(Transformation.get(trans_id))
 
         # Branch based on processing mode
         if source_data.async_processing:
@@ -1409,9 +1402,7 @@ async def create_source_insight(source_id: str, request: CreateSourceInsightRequ
             raise InvalidInputError("Source has no text content")
 
         # Validate transformation exists
-        transformation = await Transformation.get(request.transformation_id)
-        if not transformation:
-            raise HTTPException(status_code=404, detail="Transformation not found")
+        await body_reference(Transformation.get(request.transformation_id))
 
         # Submit transformation as background job (fire-and-forget)
         command_id = submit_command(

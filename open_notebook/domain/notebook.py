@@ -790,6 +790,16 @@ class Note(ObjectModel):
 
     async def save(self) -> Optional[str]:
         """Save the note and return the embedding command ID if queued."""
+        # SurrealDB would store the NUL byte but could never read the note back.
+        # Checked here and not in a field validator, which would also run on
+        # load and make existing notes with a NUL byte even harder to reach.
+        for text in (self.title, self.content):
+            if text and "\x00" in text:
+                raise InvalidInputError(
+                    "Note contains a NUL byte (\\x00), which the database can't store. "
+                    "Remove it and try again."
+                )
+
         await super().save()
 
         # Embedding is best-effort once the note has been saved.

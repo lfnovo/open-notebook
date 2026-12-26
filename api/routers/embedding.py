@@ -5,13 +5,10 @@ from loguru import logger
 
 from api.command_service import reject_nul_bytes
 from api.models import EmbedRequest, EmbedResponse
+from api.routers._references import body_reference
 from open_notebook.ai.models import model_manager
 from open_notebook.domain.notebook import Note, Source
-from open_notebook.exceptions import (
-    InvalidInputError,
-    NotFoundError,
-    OpenNotebookError,
-)
+from open_notebook.exceptions import InvalidInputError, OpenNotebookError
 
 router = APIRouter()
 
@@ -20,13 +17,6 @@ router = APIRouter()
 async def embed_content(embed_request: EmbedRequest):
     """Embed content for vector search."""
     try:
-        # Check if embedding model is available
-        if not await model_manager.get_embedding_model():
-            raise HTTPException(
-                status_code=400,
-                detail="No embedding model configured. Please configure one in the Models section.",
-            )
-
         item_id = embed_request.item_id
         item_type = embed_request.item_type.lower()
 
@@ -38,12 +28,21 @@ async def embed_content(embed_request: EmbedRequest):
 
         reject_nul_bytes(item_id)
 
+        detail = f"{embed_request.item_type} not found"
+        # ObjectModel.get resolves the table from the ID even on a subclass.
+        if not item_id.startswith(f"{item_type}:"):
+            raise InvalidInputError(detail)
+
+        if not await model_manager.get_embedding_model():
+            raise HTTPException(
+                status_code=400,
+                detail="No embedding model configured. Please configure one in the Models section.",
+            )
+
         # Get the item and submit embedding job
         command_id: Optional[str]
         if item_type == "source":
-            source_item = await Source.get(item_id)
-            if not isinstance(source_item, Source):
-                raise InvalidInputError("Item ID does not match item type")
+            source_item = await body_reference(Source.get(item_id), detail)
 
             # Same refusal as POST /sources/{id}/insights: there is nothing
             # to embed, and vectorize() would raise a plain ValueError (500).
@@ -55,9 +54,7 @@ async def embed_content(embed_request: EmbedRequest):
             message = "Source embedding job submitted"
 
         else:
-            note_item = await Note.get(item_id)
-            if not isinstance(note_item, Note):
-                raise InvalidInputError("Item ID does not match item type")
+            note_item = await body_reference(Note.get(item_id), detail)
 
             command_id = await note_item.vectorize()
             message = "Note embedding job submitted"
@@ -72,8 +69,6 @@ async def embed_content(embed_request: EmbedRequest):
 
     except HTTPException:
         raise
-    except NotFoundError as e:
-        raise InvalidInputError(f"{embed_request.item_type} not found") from e
     except OpenNotebookError:
         raise
     except Exception as e:

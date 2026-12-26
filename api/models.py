@@ -214,6 +214,19 @@ class DefaultPromptUpdate(BaseModel):
     )
 
 
+def reject_nul_bytes(value: Any) -> Any:
+    # SurrealDB stores a NUL byte but then can't read the record back, so
+    # a note, source or queued command holding one breaks later queries
+    # (#1558, #1767).
+    values = value if isinstance(value, list) else [value]
+    if any(isinstance(v, str) and "\x00" in v for v in values):
+        raise ValueError(
+            "contains a NUL byte (\\x00), which the database can't store. "
+            "Remove it and try again."
+        )
+    return value
+
+
 # Notes API models
 class NoteCreate(BaseModel):
     title: Optional[str] = Field(None, description="Note title")
@@ -223,11 +236,15 @@ class NoteCreate(BaseModel):
         None, description="Notebook ID to add the note to"
     )
 
+    _no_nul_bytes = field_validator("title", "content")(reject_nul_bytes)
+
 
 class NoteUpdate(BaseModel):
     title: Optional[str] = Field(None, description="Note title")
     content: Optional[str] = Field(None, description="Note content")
     note_type: Optional[str] = Field(None, description="Type of note (human, ai)")
+
+    _no_nul_bytes = field_validator("title", "content")(reject_nul_bytes)
 
 
 class NoteResponse(BaseModel):
@@ -331,18 +348,6 @@ class SettingsUpdate(BaseModel):
 
 
 # Sources API models
-def reject_nul_bytes(value: Any) -> Any:
-    # SurrealDB stores a NUL byte but then can't read the record back, so
-    # a source or a queued command holding one breaks later queries (#1558).
-    values = value if isinstance(value, list) else [value]
-    if any(isinstance(v, str) and "\x00" in v for v in values):
-        raise ValueError(
-            "contains a NUL byte (\\x00), which the database can't store. "
-            "Remove it and try again."
-        )
-    return value
-
-
 class AssetModel(BaseModel):
     file_path: Optional[str] = None
     url: Optional[str] = None

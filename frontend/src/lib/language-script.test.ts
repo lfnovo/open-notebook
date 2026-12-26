@@ -47,7 +47,7 @@ describe('document language before hydration', () => {
       expect(await detectLanguage()).toBe(language)
     }
   })
-  it.each([['ar', 'ar-SA', 'rtl'], ['fa', 'fa-IR', 'rtl'], ['fr', 'fr-FR', 'ltr']])(
+  it.each([['ar', 'ar-SA', 'rtl'], ['fa', 'fa-IR', 'rtl'], ['he', 'he-IL', 'rtl'], ['fr', 'fr-FR', 'ltr']])(
     'uses the available translation for regionless %s', async (saved, language, direction) => {
       localStorage.setItem('i18nextLng', saved)
       new Function(languageScript)()
@@ -60,8 +60,12 @@ describe('document language before hydration', () => {
     ['ar-EG', 'ar-SA', 'rtl'], ['ar-AE', 'ar-SA', 'rtl'],
     ['ar-SA-u-nu-arab', 'ar-SA', 'rtl'], ['ar-EG-u-nu-latn', 'ar-SA', 'rtl'],
     ['fa-AF', 'fa-IR', 'rtl'], ['fr-CA', 'fr-FR', 'ltr'], ['pt-PT', 'pt-BR', 'ltr'],
+    // iw is the pre-1989 code for Hebrew that some Android and Java browsers still send.
+    ['iw', 'he-IL', 'rtl'], ['iw-IL', 'he-IL', 'rtl'],
     // Two Chinese variants are registered, so a region alone does not pick one.
-    ['zh-HK', 'en-US', 'ltr'], ['he-IL', 'en-US', 'ltr'],
+    ['zh-HK', 'en-US', 'ltr'],
+    // Urdu is right to left but has no translation, so it falls back to English.
+    ['ur-PK', 'en-US', 'ltr'],
   ])('resolves regional or extended preference %s to %s on startup and detection', async (preference, language, direction) => {
     for (const source of ['saved', 'browser']) {
       localStorage.clear()
@@ -73,7 +77,7 @@ describe('document language before hydration', () => {
       expect(await detectLanguage()).toBe(language)
     }
   })
-  it.each([...Object.keys(resources), 'ar', 'fr', 'zh', 'ar-sa', 'ar-EG', 'ar-SA-u-nu-arab', 'he-IL', 'fr-CA', 'zh-HK', 'zh-Hant', 'ar-SA-x-test', 'invalid_language'])(
+  it.each([...Object.keys(resources), 'ar', 'fr', 'zh', 'ar-sa', 'ar-EG', 'ar-SA-u-nu-arab', 'he', 'iw', 'ur-PK', 'fr-CA', 'zh-HK', 'zh-Hant', 'ar-SA-x-test', 'invalid_language'])(
     'matches the real detector and translation fallback for saved %s', async (saved) => {
       localStorage.setItem('i18nextLng', saved)
       new Function(languageScript)()
@@ -104,7 +108,8 @@ describe('document language before hydration', () => {
     [['ko-KR', 'ar-EG', 'fr-FR'], 'ar-SA', 'rtl'],
     // A region alone does not pick a Chinese variant, so the next entry decides.
     [['zh-HK', 'pt-PT'], 'pt-BR', 'ltr'],
-    [['ko-KR', 'he-IL'], 'en-US', 'ltr'],
+    [['ko-KR', 'he-IL'], 'he-IL', 'rtl'],
+    [['ko-KR', 'ur-PK'], 'en-US', 'ltr'],
   ])('skips unsupported browser preferences in %j and uses %s', async (languages, language, direction) => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages)
     new Function(languageScript)()

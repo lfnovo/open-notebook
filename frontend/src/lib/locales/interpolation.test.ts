@@ -158,6 +158,9 @@ describe('i18next interpolation', () => {
       ['he-IL', 1, 'נמצאה 1 תוצאה'],
       ['he-IL', 2, 'נמצאו 2 תוצאות'],
       ['he-IL', 7, 'נמצאו 7 תוצאות'],
+      ['sv-SE', 0, '0 träffar hittades'],
+      ['sv-SE', 1, '1 träff hittades'],
+      ['sv-SE', 2, '2 träffar hittades'],
     ])('%s with count %i renders %s', (lng, count, expected) => {
       expect(
         i18n.t('searchPage.resultsFound', { lng, count, fallbackLng: false }),

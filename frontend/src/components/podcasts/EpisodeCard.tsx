@@ -89,7 +89,9 @@ function StatusBadge({ status }: { status?: EpisodeStatus | null }) {
     return null
   }
 
-  const meta = getSTATUS_META(t)[status ?? 'unknown']
+  const statusMeta = getSTATUS_META(t)
+  // The API passes the job's status through, so it can be one not listed above.
+  const meta = statusMeta[status ?? 'unknown'] ?? statusMeta.unknown
   return (
     <Badge
       variant="outline"

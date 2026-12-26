@@ -8,6 +8,7 @@ import { notesApi } from '@/lib/api/notes'
 import { NoteResponse, NotebookResponse, SourceListResponse } from '@/lib/types/api'
 import { QUERY_KEYS } from '@/lib/api/query-client'
 import { useTranslation } from '@/lib/hooks/use-translation'
+import { formatDateTime } from '@/lib/utils/date-locale'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -20,9 +21,9 @@ import {
   NotebookSelection,
   NotebookSummary,
   SourceMode,
-  formatNumber,
   getSourceDefaultMode,
 } from './generate-podcast-selection'
+import { formatNumber } from '@/lib/utils/format-number'
 
 interface ContentSelectionPanelProps {
   notebooks: NotebookResponse[]
@@ -284,10 +285,7 @@ export function ContentSelectionPanel({
                                         {note.title || t('podcasts.untitledNote')}
                                       </span>
                                       <span className="text-xs text-muted-foreground">
-                                        {t('common.updated')}{' '}
-                                        {new Date(note.updated).toLocaleString(
-                                          language.startsWith('zh') ? language : 'en-US'
-                                        )}
+                                        {t('notebooks.updated')}: {formatDateTime(note.updated, language)}
                                       </span>
                                     </Label>
                                   </div>

@@ -1,7 +1,7 @@
 """Missing body/form references are invalid input (#1733)."""
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -183,6 +183,62 @@ def test_insight_missing_reference(client, missing_path):
         assert response.status_code == 404
     else:
         assert_missing(response)
+
+
+@pytest.mark.parametrize("missing_path", [False, True])
+def test_save_insight_as_note_missing_reference(client, missing_path):
+    insight = MagicMock()
+    insight.save_as_note = AsyncMock()
+    with (
+        patch("api.routers.insights.SourceInsight.get", return_value=insight) as get,
+        patch(
+            "api.routers.insights.Notebook.get",
+            side_effect=NotFoundError("missing record"),
+        ),
+    ):
+        if missing_path:
+            get.side_effect = NotFoundError("missing insight")
+        response = client.post(
+            "/api/insights/source_insight:1/save-as-note",
+            json={"notebook_id": "notebook:gone"},
+        )
+    insight.save_as_note.assert_not_awaited()
+    if missing_path:
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Insight not found"
+    else:
+        assert_missing(response, "Notebook not found")
+
+
+@pytest.mark.parametrize("route", ["/api/search/ask", "/api/search/ask/simple"])
+@pytest.mark.parametrize(
+    "field, label",
+    [
+        ("strategy_model", "Strategy model"),
+        ("answer_model", "Answer model"),
+        ("final_answer_model", "Final answer model"),
+    ],
+)
+def test_ask_missing_model(client, route, field, label):
+    async def get(model_id):
+        if model_id == "model:gone":
+            raise NotFoundError("missing record")
+        return MagicMock()
+
+    body = {
+        "question": "q",
+        "strategy_model": "model:s",
+        "answer_model": "model:a",
+        "final_answer_model": "model:f",
+        field: "model:gone",
+    }
+    with (
+        patch("api.routers.search.Model.get", side_effect=get),
+        patch("api.routers.search.model_manager.get_embedding_model") as embedding,
+    ):
+        response = client.post(route, json=body)
+    embedding.assert_not_awaited()
+    assert_missing(response, f"{label} model:gone not found")
 
 
 def test_create_transformation_missing_model(client):

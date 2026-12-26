@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.notebook import ChatSession, Source
+from open_notebook.exceptions import NotFoundError
 
 
 # Shared response models
@@ -57,7 +58,7 @@ async def get_session_or_404(session_id: str) -> Tuple[str, ChatSession]:
     full_session_id = normalize_record_id("chat_session", session_id)
     session = await ChatSession.get(full_session_id)
     if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise NotFoundError("Session not found")
     return full_session_id, session
 
 

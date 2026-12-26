@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException
 from loguru import logger
 
-from api.command_service import CommandService
+from api.command_service import CommandService, reject_nul_bytes
 from api.models import EmbedRequest, EmbedResponse
+from api.routers._references import body_reference
 from open_notebook.ai.models import model_manager
 from open_notebook.domain.notebook import Note, Source
 from open_notebook.exceptions import (
@@ -18,13 +19,6 @@ router = APIRouter()
 async def embed_content(embed_request: EmbedRequest):
     """Embed content for vector search."""
     try:
-        # Check if embedding model is available
-        if not await model_manager.get_embedding_model():
-            raise HTTPException(
-                status_code=400,
-                detail="No embedding model configured. Please configure one in the Models section.",
-            )
-
         item_id = embed_request.item_id
         item_type = embed_request.item_type.lower()
 
@@ -33,6 +27,24 @@ async def embed_content(embed_request: EmbedRequest):
             raise HTTPException(
                 status_code=400, detail="Item type must be either 'source' or 'note'"
             )
+
+        reject_nul_bytes(item_id)
+
+        detail = f"{embed_request.item_type} not found"
+        # ObjectModel.get resolves the table from the ID even on a subclass.
+        if not item_id.startswith(f"{item_type}:"):
+            raise InvalidInputError(detail)
+
+        if not await model_manager.get_embedding_model():
+            raise HTTPException(
+                status_code=400,
+                detail="No embedding model configured. Please configure one in the Models section.",
+            )
+
+        if item_type == "source":
+            source_item = await body_reference(Source.get(item_id), detail)
+        else:
+            note_item = await body_reference(Note.get(item_id), detail)
 
         # Branch based on processing mode
         if embed_request.async_processing:
@@ -84,10 +96,7 @@ async def embed_content(embed_request: EmbedRequest):
 
             command_id = None
 
-            # Get the item and submit embedding job
             if item_type == "source":
-                source_item = await Source.get(item_id)
-
                 # Same refusal as POST /sources/{id}/insights: there is nothing
                 # to embed, and vectorize() would raise a plain ValueError (500).
                 if not source_item.full_text or not source_item.full_text.strip():
@@ -97,9 +106,7 @@ async def embed_content(embed_request: EmbedRequest):
                 command_id = await source_item.vectorize()
                 message = "Source embedding job submitted"
 
-            elif item_type == "note":
-                note_item = await Note.get(item_id)
-
+            else:
                 # Note.save() internally submits embed_note command and
                 # returns command_id. Unlike Source.vectorize(), save()'s
                 # embed submission is best-effort (a hiccup there shouldn't

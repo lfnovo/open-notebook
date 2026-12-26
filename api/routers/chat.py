@@ -20,6 +20,7 @@ from api.routers._chat_shared import (
     serialized_turn,
     session_lock,
 )
+from api.routers._references import body_reference
 from api.routers._sse import (
     EMPTY_REPLY_MESSAGE,
     StreamOutcome,
@@ -38,6 +39,7 @@ from open_notebook.domain.notebook import ChatSession, Notebook
 from open_notebook.exceptions import (
     ExternalServiceError,
     IncompleteGenerationError,
+    InvalidInputError,
     NotFoundError,
     OpenNotebookError,
 )
@@ -179,9 +181,11 @@ async def create_session(request: CreateSessionRequest):
     """Create a new chat session."""
     try:
         # Verify notebook exists
-        notebook = await Notebook.get(request.notebook_id)
+        notebook = await body_reference(
+            Notebook.get(request.notebook_id), "Notebook not found"
+        )
         if not notebook:
-            raise HTTPException(status_code=404, detail="Notebook not found")
+            raise InvalidInputError("Notebook not found")
 
         # Create new session
         session = ChatSession(
@@ -344,8 +348,9 @@ async def delete_session(session_id: str):
 async def execute_chat(request: ExecuteChatRequest):
     """Execute a chat request and get AI response."""
     try:
-        # Verify session exists (normalizes the ID and 404s if missing)
-        full_session_id, session = await get_session_or_404(request.session_id)
+        full_session_id, session = await body_reference(
+            get_session_or_404(request.session_id), "Session not found"
+        )
 
         # Fetch notebook linked to this session
         notebook_query = await repo_query(
@@ -662,7 +667,9 @@ async def execute_chat_stream(request: ExecuteChatRequest, http_request: Request
     body, same graph, same persistence, but `text/event-stream` frames.
     """
     try:
-        full_session_id, session = await get_session_or_404(request.session_id)
+        full_session_id, session = await body_reference(
+            get_session_or_404(request.session_id), "Session not found"
+        )
 
         notebook_query = await repo_query(
             "SELECT out FROM refers_to WHERE in = $session_id",
@@ -723,9 +730,9 @@ async def build_context(request: BuildContextRequest):
     """Build context for a notebook based on context configuration."""
     try:
         # Verify notebook exists
-        notebook = await Notebook.get(request.notebook_id)
+        notebook = await body_reference(Notebook.get(request.notebook_id))
         if not notebook:
-            raise HTTPException(status_code=404, detail="Notebook not found")
+            raise InvalidInputError("Notebook not found")
 
         context_data, total_content = await build_notebook_context(
             notebook, request.context_config

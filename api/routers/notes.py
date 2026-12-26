@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Query
 from loguru import logger
 
 from api.models import NoteCreate, NoteResponse, NoteUpdate
+from api.routers._references import body_reference
 from open_notebook.domain.notebook import Note
 from open_notebook.exceptions import (
     InvalidInputError,
@@ -56,6 +57,13 @@ async def get_notes(
 async def create_note(note_data: NoteCreate):
     """Create a new note."""
     try:
+        if note_data.notebook_id:
+            from open_notebook.domain.notebook import Notebook
+
+            await body_reference(
+                Notebook.get(note_data.notebook_id), "Notebook not found"
+            )
+
         # Auto-generate title if not provided and it's an AI note
         title = note_data.title
         if not title and note_data.note_type == "ai" and note_data.content:
@@ -89,13 +97,11 @@ async def create_note(note_data: NoteCreate):
         )
         command_id = await new_note.save()
 
-        # Add to notebook if specified
         if note_data.notebook_id:
-            from open_notebook.domain.notebook import Notebook
-
-            # Verify the notebook exists (raises NotFoundError -> 404)
-            await Notebook.get(note_data.notebook_id)
-            await new_note.add_to_notebook(note_data.notebook_id)
+            # Linking checks the notebook again in case it was deleted during save.
+            await body_reference(
+                new_note.add_to_notebook(note_data.notebook_id), "Notebook not found"
+            )
 
         return NoteResponse(
             id=new_note.id or "",

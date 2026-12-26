@@ -59,8 +59,8 @@ describe('LanguageToggle', () => {
     expect(screen.getByRole('menu')).toHaveAttribute('dir', 'ltr')
   })
 
-  // he-IL has no bundle and resolves to en-US; the names must not depend on that.
-  it.each(['fr-FR', 'ar-SA', 'he-IL'])('lists every language by its native name in the %s UI', async (language) => {
+  // ur-PK has no bundle and resolves to en-US; the names must not depend on that.
+  it.each(['fr-FR', 'ar-SA', 'he-IL', 'ur-PK'])('lists every language by its native name in the %s UI', async (language) => {
     await act(async () => { await i18n.changeLanguage(language) })
     render(<LanguageToggle />)
     await openMenu()

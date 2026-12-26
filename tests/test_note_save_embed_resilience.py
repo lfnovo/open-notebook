@@ -1,21 +1,4 @@
-"""
-Tests for Note.save()'s embed_note submission resilience
-(open_notebook/domain/notebook.py) and its one caller that needs the
-opposite behavior (api/routers/embedding.py).
-
-Note.save()'s embed_note submission is now wrapped in try/except: the note
-itself is already durably saved by the time it's attempted (verified
-against a live embedded SurrealDB instance - see session notes), so a
-transient submission failure shouldn't turn an otherwise-successful save
-into a 500, unlike Source.vectorize()/add_insight() which are dedicated
-"submit this job" calls with nothing useful to fall back on.
-
-api/routers/embedding.py's POST /embed endpoint is the one exception: for
-item_type=note it reuses Note.save() specifically *because* embedding
-submission is the explicit point of that call (mirroring
-Source.vectorize()) - so it now explicitly checks for a submission failure
-(content present, no command_id) and still surfaces it as a failure.
-"""
+"""Embedding is best-effort on note save and required on explicit submission."""
 
 from unittest.mock import AsyncMock, patch
 
@@ -87,6 +70,20 @@ class TestNoteSaveEmbedResilience:
         assert command_id == "command:xyz789"
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("command_id", [None, ""])
+    async def test_save_returns_none_when_submission_has_no_id(self, command_id):
+        note = Note(id="note:abc123", content="some content")
+        with (
+            patch("open_notebook.domain.base.ObjectModel.save"),
+            patch(
+                "open_notebook.domain.notebook.submit_command", return_value=command_id
+            ) as submit,
+        ):
+            assert await note.save() is None
+
+        submit.assert_called_once()
+
+    @pytest.mark.asyncio
     async def test_save_returns_none_when_no_content(self):
         note = Note(title="Test", content=None)
         with (
@@ -109,7 +106,10 @@ class TestEmbeddingEndpointNoteBranch:
 
         with (
             patch("api.routers.embedding.Note.get", new=AsyncMock(return_value=note)),
-            patch.object(Note, "save", new=AsyncMock(return_value=None)),
+            patch(
+                "open_notebook.domain.notebook.submit_command",
+                side_effect=RuntimeError("job queue is down"),
+            ),
             patch(
                 "open_notebook.ai.models.model_manager.get_embedding_model",
                 new=AsyncMock(return_value=object()),
@@ -133,7 +133,12 @@ class TestEmbeddingEndpointNoteBranch:
 
         with (
             patch("api.routers.embedding.Note.get", new=AsyncMock(return_value=note)),
-            patch.object(Note, "save", new=AsyncMock(return_value="command:abc123")),
+            patch.object(Note, "save") as save,
+            patch("open_notebook.domain.base.ObjectModel.save") as persist,
+            patch(
+                "open_notebook.domain.notebook.submit_command",
+                return_value="command:abc123",
+            ) as submit,
             patch(
                 "open_notebook.ai.models.model_manager.get_embedding_model",
                 new=AsyncMock(return_value=object()),
@@ -152,16 +157,19 @@ class TestEmbeddingEndpointNoteBranch:
         body = response.json()
         assert body["success"] is True
         assert body["command_id"] == "command:abc123"
+        save.assert_not_called()
+        persist.assert_not_called()
+        submit.assert_called_once_with(
+            "open_notebook", "embed_note", {"note_id": "note:abc123"}
+        )
 
     def test_succeeds_with_no_command_id_when_note_has_no_content(self, client):
-        """A content-less note has nothing to embed - save() correctly
-        returns None, and that must NOT be treated as a submission failure."""
         note = Note(title="Test", content=None)
         object.__setattr__(note, "id", "note:abc123")
 
         with (
             patch("api.routers.embedding.Note.get", new=AsyncMock(return_value=note)),
-            patch.object(Note, "save", new=AsyncMock(return_value=None)),
+            patch("open_notebook.domain.notebook.submit_command") as submit,
             patch(
                 "open_notebook.ai.models.model_manager.get_embedding_model",
                 new=AsyncMock(return_value=object()),
@@ -180,3 +188,4 @@ class TestEmbeddingEndpointNoteBranch:
         body = response.json()
         assert body["success"] is True
         assert body["command_id"] is None
+        submit.assert_not_called()

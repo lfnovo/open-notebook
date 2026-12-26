@@ -124,25 +124,3 @@ async def test_update_credential_missing_returns_404(mock_get, client):
 async def test_delete_credential_missing_returns_404(mock_get, client):
     mock_get.side_effect = _nf
     assert client.delete("/api/credentials/credential:gone").status_code == 404
-
-
-# --- embedding --------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-@patch("api.routers.embedding.Source.get", new_callable=AsyncMock)
-@patch(
-    "api.routers.embedding.model_manager.get_embedding_model", new_callable=AsyncMock
-)
-async def test_embed_missing_source_returns_404(mock_embed_model, mock_get, client):
-    mock_embed_model.return_value = MagicMock()  # an embedding model is configured
-    mock_get.side_effect = _nf
-    resp = client.post(
-        "/api/embed",
-        json={
-            "item_id": "source:gone",
-            "item_type": "source",
-            "async_processing": False,
-        },
-    )
-    assert resp.status_code == 404

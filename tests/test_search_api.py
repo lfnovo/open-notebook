@@ -258,7 +258,7 @@ class TestNotebookScopedSearchApi:
 
     @patch("open_notebook.domain.notebook.repo_query", new_callable=AsyncMock)
     @patch("api.routers.search.text_search", new_callable=AsyncMock)
-    def test_unknown_notebook_returns_404(self, mock_text_search, mock_query, client):
+    def test_unknown_notebook_returns_400(self, mock_text_search, mock_query, client):
         mock_query.return_value = _found("notebook:a")
         response = client.post(
             "/api/search",
@@ -268,7 +268,7 @@ class TestNotebookScopedSearchApi:
                 "notebook_ids": ["notebook:a", "notebook:zzz"],
             },
         )
-        assert response.status_code == 404
+        assert response.status_code == 400
         assert "notebook:zzz" in response.json()["detail"]
         mock_text_search.assert_not_awaited()
 
@@ -331,14 +331,15 @@ class TestNotebookScopedSearchApi:
 class TestAskScopeValidationOrder:
     """/search/ask validates the scope before touching models (#574, #87)."""
 
+    @pytest.mark.parametrize("route", ["/api/search/ask", "/api/search/ask/simple"])
     @patch("api.routers.search.Model.get", new_callable=AsyncMock)
     @patch("open_notebook.domain.notebook.repo_query", new_callable=AsyncMock)
     def test_unknown_scope_fails_before_model_lookup(
-        self, mock_query, mock_model_get, client
+        self, mock_query, mock_model_get, client, route
     ):
         mock_query.return_value = []
         response = client.post(
-            "/api/search/ask",
+            route,
             json={
                 "question": "q",
                 "strategy_model": "model:s",
@@ -347,7 +348,8 @@ class TestAskScopeValidationOrder:
                 "notebook_ids": ["notebook:zzz"],
             },
         )
-        assert response.status_code == 404
+        assert response.status_code == 400
+        assert "notebook:zzz" in response.json()["detail"]
         mock_model_get.assert_not_awaited()
 
 

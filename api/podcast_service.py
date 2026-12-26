@@ -8,7 +8,11 @@ from surreal_commands import get_command_status, submit_command
 from commands.podcast_commands import pick_voice_model
 from open_notebook.ai.models import DefaultModels
 from open_notebook.domain.notebook import Notebook
-from open_notebook.exceptions import InvalidInputError, OpenNotebookError
+from open_notebook.exceptions import (
+    InvalidInputError,
+    NotFoundError,
+    OpenNotebookError,
+)
 from open_notebook.podcasts.models import EpisodeProfile, PodcastEpisode, SpeakerProfile
 
 
@@ -168,6 +172,16 @@ class PodcastService:
                 else None,
                 "progress": getattr(status, "progress", None) if status else None,
             }
+        except ValueError as e:
+            # surreal_commands.get_command_status raises ValueError("Command
+            # <id> not found") when the command table has no row for the id;
+            # any other ValueError is a real failure.
+            if str(e) == f"Command {job_id} not found":
+                raise NotFoundError(f"Podcast job {job_id} not found") from e
+            logger.error(f"Failed to get podcast job status: {e}")
+            raise HTTPException(
+                status_code=500, detail="Failed to get job status"
+            ) from e
         except Exception as e:
             logger.error(f"Failed to get podcast job status: {e}")
             raise HTTPException(status_code=500, detail="Failed to get job status")

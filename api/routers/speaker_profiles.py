@@ -218,6 +218,7 @@ async def delete_speaker_profile(profile_id: str):
 )
 async def duplicate_speaker_profile(profile_id: str):
     """Duplicate a speaker profile"""
+    duplicate_name: Optional[str] = None
     try:
         original = await SpeakerProfile.get(profile_id)
 
@@ -227,8 +228,12 @@ async def duplicate_speaker_profile(profile_id: str):
             )
 
         await _validate_voice_models(original.voice_model, original.speakers)
+        duplicate_name = f"{original.name} - Copy"
+        if await _speaker_profile_named(duplicate_name):
+            raise name_conflict("speaker profile", duplicate_name)
+
         duplicate = SpeakerProfile(
-            name=f"{original.name} - Copy",
+            name=duplicate_name,
             description=original.description,
             voice_model=original.voice_model,
             speakers=original.speakers,
@@ -242,6 +247,10 @@ async def duplicate_speaker_profile(profile_id: str):
     except OpenNotebookError:
         raise
     except Exception as e:
+        if duplicate_name is not None:
+            conflict = as_name_conflict(e, "speaker profile", duplicate_name)
+            if conflict is not None:
+                raise conflict from e
         logger.error(f"Failed to duplicate speaker profile: {e}")
         raise HTTPException(
             status_code=500, detail="Failed to duplicate speaker profile"

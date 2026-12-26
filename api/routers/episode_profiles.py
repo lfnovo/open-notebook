@@ -272,6 +272,7 @@ async def delete_episode_profile(profile_id: str):
 )
 async def duplicate_episode_profile(profile_id: str):
     """Duplicate an episode profile"""
+    duplicate_name: Optional[str] = None
     try:
         original = await EpisodeProfile.get(profile_id)
 
@@ -280,8 +281,12 @@ async def duplicate_episode_profile(profile_id: str):
                 status_code=404, detail=f"Episode profile '{profile_id}' not found"
             )
 
+        duplicate_name = f"{original.name} - Copy"
+        if await _episode_profile_named(duplicate_name):
+            raise name_conflict("episode profile", duplicate_name)
+
         duplicate = EpisodeProfile(
-            name=f"{original.name} - Copy",
+            name=duplicate_name,
             description=original.description,
             speaker_config=original.speaker_config,
             outline_llm=original.outline_llm,
@@ -302,6 +307,10 @@ async def duplicate_episode_profile(profile_id: str):
     except OpenNotebookError:
         raise
     except Exception as e:
+        if duplicate_name is not None:
+            conflict = as_name_conflict(e, "episode profile", duplicate_name)
+            if conflict is not None:
+                raise conflict from e
         logger.error(f"Failed to duplicate episode profile: {e}")
         raise HTTPException(
             status_code=500, detail="Failed to duplicate episode profile"

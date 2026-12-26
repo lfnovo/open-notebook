@@ -12,6 +12,7 @@ from surrealdb import RecordID
 from open_notebook.database.repository import ensure_record_id, repo_query
 from open_notebook.domain.base import ObjectModel
 from open_notebook.exceptions import (
+    NUL_BYTE_MESSAGE,
     DatabaseOperationError,
     InvalidInputError,
     NotFoundError,
@@ -795,10 +796,7 @@ class Note(ObjectModel):
         # load and make existing notes with a NUL byte even harder to reach.
         for text in (self.title, self.content):
             if text and "\x00" in text:
-                raise InvalidInputError(
-                    "Note contains a NUL byte (\\x00), which the database can't store. "
-                    "Remove it and try again."
-                )
+                raise InvalidInputError(f"Note {NUL_BYTE_MESSAGE}")
 
         await super().save()
 

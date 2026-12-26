@@ -15,6 +15,8 @@ import {
   useDeleteSpeakerProfile,
   useDuplicateEpisodeProfile,
   useDuplicateSpeakerProfile,
+  useGeneratePodcast,
+  useRetryPodcastEpisode,
   useUpdateEpisodeProfile,
   useUpdateSpeakerProfile,
 } from './use-podcasts'
@@ -32,6 +34,7 @@ const episode: EpisodeProfileInput = {
   name: 'tech_discussion', description: 'Tech news', speaker_config: 'speaker_profile:1',
   default_briefing: 'Summarise the day.', num_segments: 5,
 }
+const generation = { episode_profile: 'tech_discussion', speaker_profile: 'solo_expert', episode_name: 'Today' }
 const conflict = "Speaker profile 'solo_expert' already exists"
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -91,5 +94,15 @@ describe('podcast error toasts (#1451)', () => {
     const { result } = renderHook(useCreateSpeakerProfile, { wrapper })
     act(() => result.current.mutate(speaker))
     await expectErrorToast("Échec de la création du profil d'intervenant", 'Erreur')
+  })
+
+  it.each([
+    ['Retry', useRetryPodcastEpisode, 'episode:1', 'Failed to retry episode', 'Error'],
+    ['Generate', useGeneratePodcast, generation, 'Failed to start generation', 'Please try again in a moment.'],
+  ])('%s keeps its fallback on a list of validation errors', async (_name, useAction, variables, title, fallback) => {
+    vi.spyOn(apiClient, 'post').mockRejectedValueOnce(apiError(422, [{ type: 'missing', loc: ['body'], msg: 'Field required' }]))
+    const { result } = renderHook(() => (useAction as () => { mutate: (variables: unknown) => void })(), { wrapper })
+    act(() => result.current.mutate(variables))
+    await expectErrorToast(title, fallback)
   })
 })

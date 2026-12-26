@@ -48,6 +48,16 @@ describe('Saudi Arabic dates', () => {
   })
 })
 
+describe('Hebrew dates', () => {
+  it('formats dates and distances with the Hebrew locale', () => {
+    const locale = getDateLocale('he-IL')
+    expect(locale.code).toBe('he')
+    expect(format(new Date(2026, 8, 20), 'MMMM', { locale })).toBe('ספטמבר')
+    expect(formatDateTime(new Date(2026, 10, 14, 15, 4), 'he-IL')).toBe('14 בנוב׳ 2026, 15:04')
+    expect(formatDistanceStrict(new Date(2026, 8, 20, 12, 2), new Date(2026, 8, 20, 12), { locale })).toBe('שתי דקות')
+  })
+})
+
 describe('Swedish dates', () => {
   it('formats dates and distances with the Swedish locale', () => {
     const locale = getDateLocale('sv-SE')

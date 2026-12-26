@@ -14,6 +14,13 @@ import {
   UpdateSourceChatSessionRequest
 } from '@/lib/types/api'
 
+// How long a stopped turn may take to be written server-side, and how often to
+// look for it. The count of stored messages is the signal (see waitForSettlement).
+const SETTLE_TIMEOUT_MS = 5000
+const SETTLE_POLL_MS = 150
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
 export function useSourceChat(sourceId: string) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -110,6 +117,12 @@ export function useSourceChat(sourceId: string) {
     mutationFn: (sessionId: string) => 
       sourceChatApi.deleteSession(sourceId, sessionId),
     onSuccess: (_, deletedId) => {
+      // Drop it from the cached list right away, or the auto-select effect
+      // opens the deleted session again before the refetch answers.
+      queryClient.setQueryData<SourceChatSession[]>(
+        ['sourceChatSessions', sourceId],
+        (previous) => previous?.filter(session => session.id !== deletedId)
+      )
       queryClient.invalidateQueries({ queryKey: ['sourceChatSessions', sourceId] })
       if (currentSessionId === deletedId) {
         setCurrentSessionId(null)
@@ -123,13 +136,54 @@ export function useSourceChat(sourceId: string) {
     }
   })
 
+  // Wait until a stopped turn has been persisted server-side. Stop only detaches
+  // the client: the endpoint runs the turn to completion and saves the full
+  // answer, so refetching before it is written would show a thread without it.
+  const waitForSettlement = useCallback(async (sessionId: string, minMessages: number) => {
+    const deadline = Date.now() + SETTLE_TIMEOUT_MS
+    let latest: Awaited<ReturnType<typeof sourceChatApi.getSession>> | null = null
+    while (Date.now() < deadline) {
+      await sleep(SETTLE_POLL_MS)
+      try {
+        const session = await sourceChatApi.getSession(sourceId, sessionId)
+        latest = session
+        if ((session.messages?.length ?? 0) >= minMessages) return latest
+      } catch {
+        return latest
+      }
+    }
+    return latest
+  }, [sourceId])
+
+  // After an abort that beat the acknowledgement, check whether the server stored
+  // the question anyway. If it did, the turn is accepted and a retry would duplicate it.
+  const reconciledAbort = useCallback(async (sessionId: string, baseline: number, message: string) => {
+    try {
+      const session = await sourceChatApi.getSession(sourceId, sessionId)
+      const lastHuman = [...(session.messages ?? [])].reverse().find(m => m.type === 'human')
+      if ((session.messages?.length ?? 0) > baseline && lastHuman?.content === message) {
+        return session
+      }
+    } catch {
+      // Treat an unreadable session as "not stored".
+    }
+    return null
+  }, [sourceId])
+
   // Send message with streaming
-  const sendMessage = useCallback(async (message: string, modelOverride?: string) => {
+  const sendMessage = useCallback(async (message: string, modelOverride?: string): Promise<boolean> => {
     // Mark streaming before any await (including session creation) so the
     // composer and session switcher stay disabled for the whole send (#1597).
     streamingRef.current = true
     setIsStreaming(true)
+    // Created before the first await so Stop can abort the send at any point.
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+    const baseline = messages.length
     let sessionId = currentSessionId
+    let accepted = false
+    let aiStarted = false
+    let userMessage: SourceChatMessage | null = null
 
     try {
       // Auto-create session if none exists
@@ -154,18 +208,19 @@ export function useSourceChat(sourceId: string) {
       }
 
       // Add user message optimistically
-      const userMessage: SourceChatMessage = {
+      userMessage = {
         id: `temp-${Date.now()}`,
         type: 'human',
         content: message,
         timestamp: new Date().toISOString()
       }
-      setMessages(prev => [...prev, userMessage])
+      const optimistic = userMessage
+      setMessages(prev => [...prev, optimistic])
 
       const response = await sourceChatApi.sendMessage(sourceId, sessionId, {
         message,
         model_override: modelOverride
-      })
+      }, controller.signal)
 
       if (!response) {
         throw new Error('No response body')
@@ -194,7 +249,14 @@ export function useSourceChat(sourceId: string) {
 
               const data = JSON.parse(jsonStr)
               
-              if (data.type === 'ai_message') {
+              if (data.type === 'user_message') {
+                // Sent right before the turn starts, and the question is saved in
+                // its first step, so an abort after this point leaves the turn
+                // accepted. The server keeps running the turn and saves the full
+                // answer even after an abort.
+                accepted = true
+              } else if (data.type === 'ai_message') {
+                aiStarted = true
                 // Create AI message on first content chunk to avoid empty bubble
                 if (!aiMessage) {
                   aiMessage = {
@@ -230,26 +292,74 @@ export function useSourceChat(sourceId: string) {
       }
       return true
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { detail?: string } }, message?: string };
+      const error = err as { response?: { data?: { detail?: string } }, message?: string, name?: string };
+      if (controller.signal.aborted) {
+        // User stopped the answer. Not an error, so no toast.
+        if (!accepted) {
+          // The acknowledgement may have been in flight when Stop landed; the
+          // server may already hold the question.
+          if (sessionId) {
+            const reconciled = await reconciledAbort(sessionId, baseline, message)
+            if (reconciled) {
+              queryClient.setQueryData(['sourceChatSession', sourceId, sessionId], reconciled)
+              setMessages(reconciled.messages)
+              return true
+            }
+          }
+          // Stopped before the server stored the question: drop the optimistic
+          // copy so the composer gets the typed text back.
+          if (userMessage) {
+            const droppedId = userMessage.id
+            setMessages(prev => prev.filter(msg => msg.id !== droppedId))
+          }
+          return false
+        }
+        // The turn is accepted: keep the question and let the server finish the
+        // stopped turn before reading the thread back.
+        return true
+      }
+      if (error.name === 'AbortError') {
+        return false
+      }
       console.error('Error sending message:', error)
       toast.error(getApiErrorMessage(error.response?.data?.detail || error.message, (key) => t(key), 'apiErrors.failedToSendMessage'))
       // Remove optimistic messages on error
       setMessages(prev => prev.filter(msg => !msg.id.startsWith('temp-')))
       return false
     } finally {
-      streamingRef.current = false
-      setIsStreaming(false)
+      const stopped = controller.signal.aborted
+      if (stopped && sessionId && accepted) {
+        // Stop: the server finishes the turn in the background. Wait for it to
+        // be written before resyncing, and keep the composer locked meanwhile.
+        const settled = await waitForSettlement(
+          sessionId,
+          baseline + (aiStarted ? 2 : 1)
+        )
+        if (settled) {
+          queryClient.setQueryData(['sourceChatSession', sourceId, sessionId], settled)
+          setMessages(settled.messages)
+        }
+      }
+      // Only the send that owns the controller clears the streaming state.
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+        streamingRef.current = false
+        setIsStreaming(false)
+      }
       // Refetch session to get persisted messages (none exists if creating it failed)
       if (sessionId) refetchCurrentSession()
     }
-  }, [sourceId, currentSessionId, pendingModelOverride, refetchCurrentSession, queryClient, t])
+  }, [sourceId, currentSessionId, messages.length, pendingModelOverride, refetchCurrentSession, waitForSettlement, reconciledAbort, queryClient, t])
 
-  // Cancel streaming
+  // Stop the in-flight answer. The send's own cleanup clears `isStreaming` once
+  // the stopped turn has settled on the server.
   const cancelStreaming = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort()
-      setIsStreaming(false)
-    }
+    abortControllerRef.current?.abort()
+  }, [])
+
+  // Abort any in-flight stream when leaving the page
+  useEffect(() => {
+    return () => abortControllerRef.current?.abort()
   }, [])
 
   // Switch session

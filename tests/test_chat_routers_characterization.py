@@ -380,3 +380,34 @@ async def test_stream_emits_only_the_new_ai_message(mock_graph):
         "context_indicators",
         "complete",
     ]
+
+
+@pytest.mark.asyncio
+@patch("api.routers.source_chat.KEEPALIVE_INTERVAL_SECONDS", 0.05)
+@patch("api.routers.source_chat.source_chat_graph")
+async def test_stream_sends_keepalive_while_model_is_generating(mock_graph):
+    """While the graph runs, the stream must emit SSE comment keepalives so
+    proxies don't drop an idle connection (#1327)."""
+    import time
+
+    from api.routers.source_chat import stream_source_chat_response
+
+    mock_graph.get_state.return_value = _graph_state({"messages": []})
+
+    def slow_invoke(*args, **kwargs):
+        time.sleep(0.3)
+        return {
+            "messages": [_Msg("m1", "human", "q"), _Msg("m2", "ai", "a")],
+        }
+
+    mock_graph.invoke.side_effect = slow_invoke
+
+    chunks = [
+        chunk
+        async for chunk in stream_source_chat_response(
+            "chat_session:abc", "source:xyz", "q"
+        )
+    ]
+
+    pings = [c for c in chunks if c == ": ping\n\n"]
+    assert len(pings) > 0, f"expected keepalive pings, got {len(pings)} in {chunks!r}"

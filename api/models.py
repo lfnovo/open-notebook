@@ -262,7 +262,7 @@ class EmbedRequest(BaseModel):
     item_id: str = Field(..., description="ID of the item to embed")
     item_type: str = Field(..., description="Type of item (source, note)")
     async_processing: bool = Field(
-        False, description="Process asynchronously in background"
+        False, description="Async processing (deprecated, always enabled)"
     )
 
 

@@ -2,7 +2,8 @@ from fastapi import APIRouter, HTTPException
 from loguru import logger
 
 from api.models import NoteResponse, SaveAsNoteRequest, SourceInsightResponse
-from open_notebook.domain.notebook import SourceInsight
+from api.routers._references import body_reference
+from open_notebook.domain.notebook import Notebook, SourceInsight
 from open_notebook.exceptions import (
     InvalidInputError,
     NotFoundError,
@@ -68,6 +69,12 @@ async def save_insight_as_note(insight_id: str, request: SaveAsNoteRequest):
         if not insight:
             raise HTTPException(status_code=404, detail="Insight not found")
 
+        if request.notebook_id:
+            # Checked before the note is saved, so a bad id leaves nothing behind.
+            await body_reference(
+                Notebook.get(request.notebook_id), "Notebook not found"
+            )
+
         # Use the existing save_as_note method from the domain model
         note = await insight.save_as_note(request.notebook_id)
 
@@ -82,7 +89,7 @@ async def save_insight_as_note(insight_id: str, request: SaveAsNoteRequest):
     except HTTPException:
         raise
     except NotFoundError:
-        raise HTTPException(status_code=404, detail="Notebook not found")
+        raise HTTPException(status_code=404, detail="Insight not found")
     except InvalidInputError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except OpenNotebookError:

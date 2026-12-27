@@ -1,7 +1,7 @@
 import React from 'react'
 import { FileText, Lightbulb, FileEdit } from 'lucide-react'
 
-import { splitCitationsInText } from './remark-citations'
+import { REFERENCE_SOURCE, referenceType, splitCitationsInText } from './remark-citations'
 import { useTranslation } from '@/lib/hooks/use-translation'
 
 export type ReferenceType = 'source' | 'note' | 'source_insight'
@@ -55,6 +55,13 @@ export interface ReferenceData {
   id: string
 }
 
+// The pattern lives in remark-citations so chat answers and notes read the
+// same markers. A new RegExp per call: the global flag keeps its position in
+// lastIndex.
+function referencePattern(): RegExp {
+  return new RegExp(REFERENCE_SOURCE, 'g')
+}
+
 /**
  * Parse source references from text
  *
@@ -72,17 +79,15 @@ export function parseSourceReferences(text: string): ParsedReference[] {
   // This handles references both inside and outside brackets.
   // `insight:` is accepted as an alias for `source_insight` — some models emit the
   // short form — and normalized below so all downstream rendering (icon, link,
-  // click handler) treats it identically. Keep `source_insight` first in the
-  // alternation so it wins over the `insight` alias.
-  // A repeated prefix (`source:source:abc`, some models emit it) is skipped, so
-  // the id is `abc` and not `source`.
-  const pattern = /(source_insight|insight|note|source):(?:\1:)*([a-zA-Z0-9_]+)/g
+  // click handler) treats it identically.
+  // Stacked prefixes (`source:source:abc`, `insight:source_insight:abc`; some
+  // models emit them) are skipped, so the id is `abc`: see referencePattern.
+  const pattern = referencePattern()
   const matches: ParsedReference[] = []
 
   let match
   while ((match = pattern.exec(text)) !== null) {
-    const rawType = match[1]
-    const type = (rawType === 'insight' ? 'source_insight' : rawType) as ReferenceType
+    const type = referenceType(match[1])
     const id = match[2]
 
     matches.push({
@@ -205,23 +210,21 @@ export function convertSourceReferences(
 export function convertReferencesToMarkdownLinks(text: string): string {
   // Step 1: Find ALL references using simple greedy pattern.
   // `insight:` is accepted as an alias for `source_insight` and normalized below.
-  // A repeated prefix (`source:source:abc`) is skipped, as in parseSourceReferences.
-  const refPattern = /(source_insight|insight|note|source):(?:\1:)*([a-zA-Z0-9_]+)/g
+  // Stacked prefixes (`source:source:abc`) are skipped, as in parseSourceReferences.
+  const refPattern = referencePattern()
   const references: Array<{ type: string; id: string; index: number; length: number }> = []
 
   let match
   while ((match = refPattern.exec(text)) !== null) {
-    const rawType = match[1]
     const id = match[2]
 
     // Validate the reference
-    const validTypes = ['source', 'source_insight', 'insight', 'note']
-    if (!validTypes.includes(rawType) || !id || id.length === 0 || id.length > 100) {
+    if (!id || id.length === 0 || id.length > 100) {
       continue // Skip invalid references
     }
 
-    // Normalize the `insight` alias so the href/display use the canonical type
-    const type = rawType === 'insight' ? 'source_insight' : rawType
+    // The `insight` alias is normalized so the href/display use the canonical type
+    const type = referenceType(match[1])
 
     references.push({
       type,

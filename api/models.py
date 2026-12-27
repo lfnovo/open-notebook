@@ -3,25 +3,14 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from open_notebook.exceptions import NUL_BYTE_MESSAGE
-
-
-def _contains_nul_byte(value: Any) -> bool:
-    if isinstance(value, str):
-        return "\x00" in value
-    if isinstance(value, dict):
-        return any(
-            _contains_nul_byte(k) or _contains_nul_byte(v) for k, v in value.items()
-        )
-    if isinstance(value, (list, tuple)):
-        return any(_contains_nul_byte(v) for v in value)
-    return False
+from open_notebook.utils.nul_bytes import contains_nul_byte
 
 
 def reject_nul_bytes(value: Any) -> Any:
     # SurrealDB stores a string holding a NUL byte but then can't read the
     # record back, so a note, source, profile or queued command holding one
     # breaks later queries (#1558, #1767).
-    if _contains_nul_byte(value):
+    if contains_nul_byte(value):
         raise ValueError(NUL_BYTE_MESSAGE)
     return value
 

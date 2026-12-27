@@ -207,7 +207,18 @@ def test_create_speaker_profile_with_nul_byte_is_not_saved(client, data):
     save.assert_not_awaited()
 
 
-@pytest.mark.parametrize("field", ["name", "description", "default_briefing"])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "name",
+        "description",
+        "speaker_config",
+        "outline_llm",
+        "transcript_llm",
+        "language",
+        "default_briefing",
+    ],
+)
 def test_create_episode_profile_with_nul_byte_is_not_saved(client, field):
     with patch.object(EpisodeProfile, "save", AsyncMock()) as save:
         response = client.post(

@@ -307,6 +307,67 @@ class TestCredentialModelDiscovery:
             }
         ]
 
+
+    @pytest.mark.asyncio
+    async def test_discovery_api_key_wins_over_base_url_userinfo(self, monkeypatch):
+        """A base URL with userinfo pins Authorization: Basic from the URL;
+        the configured API key's Bearer header must still be what goes out
+        (one Authorization header, and it is the credential being tested)."""
+        from open_notebook.utils.url_validation import PinnedHttpTarget
+
+        requests = []
+
+        class FakeAsyncClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return None
+
+            async def get(self, url, headers=None, timeout=None, extensions=None):
+                requests.append({"url": url, "headers": headers})
+                return httpx.Response(
+                    200,
+                    json={"data": [{"id": "custom-openai-model"}]},
+                    request=httpx.Request("GET", url, headers=headers or {}),
+                )
+
+        async def fake_prepare_pinned(url, provider):
+            return PinnedHttpTarget(
+                url="https://192.0.2.10/v1/models",
+                headers={
+                    "Host": "llm-gateway.example.com",
+                    "Authorization": "Basic dXNlcjpzZWNyZXQ=",
+                },
+            )
+
+        monkeypatch.setattr(credentials_service.httpx, "AsyncClient", FakeAsyncClient)
+        monkeypatch.setattr(
+            credentials_service, "prepare_pinned_http_target", fake_prepare_pinned
+        )
+
+        models = await credentials_service.discover_with_config(
+            "openai",
+            {
+                "api_key": "sk-test",
+                "base_url": "https://user:secret@llm-gateway.example.com/v1",
+            },
+        )
+
+        assert [m["name"] for m in models] == ["custom-openai-model"]
+        assert requests == [
+            {
+                "url": "https://192.0.2.10/v1/models",
+                "headers": {
+                    "Host": "llm-gateway.example.com",
+                    "Authorization": "Bearer sk-test",
+                },
+            }
+        ]
+
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "provider,base_url,expected_url",
@@ -1104,6 +1165,69 @@ class TestRegionalBaseUrl:
         assert requested == ["https://api.siliconflow.cn/v1/models"]
         assert pinned == ["https://api.siliconflow.cn/v1/models"]
         assert [m.name for m in models] == ["Qwen/Qwen3-8B"]
+
+    @pytest.mark.asyncio
+    async def test_env_discovery_api_key_wins_over_base_url_userinfo(
+        self, monkeypatch
+    ):
+        """Env-based discovery: SILICONFLOW_BASE_URL with userinfo pins
+        Authorization: Basic from the URL; the SILICONFLOW_API_KEY Bearer
+        header must still be what goes out (#1763)."""
+        from open_notebook.ai import model_discovery
+        from open_notebook.utils.url_validation import PinnedHttpTarget
+
+        requests = []
+
+        class FakeAsyncClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return None
+
+            async def get(self, url, headers=None, timeout=None, **kwargs):
+                requests.append({"url": url, "headers": headers})
+                return httpx.Response(
+                    200,
+                    json={"data": [{"id": "Qwen/Qwen3-8B"}]},
+                    request=httpx.Request("GET", url, headers=headers or {}),
+                )
+
+        async def fake_prepare_pinned(url, provider):
+            return PinnedHttpTarget(
+                url="https://192.0.2.10/v1/models",
+                headers={
+                    "Host": "api.siliconflow.cn",
+                    "Authorization": "Basic dXNlcjpzZWNyZXQ=",
+                },
+            )
+
+        monkeypatch.setenv("SILICONFLOW_API_KEY", "sf-key")
+        monkeypatch.setenv(
+            "SILICONFLOW_BASE_URL", "https://user:secret@api.siliconflow.cn/v1"
+        )
+        monkeypatch.setattr(model_discovery.httpx, "AsyncClient", FakeAsyncClient)
+        monkeypatch.setattr(
+            model_discovery, "prepare_pinned_http_target", fake_prepare_pinned
+        )
+
+        models = await model_discovery.discover_openai_compatible_provider(
+            "siliconflow"
+        )
+
+        assert [m.name for m in models] == ["Qwen/Qwen3-8B"]
+        assert requests == [
+            {
+                "url": "https://192.0.2.10/v1/models",
+                "headers": {
+                    "Host": "api.siliconflow.cn",
+                    "Authorization": "Bearer sf-key",
+                },
+            }
+        ]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

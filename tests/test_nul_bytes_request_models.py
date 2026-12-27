@@ -233,7 +233,7 @@ def test_create_episode_profile_with_nul_byte_is_not_saved(client, field):
 def test_contains_nul_byte_is_iterative_and_cycle_safe():
     from open_notebook.utils.nul_bytes import contains_nul_byte
 
-    nested = [NUL_TEXT]
+    nested: list = [NUL_TEXT]
     for _ in range(5000):
         nested = [nested]
     assert contains_nul_byte(nested) is True

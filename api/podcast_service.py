@@ -178,10 +178,8 @@ class PodcastService:
             # any other ValueError is a real failure.
             if str(e) == f"Command {job_id} not found":
                 raise NotFoundError(f"Podcast job {job_id} not found") from e
-            logger.error(f"Failed to get podcast job status: {e}")
-            raise HTTPException(
-                status_code=500, detail="Failed to get job status"
-            ) from e
+            logger.exception("Failed to get podcast job status")
+            raise OpenNotebookError("Failed to get job status") from e
         except Exception as e:
             logger.error(f"Failed to get podcast job status: {e}")
             raise HTTPException(status_code=500, detail="Failed to get job status")

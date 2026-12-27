@@ -46,16 +46,14 @@ def test_real_failure_still_returns_generic_500(client):
 
 @pytest.mark.asyncio
 async def test_other_value_error_stays_500():
-    from fastapi import HTTPException
-
     from api.podcast_service import PodcastService
+    from open_notebook.exceptions import OpenNotebookError
 
     with patch(
         "api.podcast_service.get_command_status",
         new=AsyncMock(side_effect=ValueError("unexpected status value")),
     ):
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(OpenNotebookError) as exc_info:
             await PodcastService.get_job_status("command:abc")
 
-    assert exc_info.value.status_code == 500
-    assert exc_info.value.detail == "Failed to get job status"
+    assert str(exc_info.value) == "Failed to get job status"

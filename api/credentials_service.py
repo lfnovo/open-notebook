@@ -713,7 +713,9 @@ async def discover_with_config(provider: str, config: dict) -> List[dict]:
             # (DNS rebinding TOCTOU) — mirrors the openai_compatible path.
             target = await prepare_pinned_http_target(discovery_url, provider)
             request_url = target.url
-            headers.update(target.headers)
+            # Pinned headers first, the configured key after: an explicit
+            # Authorization wins over Basic auth from URL userinfo (#1763).
+            headers = {**target.headers, **headers}
             extensions = target.extensions
         else:
             request_url = discovery_url

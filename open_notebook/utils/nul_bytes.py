@@ -2,12 +2,23 @@ from typing import Any
 
 
 def contains_nul_byte(value: Any) -> bool:
-    if isinstance(value, str):
-        return "\x00" in value
-    if isinstance(value, dict):
-        return any(
-            contains_nul_byte(k) or contains_nul_byte(v) for k, v in value.items()
-        )
-    if isinstance(value, (list, tuple)):
-        return any(contains_nul_byte(v) for v in value)
+    pending = [value]
+    seen: set[int] = set()
+    while pending:
+        current = pending.pop()
+        if isinstance(current, str):
+            if "\x00" in current:
+                return True
+            continue
+        if not isinstance(current, (dict, list, tuple)):
+            continue
+        current_id = id(current)
+        if current_id in seen:
+            continue
+        seen.add(current_id)
+        if isinstance(current, dict):
+            pending.extend(current.keys())
+            pending.extend(current.values())
+        else:
+            pending.extend(current)
     return False

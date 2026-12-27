@@ -2,6 +2,14 @@ from typing import Optional
 
 from pydantic import ValidationError
 
+# SurrealDB stores a string holding a NUL byte but then cannot serialize the
+# record back, so writes carrying one are rejected before they reach the
+# database (#1558, #1767).
+NUL_BYTE_MESSAGE = (
+    "contains a NUL byte (\\x00), which the database can't store. "
+    "Remove it and try again."
+)
+
 
 class OpenNotebookError(Exception):
     """Base exception class for Open Notebook errors."""

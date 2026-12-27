@@ -3,29 +3,16 @@ from typing import Any, Dict, List, Optional
 from loguru import logger
 from surreal_commands import get_command_status, submit_command
 
-from open_notebook.exceptions import InvalidInputError
-
-
-def _contains_nul_byte(value: Any) -> bool:
-    if isinstance(value, str):
-        return "\x00" in value
-    if isinstance(value, dict):
-        return any(
-            _contains_nul_byte(k) or _contains_nul_byte(v) for k, v in value.items()
-        )
-    if isinstance(value, (list, tuple)):
-        return any(_contains_nul_byte(v) for v in value)
-    return False
+from open_notebook.exceptions import NUL_BYTE_MESSAGE, InvalidInputError
+from open_notebook.utils.nul_bytes import contains_nul_byte
 
 
 def reject_nul_bytes(value: object) -> None:
     # submit_command writes the row before SurrealDB rejects a NUL
     # byte, and never returns its id; the row then breaks the
     # worker's queue query (#1558).
-    if _contains_nul_byte(value):
-        raise InvalidInputError(
-            "Command input contains a NUL byte (\\x00), which the database can't store"
-        )
+    if contains_nul_byte(value):
+        raise InvalidInputError(f"Command input {NUL_BYTE_MESSAGE}")
 
 
 class CommandService:

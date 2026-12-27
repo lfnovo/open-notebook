@@ -2,8 +2,9 @@ from typing import Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from loguru import logger
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from api.models import reject_nul_bytes
 from open_notebook.database.repository import repo_query
 from open_notebook.exceptions import (
     InvalidInputError,
@@ -162,6 +163,16 @@ class EpisodeProfileCreate(BaseModel):
         None,
         description="Max output tokens for outline/transcript generation",
     )
+
+    _no_nul_bytes = field_validator(
+        "name",
+        "description",
+        "speaker_config",
+        "outline_llm",
+        "transcript_llm",
+        "language",
+        "default_briefing",
+    )(reject_nul_bytes)
 
 
 @router.post("/episode-profiles", response_model=EpisodeProfileResponse)

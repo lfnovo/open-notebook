@@ -307,7 +307,6 @@ class TestCredentialModelDiscovery:
             }
         ]
 
-
     @pytest.mark.asyncio
     async def test_discovery_api_key_wins_over_base_url_userinfo(self, monkeypatch):
         """A base URL with userinfo pins Authorization: Basic from the URL;

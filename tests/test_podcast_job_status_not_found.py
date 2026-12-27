@@ -44,16 +44,14 @@ def test_real_failure_still_returns_generic_500(client):
     assert response.json()["detail"] == "Failed to get job status"
 
 
-@pytest.mark.asyncio
-async def test_other_value_error_stays_500():
-    from api.podcast_service import PodcastService
-    from open_notebook.exceptions import OpenNotebookError
-
+def test_other_value_error_stays_500(client):
+    secret = "unexpected status value for db-primary-7f3a.internal"
     with patch(
         "api.podcast_service.get_command_status",
-        new=AsyncMock(side_effect=ValueError("unexpected status value")),
+        new=AsyncMock(side_effect=ValueError(secret)),
     ):
-        with pytest.raises(OpenNotebookError) as exc_info:
-            await PodcastService.get_job_status("command:abc")
+        response = client.get("/api/podcasts/jobs/command:abc")
 
-    assert str(exc_info.value) == "Failed to get job status"
+    assert response.status_code == 500
+    assert secret not in response.text
+    assert response.json()["detail"] == "Failed to get job status"

@@ -1166,9 +1166,7 @@ class TestRegionalBaseUrl:
         assert [m.name for m in models] == ["Qwen/Qwen3-8B"]
 
     @pytest.mark.asyncio
-    async def test_env_discovery_api_key_wins_over_base_url_userinfo(
-        self, monkeypatch
-    ):
+    async def test_env_discovery_api_key_wins_over_base_url_userinfo(self, monkeypatch):
         """Env-based discovery: SILICONFLOW_BASE_URL with userinfo pins
         Authorization: Basic from the URL; the SILICONFLOW_API_KEY Bearer
         header must still be what goes out (#1763)."""

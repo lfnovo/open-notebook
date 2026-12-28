@@ -29,7 +29,7 @@ function Start-BackgroundService($name, $exe, $arguments, $directory = $root) {
 # Serialize starts even before the first PID is recorded.
 $saved = @{}
 try {
-    $lock = [IO.FileStream]::new("$logs\windows-start.log", 'OpenOrCreate', 'Write', 'None', 4096, [IO.FileOptions]::DeleteOnClose)
+    $lock = [IO.FileStream]::new("$logs\windows-start.log", 'OpenOrCreate', [IO.FileAccess]::Write, 'None', 4096, [IO.FileOptions]::DeleteOnClose)
 } catch { throw "Cannot lock $logs for startup. Another start may be running. $_" }
 try {
     if (Test-Path -LiteralPath $records) {
@@ -43,7 +43,7 @@ try {
             throw 'Already running. Run stop.ps1 first.'
         }
     }
-    foreach ($key in 'PYTHONPATH', 'HOSTNAME', 'PORT', 'SURREAL_PASS', 'INTERNAL_API_URL', 'API_PORT') {
+    foreach ($key in 'PYTHONPATH', 'PYTHONUTF8', 'HOSTNAME', 'PORT', 'SURREAL_PASS', 'INTERNAL_API_URL', 'API_PORT') {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key)
     }
     foreach ($line in (Get-Content -LiteralPath "$root\.env" -Encoding UTF8)) {
@@ -91,6 +91,8 @@ try {
         }
         if (!$healthy -or $db.HasExited) { throw "SurrealDB failed to start. Check $logs\surrealdb.err.log" }
         $env:PYTHONPATH = $root
+        # Logs are files, and the worker prints characters Windows code pages lack.
+        $env:PYTHONUTF8 = '1'
         Start-BackgroundService api uv 'run run_api.py' | Out-Null
         Start-BackgroundService worker uv 'run python -m surreal_commands.cli.worker --import-modules commands' | Out-Null
         $env:HOSTNAME = '127.0.0.1'

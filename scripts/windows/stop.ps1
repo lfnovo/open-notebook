@@ -7,7 +7,7 @@ $lock = $null
 if (!$SkipLock -and (Test-Path -LiteralPath $logs)) {
     # Refuse to run while start.ps1 is still launching services and recording PIDs.
     try {
-        $lock = [IO.FileStream]::new("$logs\windows-start.log", 'OpenOrCreate', 'Write', 'None', 4096, [IO.FileOptions]::DeleteOnClose)
+        $lock = [IO.FileStream]::new("$logs\windows-start.log", 'OpenOrCreate', [IO.FileAccess]::Write, 'None', 4096, [IO.FileOptions]::DeleteOnClose)
     } catch { throw "A start is in progress. Retry stop.ps1 when it finishes. $_" }
 }
 try {

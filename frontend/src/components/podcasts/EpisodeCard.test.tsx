@@ -263,3 +263,12 @@ describe('episodeAudioFilename', () => {
     expect(episodeAudioFilename('...')).toBe('podcast-episode.mp3')
   })
 })
+
+describe('EpisodeCard status badge', () => {
+  it('shows a status it does not know as unknown', () => {
+    const jobStatus = 'canceled' as unknown as PodcastEpisode['job_status']
+    render(<EpisodeCard episode={makeEpisode({ job_status: jobStatus })} onDelete={vi.fn()} />)
+
+    expect(screen.getByText('common.unknown')).toBeInTheDocument()
+  })
+})

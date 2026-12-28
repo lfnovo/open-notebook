@@ -52,7 +52,15 @@ const SANITIZE_SCHEMA = {
 }
 
 export const PREVIEW_OPTIONS = {
-  remarkPlugins: [remarkCjkFriendly, remarkMath, remarkCitations] as PluggableList,
+  // The preview renders a note the user is writing (or has edited by hand), so
+  // only bracketed citations are rewritten: prose like "source:Wikipedia" is
+  // the author's own text and must stay as written - the same rule the source
+  // full-text view follows (#1694).
+  remarkPlugins: [
+    remarkCjkFriendly,
+    remarkMath,
+    [remarkCitations, { bareReferences: false }],
+  ] as PluggableList,
   rehypePlugins: [[rehypeSanitize, SANITIZE_SCHEMA], [rehypeKatex, KATEX_OPTIONS]] as PluggableList,
 }
 

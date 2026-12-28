@@ -1,5 +1,7 @@
 from typing import Optional
 
+from pydantic import ValidationError
+
 
 class OpenNotebookError(Exception):
     """Base exception class for Open Notebook errors."""
@@ -130,3 +132,13 @@ def name_conflict(entity: str, name: str) -> ConflictError:
     "an". ``Episode profile 'daily' already exists`` reads the same either way.
     """
     return ConflictError(f"{entity.capitalize()} '{name}' already exists")
+
+
+def invalid_input(exc: ValidationError, entity: str) -> InvalidInputError:
+    """Build the message for an ``entity`` that its model validators rejected.
+
+    pydantic prefixes the text of a ``ValueError`` raised in a validator with
+    "Value error, "; drop it so the client reads the message as it was written.
+    """
+    errors = "; ".join(err["msg"].removeprefix("Value error, ") for err in exc.errors())
+    return InvalidInputError(f"Invalid {entity}: {errors}")

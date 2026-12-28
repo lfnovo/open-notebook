@@ -6,6 +6,7 @@ from fastapi.responses import StreamingResponse
 from loguru import logger
 
 from api.models import AskRequest, AskResponse, SearchRequest, SearchResponse
+from api.routers._references import body_reference
 from open_notebook.ai.models import Model, model_manager
 from open_notebook.domain.notebook import (
     resolve_notebook_scope,
@@ -26,7 +27,9 @@ router = APIRouter()
 async def search_knowledge_base(search_request: SearchRequest):
     """Search the knowledge base using text or vector search."""
     try:
-        notebook_ids = await resolve_notebook_scope(search_request.scope_notebook_ids)
+        notebook_ids = await body_reference(
+            resolve_notebook_scope(search_request.scope_notebook_ids)
+        )
 
         if search_request.type == "vector":
             # Check if embedding model is available for vector search
@@ -137,34 +140,36 @@ async def stream_ask_response(
         yield f"data: {json.dumps(error_data)}\n\n"
 
 
+async def _ask_models(ask_request: AskRequest) -> tuple[Model, Model, Model]:
+    """Look up the three models an Ask request names in its body."""
+    strategy_model = await body_reference(
+        Model.get(ask_request.strategy_model),
+        f"Strategy model {ask_request.strategy_model} not found",
+    )
+    answer_model = await body_reference(
+        Model.get(ask_request.answer_model),
+        f"Answer model {ask_request.answer_model} not found",
+    )
+    final_answer_model = await body_reference(
+        Model.get(ask_request.final_answer_model),
+        f"Final answer model {ask_request.final_answer_model} not found",
+    )
+    return strategy_model, answer_model, final_answer_model
+
+
 @router.post("/search/ask")
 async def ask_knowledge_base(ask_request: AskRequest):
     """Ask the knowledge base a question using AI models."""
     try:
         # Cheapest check first: a malformed or unknown scope fails before any
         # model lookup or embedding check can mask it.
-        notebook_ids = await resolve_notebook_scope(ask_request.scope_notebook_ids)
+        notebook_ids = await body_reference(
+            resolve_notebook_scope(ask_request.scope_notebook_ids)
+        )
 
-        # Validate models exist
-        strategy_model = await Model.get(ask_request.strategy_model)
-        answer_model = await Model.get(ask_request.answer_model)
-        final_answer_model = await Model.get(ask_request.final_answer_model)
-
-        if not strategy_model:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Strategy model {ask_request.strategy_model} not found",
-            )
-        if not answer_model:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Answer model {ask_request.answer_model} not found",
-            )
-        if not final_answer_model:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Final answer model {ask_request.final_answer_model} not found",
-            )
+        strategy_model, answer_model, final_answer_model = await _ask_models(
+            ask_request
+        )
 
         # Check if embedding model is available
         if not await model_manager.get_embedding_model():
@@ -205,28 +210,13 @@ async def ask_knowledge_base_simple(ask_request: AskRequest):
     try:
         # Cheapest check first: a malformed or unknown scope fails before any
         # model lookup or embedding check can mask it.
-        notebook_ids = await resolve_notebook_scope(ask_request.scope_notebook_ids)
+        notebook_ids = await body_reference(
+            resolve_notebook_scope(ask_request.scope_notebook_ids)
+        )
 
-        # Validate models exist
-        strategy_model = await Model.get(ask_request.strategy_model)
-        answer_model = await Model.get(ask_request.answer_model)
-        final_answer_model = await Model.get(ask_request.final_answer_model)
-
-        if not strategy_model:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Strategy model {ask_request.strategy_model} not found",
-            )
-        if not answer_model:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Answer model {ask_request.answer_model} not found",
-            )
-        if not final_answer_model:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Final answer model {ask_request.final_answer_model} not found",
-            )
+        strategy_model, answer_model, final_answer_model = await _ask_models(
+            ask_request
+        )
 
         # Check if embedding model is available
         if not await model_manager.get_embedding_model():

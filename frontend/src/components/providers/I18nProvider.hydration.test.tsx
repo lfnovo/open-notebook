@@ -9,14 +9,7 @@ import { resources } from '@/lib/locales'
 import { languageScript } from '@/lib/language-script'
 import { languageDetection } from '@/lib/language-detection'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { RTL_SOURCES_TITLE } from '@/test/rtl-locale-fixture'
 import { I18nProvider } from './I18nProvider'
-
-// No right-to-left locale is registered yet: see src/test/rtl-locale-fixture.ts.
-vi.mock('@/lib/locales', async (importOriginal) => {
-  const { withRtlLocale } = await import('@/test/rtl-locale-fixture')
-  return withRtlLocale(await importOriginal<typeof import('@/lib/locales')>())
-})
 
 afterEach(() => {
   cleanup()
@@ -95,7 +88,7 @@ it.each(['ar-SA', 'ar'])('hydrates the empty server placeholder before mounting 
     // The empty SSR result is intentional: translated text and Radix controls
     // mount only after hydration, when the saved locale is ready.
     expect(serverMarkup).toBe('')
-    expect(container.querySelector('[role="tab"]')).toHaveTextContent(RTL_SOURCES_TITLE)
+    expect(container.querySelector('[role="tab"]')).toHaveTextContent(resources['ar-SA'].translation.sources.title)
     expect(container.querySelector('[data-slot="tabs"]')).toHaveAttribute('dir', 'rtl')
     expect(document.documentElement).toHaveAttribute('lang', 'ar-SA')
     expect(document.documentElement).toHaveAttribute('dir', 'rtl')

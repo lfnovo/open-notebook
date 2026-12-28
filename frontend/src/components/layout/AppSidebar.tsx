@@ -34,13 +34,14 @@ import {
   Shuffle,
   Settings,
   LogOut,
-  ChevronLeft,
   Menu,
   FileText,
   Plus,
   Wrench,
   Command,
 } from 'lucide-react'
+import { useDirection } from '@radix-ui/react-direction'
+import { ChevronStart } from '@/components/ui/directional-icons'
 
 const getNavigation = (t: TFunction) => [
   {
@@ -105,6 +106,7 @@ export function AppSidebar() {
 
   const [createMenuOpen, setCreateMenuOpen] = useState(false)
   const [isMac, setIsMac] = useState(true) // Default to Mac for SSR
+  const dir = useDirection()
 
   // Detect platform for keyboard shortcut display
   useEffect(() => {
@@ -123,11 +125,16 @@ export function AppSidebar() {
     }
   }
 
+  // Radix `side` is physical: the sidebar sits on the right in RTL, so its
+  // tooltips and the collapsed Create menu open to the left. `align` on a
+  // left/right side is the vertical axis and does not depend on direction.
+  const tooltipSide = dir === 'rtl' ? 'left' : 'right'
+
   return (
     <TooltipProvider delayDuration={0}>
       <div
         className={cn(
-          'app-sidebar flex h-full flex-col bg-sidebar border-sidebar-border border-r transition-all duration-300',
+          'app-sidebar flex h-full flex-col bg-sidebar border-sidebar-border border-e transition-all duration-300',
           isCollapsed ? 'w-16' : 'w-64'
         )}
       >
@@ -164,7 +171,7 @@ export function AppSidebar() {
                 className="text-sidebar-foreground hover:bg-sidebar-accent"
                 data-testid="sidebar-toggle"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronStart className="h-4 w-4" />
               </Button>
             </>
           )}
@@ -198,7 +205,7 @@ export function AppSidebar() {
                       </Button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
-                   <TooltipContent side="right">{t('common.create')}</TooltipContent>
+                   <TooltipContent side={tooltipSide}>{t('common.create')}</TooltipContent>
                 </Tooltip>
               ) : (
                 <DropdownMenuTrigger asChild>
@@ -208,7 +215,7 @@ export function AppSidebar() {
                     size="sm"
                     className="w-full justify-start font-display font-bold"
                    >
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4 me-2" />
                     {t('common.create')}
                   </Button>
                 </DropdownMenuTrigger>
@@ -216,7 +223,7 @@ export function AppSidebar() {
 
               <DropdownMenuContent
                 align={isCollapsed ? 'end' : 'start'}
-                side={isCollapsed ? 'right' : 'bottom'}
+                side={isCollapsed ? tooltipSide : 'bottom'}
                 className="w-48"
               >
                 <DropdownMenuItem
@@ -273,7 +280,7 @@ export function AppSidebar() {
                       className={cn(
                         'w-full gap-2.5 text-[13px] font-medium text-sidebar-foreground/80 sidebar-menu-item relative',
                         isActive &&
-                          'bg-popover font-semibold text-sidebar-foreground ring-1 ring-inset ring-border before:absolute before:-left-1.5 before:top-[7px] before:bottom-[7px] before:w-[3px] before:rounded-[2px] before:bg-fern',
+                          'bg-popover font-semibold text-sidebar-foreground ring-1 ring-inset ring-border before:absolute before:-start-1.5 before:top-[7px] before:bottom-[7px] before:w-[3px] before:rounded-[2px] before:bg-fern',
                         isCollapsed ? 'justify-center px-2' : 'justify-start'
                       )}
                     >
@@ -290,7 +297,7 @@ export function AppSidebar() {
                             {button}
                           </Link>
                         </TooltipTrigger>
-                        <TooltipContent side="right">{item.name}</TooltipContent>
+                        <TooltipContent side={tooltipSide}>{item.name}</TooltipContent>
                       </Tooltip>
                     )
                   }
@@ -320,7 +327,8 @@ export function AppSidebar() {
                   <Command className="h-3 w-3" />
                   {t('common.quickActions')}
                 </span>
-                <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+                {/* A key combination reads left to right in every language. */}
+                <kbd dir="ltr" className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
                   {isMac ? <span className="text-xs">⌘</span> : <span>Ctrl+</span>}K
                 </kbd>
               </div>
@@ -344,7 +352,7 @@ export function AppSidebar() {
                       <ThemeToggle iconOnly />
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent side="right">{t('common.theme')}</TooltipContent>
+                  <TooltipContent side={tooltipSide}>{t('common.theme')}</TooltipContent>
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -352,7 +360,7 @@ export function AppSidebar() {
                       <LanguageToggle iconOnly />
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent side="right">{t('common.language')}</TooltipContent>
+                  <TooltipContent side={tooltipSide}>{t('common.language')}</TooltipContent>
                 </Tooltip>
               </>
             ) : (
@@ -375,7 +383,7 @@ export function AppSidebar() {
                   <LogOut className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-               <TooltipContent side="right">{t('common.signOut')}</TooltipContent>
+               <TooltipContent side={tooltipSide}>{t('common.signOut')}</TooltipContent>
             </Tooltip>
           ) : (
             <Button

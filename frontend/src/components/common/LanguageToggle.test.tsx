@@ -5,12 +5,6 @@ import { languages } from '@/lib/locales'
 import { I18nProvider } from '@/components/providers/I18nProvider'
 import { LanguageToggle } from './LanguageToggle'
 
-// No right-to-left locale is registered yet: see src/test/rtl-locale-fixture.ts.
-vi.mock('@/lib/locales', async (importOriginal) => {
-  const { withRtlLocale } = await import('@/test/rtl-locale-fixture')
-  return withRtlLocale(await importOriginal<typeof import('@/lib/locales')>())
-})
-
 vi.unmock('@/lib/hooks/use-translation')
 
 beforeEach(async () => {
@@ -65,8 +59,8 @@ describe('LanguageToggle', () => {
     expect(screen.getByRole('menu')).toHaveAttribute('dir', 'ltr')
   })
 
-  // he-IL has no bundle and resolves to en-US; the names must not depend on that.
-  it.each(['fr-FR', 'ar-SA', 'he-IL'])('lists every language by its native name in the %s UI', async (language) => {
+  // ur-PK has no bundle and resolves to en-US; the names must not depend on that.
+  it.each(['fr-FR', 'ar-SA', 'he-IL', 'ur-PK'])('lists every language by its native name in the %s UI', async (language) => {
     await act(async () => { await i18n.changeLanguage(language) })
     render(<LanguageToggle />)
     await openMenu()

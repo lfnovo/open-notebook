@@ -22,6 +22,14 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # esperanto is pinned exactly (#1728): a release can change a provider's
+      # default model or error behavior, so each version update arrives as its
+      # own PR to read against esperanto's changelog (security updates still go
+      # to python-security). Dependabot uses the first group a package matches,
+      # so this comes before all-python.
+      esperanto:
+        patterns:
+          - "esperanto"
       all-python:
         patterns:
           - "*"

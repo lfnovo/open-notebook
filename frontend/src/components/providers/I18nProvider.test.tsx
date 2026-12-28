@@ -1,19 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import i18n from '@/lib/i18n'
-import { resources } from '@/lib/locales'
+import { arSA } from '@/lib/locales'
 import { languageToDirection } from '@/lib/language-resolution'
 import { languageScript } from '@/lib/language-script'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { I18nProvider } from './I18nProvider'
-
-// No right-to-left locale is registered yet: see src/test/rtl-locale-fixture.ts.
-vi.mock('@/lib/locales', async (importOriginal) => {
-  const { withRtlLocale } = await import('@/test/rtl-locale-fixture')
-  return withRtlLocale(await importOriginal<typeof import('@/lib/locales')>())
-})
 
 beforeEach(async () => {
   await i18n.changeLanguage('en-US')
@@ -107,10 +101,10 @@ describe('I18nProvider document language', () => {
     }
   })
 
-  it('updates direction and language when switching Arabic, French, and English', async () => {
+  it('updates direction and language when switching Arabic, French, Hebrew, and English', async () => {
     render(<I18nProvider><main>Notebook</main></I18nProvider>)
 
-    for (const [language, direction] of [['ar-SA', 'rtl'], ['fr-FR', 'ltr'], ['en-US', 'ltr']]) {
+    for (const [language, direction] of [['ar-SA', 'rtl'], ['fr-FR', 'ltr'], ['he-IL', 'rtl'], ['en-US', 'ltr']]) {
       await act(async () => { await i18n.changeLanguage(language) })
 
       expect(document.documentElement).toHaveAttribute('lang', language)
@@ -120,7 +114,7 @@ describe('I18nProvider document language', () => {
 
   it('supports another Arabic variant when its translations are available', async () => {
     // A fixture checks the Arabic prefix without exposing an untranslated locale.
-    i18n.addResourceBundle('ar-EG', 'translation', resources['en-US'].translation)
+    i18n.addResourceBundle('ar-EG', 'translation', arSA)
     await i18n.changeLanguage('ar-EG')
 
     render(<I18nProvider><main>Notebook</main></I18nProvider>)
@@ -130,7 +124,7 @@ describe('I18nProvider document language', () => {
   })
 
   it('uses the rendered English fallback for an unsupported RTL preference', async () => {
-    await i18n.changeLanguage('he-IL')
+    await i18n.changeLanguage('ur-PK')
 
     render(<I18nProvider><main>Notebook</main></I18nProvider>)
 

@@ -7,7 +7,7 @@ import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 
 import { MermaidBlock } from '@/components/ui/mermaid-block'
-import { useThemeStore } from '@/lib/stores/theme-store'
+import { useTheme } from '@/lib/stores/theme-store'
 import { KATEX_OPTIONS } from '@/lib/utils/katex-options'
 import { oneDark as darkTheme } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { oneLight as lightTheme } from 'react-syntax-highlighter/dist/esm/styles/prism'
@@ -94,8 +94,7 @@ function isFenceClosed(markdown: string, node: ExtraProps['node']): boolean {
 // every chat state change while the text stays the same.
 export const MarkdownRenderer = memo(function MarkdownRenderer({ children, components = NO_COMPONENTS, onReferenceClick }: MarkdownRendererProps) {
 
-  const { getEffectiveTheme } = useThemeStore()
-  const isDark = getEffectiveTheme() === 'dark'
+  const { isDark } = useTheme()
   const markdown = String(children)
 
   // The `code` renderer reads the current text through a ref. React treats a

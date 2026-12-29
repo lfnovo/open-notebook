@@ -13,7 +13,7 @@ Research assistant that people host themselves: sources, notes, search, chat and
 ```bash
 uv run ruff check . && uv run ruff format --check . && uv run python -m mypy .
 uv run pytest tests/                                  # needs no database or provider
-cd frontend && npm run lint && npm run test && npm run build
+(cd frontend && npm run lint && npm run test && npm run build)
 python3 scripts/check_md_links.py                     # after editing docs
 make start-all                                        # database, API, worker, interface
 ```

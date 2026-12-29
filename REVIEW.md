@@ -46,6 +46,8 @@ What blocks a merge, for people and bots alike. Judge by the active [decisions](
 - [D-013](decisions/D-013-not-found-means-missing.md): only a missing record is "not found".
 - [D-011](decisions/D-011-color-has-meaning.md), [D-018](decisions/D-018-layout-mirrors.md): colors by meaning, sides by reading direction.
 
+A new structural choice, or one that a user would feel, comes with its own [decision](decisions/README.md) in the same PR; without one it is a P2.
+
 A feature that [VISION.md](VISION.md) lists under "is not" is out, however good the code.
 
 ## Changelog

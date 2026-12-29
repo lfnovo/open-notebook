@@ -12,7 +12,9 @@ interface ThemeState {
   getEffectiveTheme: () => 'light' | 'dark'
 }
 
-const themeStorage = createJSONStorage<Pick<ThemeState, 'theme'>>(() => localStorage)
+// Through `window`, so storage is unavailable on the server. Node 25+ has its own
+// `localStorage` global there, which is `undefined` and warns when read.
+const themeStorage = createJSONStorage<Pick<ThemeState, 'theme'>>(() => window.localStorage)
 
 export const useThemeStore = create<ThemeState>()(
   persist(

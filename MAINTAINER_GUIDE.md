@@ -11,7 +11,7 @@ All maintainer guidelines have been consolidated into the new development docume
 ## Quick Links
 
 - **Maintainer Guide** → [docs/7-DEVELOPMENT/maintainer-guide.md](docs/7-DEVELOPMENT/maintainer-guide.md)
-- **Contributing Guide** → [docs/7-DEVELOPMENT/contributing.md](docs/7-DEVELOPMENT/contributing.md)
+- **Contributing Guide** → [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Design Principles** → [docs/7-DEVELOPMENT/design-principles.md](docs/7-DEVELOPMENT/design-principles.md)
 
 ---

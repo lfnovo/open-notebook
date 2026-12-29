@@ -1,49 +1,46 @@
-# Open Notebook — Agent Rules
+# Open Notebook
 
-Open Notebook is an open-source, privacy-focused alternative to Google's Notebook LM: an AI-powered research assistant with multi-provider AI support, fully self-hostable.
+Research assistant that people host themselves: sources, notes, search, chat and podcasts, with the AI provider they choose. **It has to keep working for someone at home**: any provider, one small machine, data that already exists.
 
-This file holds the project-wide rules every coding session needs. Component rules: [open_notebook/AGENTS.md](open_notebook/AGENTS.md) (backend — also covers `api/`, `commands/`, `prompts/`) and [frontend/AGENTS.md](frontend/AGENTS.md). Knowledge lives in the docs (see [Where to look](#where-to-look)) — read it on demand instead of guessing.
-
-## Stack, ports, startup order
-
-Three tiers: Next.js frontend (3000) → FastAPI (5055) → SurrealDB (8000).
-
-Start in this order — each tier depends on the one below:
-
-1. `make database` — SurrealDB (API fails without it)
-2. `make api` — FastAPI; **schema migrations run automatically on startup** (check logs)
-3. `make worker-start` — surreal-commands worker. **Required**: podcasts, embeddings and source processing are async jobs that silently queue forever without it
-4. `make frontend` — UI (depends on the API for all data)
-
-Or all at once: `make start-all` (status: `make status`, stop: `make stop-all`). First-time setup (`uv sync`, `npm install`, a `.env` with `SURREAL_URL=ws://127.0.0.1:8000/rpc`): [development-setup.md](docs/7-DEVELOPMENT/development-setup.md).
+- What your change reaches: @ARCHITECTURE.md
+- How to start and how to open a PR: @CONTRIBUTING.md
+- Why it is this way: @decisions/INDEX.md. Open the files that touch your change; `features.json` maps features to them. An active decision wins over any other document. If your change contradicts one, stop and ask.
+- What blocks a merge: `REVIEW.md`.
+- What the product is and is not: `VISION.md`.
 
 ## Commands
 
-- Tests: `uv run pytest tests/`
-- Python lint/format/typecheck: `uv run ruff check . --fix` · `uv run ruff format .` · `uv run python -m mypy .`
-- Frontend (inside `frontend/`): `npm run lint` · `npm run test` · `npm run build`
-- CI runs `uv run ruff check .`, `uv run ruff format --check .`, mypy, pytest and, in `frontend/`, `npm run lint`, `npm run test:coverage` and `npm run build`; all must pass
-- Docker release: `make docker-release` (see `.github/RELEASE_PROCESS.md`)
+```bash
+uv run ruff check . && uv run ruff format --check . && uv run python -m mypy .
+uv run pytest tests/                                  # needs no database or provider
+(cd frontend && npm run lint && npm run test && npm run build)
+python3 scripts/check_md_links.py                     # after editing docs
+make start-all                                        # database, API, worker, interface
+```
 
-## Hard rules
+CI runs all of the checks: run all of them, not only the tests of your change. A developer `.env` makes the tests use the real database.
 
-- **Async-first**: every DB query, graph invocation and AI call is `await`-ed. No sync DB access.
-- **Never commit secrets.** Credentials are encrypted at rest and require `OPEN_NOTEBOOK_ENCRYPTION_KEY` to be set.
-- Auth is a simple password middleware and CORS is open by default (limited to localhost and the same host while no password is set and `CORS_ORIGINS` is unset) — **dev defaults, not production hardening**. Don't build features that assume otherwise.
-- Product direction questions (does this feature fit?) → [VISION.md](VISION.md). Past decisions ("why is it like this?") → [decisions/](decisions/README.md). A choice made while coding gets its record in the same PR; one that contradicts an active decision waits until the decision changes.
-- **Conventional Commits** for commits and PR titles (`fix(podcasts): …`, `feat(providers): …`, `docs: …`).
-- **Every user-visible change adds a CHANGELOG entry** under `## [Unreleased]`, in the one section for its type (`### Added` / `### Changed` / `### Deprecated` / `### Removed` / `### Fixed` / `### Security`); never create a duplicate section. Details: [contributing.md](docs/7-DEVELOPMENT/contributing.md#changelog).
-- Maintainer profile lives in `.maintainer/`; do not run release, triage or discussions workflows without it.
+The Next.js here is newer than your training data: read `frontend/node_modules/next/dist/docs/` before using its APIs.
 
-## Where to look
+## A change is done when
+<!-- shared: kept current by the oss-maintainer `setup` skill; delete both markers to make this text yours -->
 
-| Need | Location |
-|---|---|
-| Architecture (processes, layout, data model, workflows) | [docs/7-DEVELOPMENT/architecture.md](docs/7-DEVELOPMENT/architecture.md) |
-| Step-by-step recipes (add endpoint, provider, migration, command, i18n…) | [docs/7-DEVELOPMENT/change-playbooks.md](docs/7-DEVELOPMENT/change-playbooks.md) |
-| Dev environment setup | [docs/7-DEVELOPMENT/development-setup.md](docs/7-DEVELOPMENT/development-setup.md) |
-| Code standards & testing | [docs/7-DEVELOPMENT/code-standards.md](docs/7-DEVELOPMENT/code-standards.md) · [testing.md](docs/7-DEVELOPMENT/testing.md) |
-| Product identity & current posture | [VISION.md](VISION.md) |
-| Decisions, and the map of what the product does | [decisions/INDEX.md](decisions/INDEX.md) · [features.json](features.json) |
-| Contribution process (Discussions → Issues → PRs) | [docs/7-DEVELOPMENT/contributing.md](docs/7-DEVELOPMENT/contributing.md) |
-| User/operator docs (install, configure, troubleshoot) | [docs/](docs/index.md) |
+- Every place with the same pattern is fixed. Search the code; a list in the issue may be incomplete.
+- Its tests fail without it, and cover `None`, empty, `0`, `False`, malformed data and the limits.
+- No input or data is dropped silently.
+- Claims about an external API, yours or a reviewer's, link to its official docs.
+- `docs/` and `CHANGELOG.md` match what the user will notice.
+- You read the whole diff again after the last fix.
+
+An old bug found on the way: fix it here if it is small and of the same kind, otherwise open an issue.
+<!-- /shared -->
+
+## Here it is also done when
+
+- Its twin has it too: [What your change reaches](ARCHITECTURE.md#what-your-change-reaches) lists the pairs.
+- It follows the [playbook](docs/7-DEVELOPMENT/change-playbooks.md) for its kind (field, endpoint, provider, graph, job, migration, language): each names the lists kept by hand, which nothing checks.
+- **API:** errors are the types in `open_notebook/exceptions.py`; values reach a query as parameters; an address from the user goes through `validate_url()`; no answer carries a key.
+- **Interface:** every text goes through `t()` and into every locale, a count as plural forms and never as a number next to a word. Colors are tokens, sides are `start` and `end`. You looked at it on a narrow screen and in both themes.
+- **Late answers:** a response that arrives after the user moved on changes nothing, and a second click does not start a second job.
+
+Release, triage and discussions follow `.maintainer/`.

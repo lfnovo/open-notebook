@@ -292,7 +292,7 @@ Katkılarınızı memnuniyetle karşılıyoruz! Özellikle şu konularda yardım
 
 **Mevcut Teknoloji Yığını**: Python, FastAPI, Next.js, React, SurrealDB
 
-Nasıl başlayacağınıza dair ayrıntılı bilgi ve [yapay zekâ destekli katkılar](../../7-DEVELOPMENT/contributing.md#ai-assisted-and-agent-generated-prs) için yönergelerimiz [Katkı Kılavuzu](../../../CONTRIBUTING.md)'nda yer alıyor. Ne inşa ettiğimizi (ve neye hayır diyeceğimizi) anlamak için [VISION.md](../../../VISION.md) dosyasını okuyun.
+Nasıl başlayacağınıza dair ayrıntılı bilgi ve [yapay zekâ destekli katkılar](../../../CONTRIBUTING.md#ai-assisted-and-agent-generated-prs) için yönergelerimiz [Katkı Kılavuzu](../../../CONTRIBUTING.md)'nda yer alıyor. Ne inşa ettiğimizi (ve neye hayır diyeceğimizi) anlamak için [VISION.md](../../../VISION.md) dosyasını okuyun.
 
 <p align="right">(<a href="#readme-top">başa dön</a>)</p>
 

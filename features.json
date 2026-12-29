@@ -6,7 +6,7 @@
     "purpose": "Research with your own sources and the AI you choose, on your own machine.",
     "governed_by": ["D-001", "D-002", "D-003", "D-004", "D-006", "D-013", "D-019", "D-020"],
     "paths": ["api/main.py", "open_notebook/domain/**", "open_notebook/database/**", "docker-compose.yml"],
-    "docs": ["README.md", "VISION.md", "docs/7-DEVELOPMENT/architecture.md"]
+    "docs": ["README.md", "VISION.md", "ARCHITECTURE.md"]
   },
   "features": [
     {

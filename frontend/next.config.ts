@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   // Enable standalone output for optimized Docker deployment
   output: "standalone",
 
+  // The guide for agents is AGENTS.md at the root of the repository. Without this,
+  // `next dev` writes another one here.
+  agentRules: false,
+
   ...(allowedDevOrigins && allowedDevOrigins.length > 0 ? { allowedDevOrigins } : {}),
 
   // Experimental features

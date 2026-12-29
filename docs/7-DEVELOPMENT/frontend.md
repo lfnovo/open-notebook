@@ -1,6 +1,6 @@
 # Frontend Architecture
 
-How the Next.js app is layered and how data flows through it. Normative rules (commands, i18n, gotchas) live in [`frontend/AGENTS.md`](../../frontend/AGENTS.md); this page is the mental model.
+How the Next.js app is layered, how data flows through it, and what is easy to get wrong.
 
 ## Layers
 
@@ -54,4 +54,27 @@ The token is validated by an actual API call (`/notebooks`), not JWT decoding, w
 
 ## Error handling
 
-`getApiErrorMessage()` (`lib/utils/error-handler.ts`) tries an i18n mapping first, then falls back to the backend's descriptive message — which the backend error-classification system already makes user-friendly (see [architecture.md](architecture.md#how-a-model-call-happens)). Mutations surface errors as toasts; an app-level ErrorBoundary catches render errors.
+`getApiErrorMessage()` (`lib/utils/error-handler.ts`) tries an i18n mapping first, then falls back to the backend's descriptive message — which the backend error-classification system already makes user-friendly (see [ARCHITECTURE.md](../../ARCHITECTURE.md#calling-a-model)). Mutations surface errors as toasts; an app-level ErrorBoundary catches render errors.
+
+## Easy to get wrong
+
+**Text and layout**
+
+- en-US is the reference for every locale. A missing key fails the build, but at run time it falls back to English in silence.
+- Use token utilities (`text-destructive`, `bg-warn-tint`, `text-type-video`), never the palette of Tailwind (`text-red-600`) nor a `dark:` twin.
+- Use logical utilities (`ms-`, `pe-`, `border-s`, `start-`, `text-start`); `src/lib/logical-classes.test.ts` fails on the physical ones. Physical ones stay where the reading direction does not matter, such as the `left-[50%]` centering and `data-[side=…]` animations. In code, read the direction with `useDirection()`, never from `document.dir`. Arrows come from `src/components/ui/directional-icons.tsx`. The `side="left|right"` of Radix is physical: choose it by direction ([D-018](../../decisions/D-018-layout-mirrors.md)).
+- Fixed overlays use `z-50`; only the one shown while the language changes sits above them. A dialog focuses its first input and does not clear its form: the parent does.
+
+**Requests**
+
+- One axios instance, `src/lib/api/client.ts`, adds the password from `auth-storage`. Its timeout is 10 minutes, for slow models (`NEXT_PUBLIC_API_TIMEOUT_MS`; `0` turns it off).
+- In a FormData request, stringify nested objects and do not set Content-Type.
+- TanStack Query tries a failed read again, except a 404, and never a write. Retrying a podcast is an explicit action.
+- When reading a stream, an incomplete line stays in the buffer until the next read. Do not simplify that.
+- `useSourceStatus` asks every 2 seconds while the job runs, and less and less often, up to 30 seconds, when the state is unknown.
+
+**State**
+
+- With `persist`, check `hasHydrated` before showing the state, and give each store its own `name`.
+- The theme is ours (`theme-store` and `ThemeProvider`), not next-themes.
+- The order of the providers above matters. `ErrorBoundary` is a class, so it reads the English texts directly. Translations load without Suspense.

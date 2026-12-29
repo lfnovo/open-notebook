@@ -1,6 +1,6 @@
 # Code Standards
 
-How code in this repo is written. The hard rules for each area are in the AGENTS files ([backend](../../open_notebook/AGENTS.md), [frontend](../../frontend/AGENTS.md)); this page explains the conventions behind them and must not contradict them. Security rules (query parameters, templates, file paths) are in [security.md](security.md) and are mandatory.
+How code in this repo is written. The rules every change follows are in [AGENTS.md](../../AGENTS.md); this page has the conventions of the code. Security rules (query parameters, templates, file paths) are in [security.md](security.md) and are mandatory.
 
 ## Python
 
@@ -34,9 +34,9 @@ Don't call blocking I/O from async code; wrap unavoidable sync calls in `asyncio
 ### Database access
 
 - Pass values as bind parameters (`$id`), never by f-string interpolation ([security.md](security.md#database-queries-surrealql-injection)). Convert IDs with `ensure_record_id()`.
-- Record IDs are `table:id` strings (`source:abc123`). `ObjectModel.get()` picks the subclass from the table prefix.
+- Record IDs are `table:id` strings (`source:abc123`). `ObjectModel.get()` picks the subclass from the table prefix. The subclass has to be imported by then, or it is not found.
 - Relationships are graph edges, not foreign-key columns: `reference` (source → notebook), `artifact` (note → notebook), `refers_to` (chat session → notebook or source). Query them as `SELECT in AS source FROM reference WHERE out = $id`.
-- There is no connection pool. Each `repo_*` call opens and closes a connection (`db_connection()`).
+- There is no connection pool. Each `repo_*` call opens and closes a connection (`db_connection()`). A transaction conflict is expected when jobs run at the same time. Let the `RuntimeError` through: a job with retries runs again, and nothing else retries it. Queries and bulk inserts log it at DEBUG on purpose.
 
 ### Errors in the domain and graphs
 
@@ -66,6 +66,7 @@ except Exception as e:
 
 Global handlers in `api/main.py` map the exception types to status codes (`NotFoundError`→404, `InvalidInputError`→400, `AuthenticationError`→401, `UnsupportedTypeException`→415, `ConfigurationError`→422, `RateLimitError`→429, `NetworkError`/`ExternalServiceError`→502, any other `OpenNotebookError`→500). So in a router:
 
+- **An id that does not exist** is a 404 when it is in the path. In the body or a form it is a 400: look it up with `body_reference()` (`api/routers/_references.py`).
 - **Let typed exceptions propagate.** Don't catch a domain error just to re-raise it as `HTTPException`.
 - Raise `HTTPException` only for HTTP-level conditions the router itself checks (a malformed form field, an unsupported query parameter).
 - Most routers end with a catch-all that turns unexpected errors into a sanitized 500. It must come **after** the arms that re-raise typed and HTTP errors, or it swallows them:
@@ -91,12 +92,12 @@ A command signals a permanent failure by raising an exception listed in its `ret
 ## TypeScript / frontend
 
 - `npm run lint` (ESLint over `src/`) and `npm run build` (which type-checks) must pass; CI runs both plus `npm run test`.
-- The rules that matter most, all in [frontend/AGENTS.md](../../frontend/AGENTS.md): every UI string through `t()` in every locale; colors through design tokens, never raw Tailwind palette classes; every request through `apiClient`; server state through TanStack Query hooks in `src/lib/hooks/`.
+- The rules that matter most, with the rest in [frontend.md](frontend.md#easy-to-get-wrong): every UI string through `t()` in every locale; colors through design tokens, never raw Tailwind palette classes; every request through `apiClient`; server state through TanStack Query hooks in `src/lib/hooks/`.
 - Show errors with `getApiErrorMessage()` and a toast. It shows the backend's `detail` when there is no i18n mapping, so backend errors must carry messages that are safe to show: `classify_error()` produces those for provider errors, and routers return a generic message for unexpected ones. Don't put internal details (queries, stack traces, file paths) into exception messages.
 
 ## Review checklist
 
-- [ ] CI checks pass locally ([contributing.md](contributing.md#before-you-open-a-pr))
+- [ ] CI checks pass locally ([AGENTS.md](../../AGENTS.md#commands))
 - [ ] Tests cover the change, including the failure path
 - [ ] Typed exceptions, not `HTTPException`, for domain errors
 - [ ] No f-string interpolation of user input into SurrealQL; user URLs go through `validate_url()`

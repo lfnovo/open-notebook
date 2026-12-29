@@ -15,7 +15,10 @@ prompt = Prompter(prompt_template="ask/entry", parser=parser).render(
 )
 ```
 
-Mechanical rules (path syntax, `data=` key matching, parser injection, no inheritance, cache → restart) are in [`open_notebook/AGENTS.md`](../../open_notebook/AGENTS.md). This page covers the *patterns*.
+- The path uses forward slashes and no extension: `ask/entry` is `prompts/ask/entry.jinja`.
+- Every variable of the template needs a key with the same name in `data`: a missing one renders as empty, without an error. Extra keys are ignored, and a `parser` adds `format_instructions`.
+- Templates do not inherit from or include each other, on purpose.
+- They are cached: restart the app after editing one.
 
 ## Pattern: multi-stage chain (ask workflow)
 

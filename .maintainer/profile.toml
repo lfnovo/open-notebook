@@ -7,7 +7,6 @@ schema_version = 1
 name = "Open Notebook"
 repo = "lfnovo/open-notebook"
 artifact = "app-docker"
-commands_doc = "AGENTS.md"                  # canonical commands: AGENTS.md → Commands, Makefile
 
 # Backend validator: the three required CI gates (AGENTS.md → Commands). `ruff check .` without
 # `--fix`, as .github/workflows/test.yml runs it: a gate never mutates the tree.
@@ -23,7 +22,7 @@ cwd = "frontend"
 timeout = "20m"
 
 [contributing]
-conventions = "docs/7-DEVELOPMENT/contributing.md"   # root CONTRIBUTING.md only points here
+conventions = "CONTRIBUTING.md"
 
 [release]
 process_doc = ".github/RELEASE_PROCESS.md"  # the human process: model, confidence process, cut, gotchas
@@ -82,7 +81,8 @@ batch_approval = "one-at-a-time"
 docs = [
   "AGENTS.md",
   "VISION.md",
-  "docs/7-DEVELOPMENT/architecture.md",
+  "ARCHITECTURE.md",
+  "REVIEW.md",
   "docs/7-DEVELOPMENT/design-principles.md",
   "docs/7-DEVELOPMENT/code-standards.md",
   "decisions/README.md",
@@ -93,7 +93,7 @@ reviewers = ["cubic"]                       # findings are hypotheses to verify,
 batch_approval = "one-at-a-time"
 categories = { ideas = "DIC_kwDONDsQ184CjkD_", feedback-requests = "DIC_kwDONDsQ184DBrfp", q-a = "DIC_kwDONDsQ184CjkD-", general = "DIC_kwDONDsQ184CjkD9", announcements = "DIC_kwDONDsQ184CjkD8" }
 regenerate = "gh api graphql -f query='{ repository(owner: \"lfnovo\", name: \"open-notebook\") { discussionCategories(first: 20) { nodes { id name } } } }'"
-public_anchors = ["VISION.md", "decisions/README.md", "docs/7-DEVELOPMENT/contributing.md"]
+public_anchors = ["VISION.md", "decisions/README.md", "CONTRIBUTING.md"]
 never_cite = [".tmp-context/", "CLAUDE.local.md", "private maintainer drafts", "unpublished vision specifics"]
 graduation = "pull"                         # an Issue is born when someone will build it (ratified 2026-09-02)
 close_on = ["answer", "graduated-work-landed"]

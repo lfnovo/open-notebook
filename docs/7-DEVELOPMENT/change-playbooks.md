@@ -1,10 +1,10 @@
 # Change Playbooks
 
-Step-by-step guides for common changes. Each playbook lists the files to touch in order and what to test. The rules behind them are in the AGENTS files ([root](../../AGENTS.md), [backend](../../open_notebook/AGENTS.md), [frontend](../../frontend/AGENTS.md)).
+Step-by-step guides for common changes. Each playbook lists the files to touch in order and what to test. The rules behind them are in [AGENTS.md](../../AGENTS.md).
 
 > **For AI agents:** read the matching playbook before implementing. If a change spans several types (a new field and a new endpoint), combine them. When in doubt, find the most recent similar change with `git log` and copy its shape.
 
-Every playbook ends the same way: tests, a CHANGELOG entry under `[Unreleased]`, and the checks CI runs (see [contributing.md](contributing.md#before-you-open-a-pr)).
+Every playbook ends the same way: tests, a CHANGELOG entry under `[Unreleased]`, and the checks CI runs ([AGENTS.md](../../AGENTS.md#commands)).
 
 ---
 
@@ -88,7 +88,7 @@ Providers that need several config fields (like `azure`, `vertex`, `openai_compa
 | 4 | Frontend | API module → hook → component. |
 | 5 | `tests/` | Test nodes with a mocked model (`patch` `provision_langchain_model`). |
 
-**Nodes are `async def`** (`ask.py`, `source.py`, `transformation.py`, `prompt.py`). Only the two checkpointed chat graphs (`chat.py`, `source_chat.py`) use sync nodes with an `asyncio.new_event_loop()` workaround, because their `SqliteSaver` checkpointer is synchronous. Don't copy that pattern into a graph without a checkpointer.
+**Nodes are `async def`.** Only the source-chat graph (`source_chat.py`) still uses a sync node with its own event loop, because its checkpointer is synchronous. Don't copy it: a new graph that keeps history uses `HybridSqliteSaver`, as `chat.py` does.
 
 ---
 
@@ -128,7 +128,7 @@ Providers that need several config fields (like `azure`, `vertex`, `openai_compa
 | Step | What to do |
 |------|------------|
 | 1 | **Find the layer.** Trace from where the user sees the problem: component → hook → API module → router → domain/graph/command → database. Use `/docs` (Swagger) to call the backend without the frontend. |
-| 2 | **Read the rules** for that layer: the matching AGENTS file and page in `docs/7-DEVELOPMENT/`. |
+| 2 | **Read the rules** for that layer: [AGENTS.md](../../AGENTS.md), [ARCHITECTURE.md](../../ARCHITECTURE.md) and its page in `docs/7-DEVELOPMENT/`. |
 | 3 | **Reproduce it with a test** that fails. |
 | 4 | **Fix it at the layer where it breaks**, with the smallest change. Don't patch a backend bug in the frontend, and don't refactor surrounding code. |
 | 5 | **Run the whole suite**: `uv run pytest tests/` (and the frontend checks if you touched it). |

@@ -43,7 +43,7 @@ try {
             throw 'Already running. Run stop.ps1 first.'
         }
     }
-    foreach ($key in 'PYTHONPATH', 'PYTHONUTF8', 'HOSTNAME', 'PORT', 'SURREAL_PASS', 'INTERNAL_API_URL', 'API_PORT') {
+    foreach ($key in 'PYTHONPATH', 'PYTHONUTF8', 'HOSTNAME', 'PORT', 'SURREAL_PASS', 'INTERNAL_API_URL', 'API_PORT', 'API_URL') {
         $saved[$key] = [Environment]::GetEnvironmentVariable($key)
     }
     foreach ($line in (Get-Content -LiteralPath "$root\.env" -Encoding UTF8)) {
@@ -98,6 +98,8 @@ try {
         $env:HOSTNAME = '127.0.0.1'
         $env:PORT = '8502'
         if (!$env:INTERNAL_API_URL) { $env:INTERNAL_API_URL = "http://127.0.0.1:$apiPort" }
+        # Without API_URL the frontend sends the browser to port 5055.
+        if ($apiPort -ne 5055 -and !$env:API_URL -and !$env:NEXT_PUBLIC_API_URL) { $env:API_URL = "http://127.0.0.1:$apiPort" }
         Start-BackgroundService frontend node 'server.js' $standalone | Out-Null
         Write-Host "Services launched. Open http://127.0.0.1:8502 (logs in $logs)"
     } catch {

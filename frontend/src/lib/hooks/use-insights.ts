@@ -24,6 +24,7 @@ export function useSaveInsightAsNote() {
       insightsApi.saveAsNote(insightId, notebookId),
     onSuccess: (_, { notebookId }) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notes(notebookId) })
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notebooks }) // card counts
       toast({
         title: t('common.success'),
         description: t('sources.insightSavedAsNote'),

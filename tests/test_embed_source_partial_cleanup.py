@@ -1,5 +1,6 @@
 """embed_source must not leave a partial set of embeddings behind when a
-batched insert fails part-way (#1390).
+batched insert fails part-way (#1390), nor drop the stored ones when the
+provider fails before there is anything to replace them with.
 
 repo_insert writes in batches of 50 (#1293), so it is no longer atomic. The
 database is faked in memory here: DELETE clears the source's rows and the
@@ -119,3 +120,47 @@ async def test_successful_insert_keeps_all_embeddings():
     assert len(rows) == 120
     assert not any(r.get("stale") for r in rows)
     assert len(table.rows_for(OTHER_SOURCE_ID)) == 1
+
+
+@pytest.mark.asyncio
+async def test_provider_failure_keeps_the_stored_embeddings():
+    table = _FakeEmbeddingTable(fail_on_batch=-1)
+    p1, p2, _p3, p4, p5 = _patches(table, n_chunks=120)
+
+    with (
+        p1,
+        p2,
+        p4,
+        p5,
+        patch(
+            "commands.embedding_commands.generate_embeddings",
+            new=AsyncMock(side_effect=RuntimeError("provider down")),
+        ),
+    ):
+        with pytest.raises(RuntimeError, match="provider down"):
+            await embed_source_command(EmbedSourceInput(source_id=SOURCE_ID))
+
+    rows = table.rows_for(SOURCE_ID)
+    assert len(rows) == 1
+    assert rows[0]["stale"] is True
+
+
+@pytest.mark.asyncio
+async def test_embedding_count_mismatch_keeps_the_stored_embeddings():
+    table = _FakeEmbeddingTable(fail_on_batch=-1)
+    p1, p2, _p3, p4, p5 = _patches(table, n_chunks=120)
+
+    with (
+        p1,
+        p2,
+        p4,
+        p5,
+        patch(
+            "commands.embedding_commands.generate_embeddings",
+            new=AsyncMock(return_value=[[0.1, 0.2]] * 119),
+        ),
+    ):
+        result = await embed_source_command(EmbedSourceInput(source_id=SOURCE_ID))
+
+    assert result.success is False
+    assert len(table.rows_for(SOURCE_ID)) == 1

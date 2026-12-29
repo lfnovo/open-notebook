@@ -63,13 +63,13 @@ The token is validated by an actual API call (`/notebooks`), not JWT decoding, w
 - en-US is the reference for every locale. A missing key fails the build, but at run time it falls back to English in silence.
 - Use token utilities (`text-destructive`, `bg-warn-tint`, `text-type-video`), never the palette of Tailwind (`text-red-600`) nor a `dark:` twin.
 - Use logical utilities (`ms-`, `pe-`, `border-s`, `start-`, `text-start`); `src/lib/logical-classes.test.ts` fails on the physical ones. Physical ones stay where the reading direction does not matter, such as the `left-[50%]` centering and `data-[side=…]` animations. In code, read the direction with `useDirection()`, never from `document.dir`. Arrows come from `src/components/ui/directional-icons.tsx`. The `side="left|right"` of Radix is physical: choose it by direction ([D-018](../../decisions/D-018-layout-mirrors.md)).
-- Fixed overlays use `z-50`. A dialog focuses its first input and does not clear its form: the parent does.
+- Fixed overlays use `z-50`; only the one shown while the language changes sits above them. A dialog focuses its first input and does not clear its form: the parent does.
 
 **Requests**
 
 - One axios instance, `src/lib/api/client.ts`, adds the password from `auth-storage`. Its timeout is 10 minutes, for slow models (`NEXT_PUBLIC_API_TIMEOUT_MS`; `0` turns it off).
 - In a FormData request, stringify nested objects and do not set Content-Type.
-- Nothing is repeated automatically. Retrying a podcast is an explicit action.
+- TanStack Query tries a failed read again, except a 404, and never a write. Retrying a podcast is an explicit action.
 - When reading a stream, an incomplete line stays in the buffer until the next read. Do not simplify that.
 - `useSourceStatus` asks every 2 seconds while the job runs, and less and less often, up to 30 seconds, when the state is unknown.
 

@@ -15,7 +15,6 @@ reviews:
       - 'uv.lock'
       - 'frontend/package-lock.json'
       - 'decisions/INDEX.md'      # generated
-      - 'scripts/decisions.py'    # copied from the oss-maintainer plugin
 
   custom_rules:
     - name: Review rules
@@ -26,6 +25,14 @@ reviews:
         decisions/ win over every other document.
       file_paths:
         - REVIEW.md
+
+    # Its own agent: together with REVIEW.md it would pass the limit above.
+    - name: Product direction
+      description: |
+        Report as P1 a feature that the linked VISION.md lists under what Open Notebook
+        is not, and quote the line. Nothing else.
+      file_paths:
+        - VISION.md
 
   # A deeper review for what cannot be undone.
   auto_ultrareview: custom

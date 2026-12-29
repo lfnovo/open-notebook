@@ -36,7 +36,7 @@ Don't call blocking I/O from async code; wrap unavoidable sync calls in `asyncio
 - Pass values as bind parameters (`$id`), never by f-string interpolation ([security.md](security.md#database-queries-surrealql-injection)). Convert IDs with `ensure_record_id()`.
 - Record IDs are `table:id` strings (`source:abc123`). `ObjectModel.get()` picks the subclass from the table prefix. The subclass has to be imported by then, or it is not found.
 - Relationships are graph edges, not foreign-key columns: `reference` (source → notebook), `artifact` (note → notebook), `refers_to` (chat session → notebook or source). Query them as `SELECT in AS source FROM reference WHERE out = $id`.
-- There is no connection pool. Each `repo_*` call opens and closes a connection (`db_connection()`). A transaction conflict is a `RuntimeError` that is tried again, so it is logged at DEBUG without a stack trace on purpose.
+- There is no connection pool. Each `repo_*` call opens and closes a connection (`db_connection()`). A transaction conflict is expected when jobs run at the same time. Let the `RuntimeError` through: a job with retries runs again, and nothing else retries it. Queries and bulk inserts log it at DEBUG on purpose.
 
 ### Errors in the domain and graphs
 

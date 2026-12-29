@@ -52,7 +52,7 @@ Welcome, ours included. Whoever opens the PR is its author: you read and can exp
 **Review.** Answer each finding with the commit that fixes it or the reason it does not apply. Bots can be wrong; check before you change code.
 <!-- /shared -->
 
-A PR is merged as one commit with its title, so write the title for the user: `fix(podcasts): skip unconfigured speaker profiles`. Show screenshots of what changed on the screen. If you edited docs, run `python3 scripts/check_md_links.py`. Conflicts in `CHANGELOG.md` are common: keep both entries.
+A PR is merged as one commit with its title, so write the title for the user: `fix(podcasts): skip unconfigured speaker profiles`. If the screen changed, show screenshots. Conflicts in `CHANGELOG.md` are common: keep both entries.
 
 ## Help
 

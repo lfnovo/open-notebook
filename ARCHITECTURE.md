@@ -20,7 +20,7 @@ Browser -> Next.js (3000 in dev, 8502 in the image) -> /api/* -> FastAPI (5055) 
 
 `open_notebook/` is the core that the API and the worker share. A request passes CORS, the size limit and the password before it reaches a router.
 
-Outside the database, under `data/`: uploads, podcast audio, and **the messages of every chat**, in a SQLite file that LangGraph writes. `chat_session` in the database holds only the name and the links.
+Outside the database, under `data/`: uploads, podcast audio, and **the messages of every chat**, in a SQLite file that LangGraph writes. `chat_session` in the database holds the rest: the title, the model picked for the session and the links.
 
 ## Data
 
@@ -41,7 +41,7 @@ Podcasts resolve their models on their own, before calling Podcast Creator, so a
 
 ## Errors
 
-A typed error from anywhere becomes its status code in one place, `api/main.py`. A router that catches everything lets typed errors through first, or they all become 500. In a job, the errors listed in `stop_on` end it and any other is tried again, so a job has to be safe to run twice. Messages reach the screen: no queries, paths or stack traces in them.
+A typed error from anywhere becomes its status code in one place, `api/main.py`. A router that catches everything lets typed errors through first, or they all become 500. A job ends on an error listed in `stop_on`, or on one it catches and returns as a failure. Where retries are on, any other is tried again, so a job has to be safe to run twice. Messages reach the screen: no queries, paths or stack traces in them.
 
 ## Chat turns
 
@@ -54,7 +54,7 @@ A turn has the same history streamed or not ([D-015](decisions/D-015-streamed-tu
 
 ## Interface
 
-Pages use hooks, hooks use the modules in `src/lib/api/`, and those use one client, which adds the password. Data from the server lives in TanStack Query and is invalidated broadly on purpose; Zustand holds only what is local, and has to be hydrated before it is read. Requests are not repeated automatically.
+Pages use hooks, hooks use the modules in `src/lib/api/`, and those use one client, which adds the password. Data from the server lives in TanStack Query and is invalidated broadly on purpose; Zustand holds only what is local, and has to be hydrated before it is read. A failed read is tried again, except a 404; a write never is.
 
 ## What your change reaches
 

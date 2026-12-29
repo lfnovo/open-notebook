@@ -88,7 +88,7 @@ Providers that need several config fields (like `azure`, `vertex`, `openai_compa
 | 4 | Frontend | API module → hook → component. |
 | 5 | `tests/` | Test nodes with a mocked model (`patch` `provision_langchain_model`). |
 
-**Nodes are `async def`.** Only the source-chat graph (`source_chat.py`) still uses a sync node with its own event loop, because its checkpointer is synchronous. Don't copy it: a graph that keeps history uses `HybridSqliteSaver`, as `chat.py` does.
+**Nodes are `async def`.** Only the source-chat graph (`source_chat.py`) still uses a sync node with its own event loop, because its checkpointer is synchronous. Don't copy it: a new graph that keeps history uses `HybridSqliteSaver`, as `chat.py` does.
 
 ---
 
@@ -128,7 +128,7 @@ Providers that need several config fields (like `azure`, `vertex`, `openai_compa
 | Step | What to do |
 |------|------------|
 | 1 | **Find the layer.** Trace from where the user sees the problem: component → hook → API module → router → domain/graph/command → database. Use `/docs` (Swagger) to call the backend without the frontend. |
-| 2 | **Read the rules** for that layer: [ARCHITECTURE.md](../../ARCHITECTURE.md) and its page in `docs/7-DEVELOPMENT/`. |
+| 2 | **Read the rules** for that layer: [AGENTS.md](../../AGENTS.md), [ARCHITECTURE.md](../../ARCHITECTURE.md) and its page in `docs/7-DEVELOPMENT/`. |
 | 3 | **Reproduce it with a test** that fails. |
 | 4 | **Fix it at the layer where it breaks**, with the smallest change. Don't patch a backend bug in the frontend, and don't refactor surrounding code. |
 | 5 | **Run the whole suite**: `uv run pytest tests/` (and the frontend checks if you touched it). |

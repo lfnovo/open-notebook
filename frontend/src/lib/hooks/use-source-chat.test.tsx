@@ -11,6 +11,7 @@ vi.mock('@/lib/api/source-chat', () => ({
     listSessions: vi.fn(),
     getSession: vi.fn(),
     createSession: vi.fn(),
+    updateSession: vi.fn(),
     deleteSession: vi.fn(),
     sendMessage: vi.fn(),
   },
@@ -407,5 +408,25 @@ describe('useSourceChat', () => {
 
     expect(result.current.currentSessionId).toBeNull()
     expect(result.current.messages).toEqual([])
+  })
+
+  it('sends explicit null when clearing model_override on an existing session', async () => {
+    const withOverride = { ...session, model_override: 'model:old' }
+    vi.mocked(sourceChatApi.listSessions).mockResolvedValue([withOverride])
+    vi.mocked(sourceChatApi.getSession).mockResolvedValue({ ...withOverride, messages: [] })
+    vi.mocked(sourceChatApi.updateSession).mockResolvedValue({ ...session, model_override: undefined })
+
+    const { result } = renderHook(() => useSourceChat('source:xyz'), { wrapper })
+    await waitFor(() => expect(result.current.currentSessionId).toBe(session.id))
+
+    act(() => result.current.setModelOverride(null))
+
+    await waitFor(() =>
+      expect(sourceChatApi.updateSession).toHaveBeenCalledWith(
+        'source:xyz',
+        session.id,
+        { model_override: null }
+      )
+    )
   })
 })

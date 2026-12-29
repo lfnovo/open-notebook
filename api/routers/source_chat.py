@@ -286,7 +286,9 @@ async def update_source_chat_session(
         # Update session fields
         if request.title is not None:
             session.title = request.title
-        if request.model_override is not None:
+        # Explicit null clears the override; an absent field leaves it untouched
+        # (same partial-update semantics as notebook chat).
+        if "model_override" in request.model_fields_set:
             session.model_override = request.model_override
 
         await session.save()

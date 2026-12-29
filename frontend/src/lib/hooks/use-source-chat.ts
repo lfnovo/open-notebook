@@ -385,7 +385,7 @@ export function useSourceChat(sourceId: string) {
     if (currentSessionId) {
       updateSessionMutation.mutate({
         sessionId: currentSessionId,
-        data: { model_override: model ?? undefined }
+        data: { model_override: model }
       })
     } else {
       setPendingModelOverride(model)

@@ -411,3 +411,43 @@ async def test_stream_sends_keepalive_while_model_is_generating(mock_graph):
 
     pings = [c for c in chunks if c == ": ping\n\n"]
     assert len(pings) > 0, f"expected keepalive pings, got {len(pings)} in {chunks!r}"
+
+
+# --- source_chat.py: clearing model_override ----------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload,expected",
+    [
+        ({"model_override": None}, None),
+        ({"model_override": "model:new"}, "model:new"),
+        ({"title": "Renamed"}, "model:old"),
+    ],
+)
+@patch("api.routers.source_chat.get_session_message_count", new_callable=AsyncMock)
+@patch("api.routers._chat_shared.repo_query", new_callable=AsyncMock)
+@patch("api.routers._chat_shared.ChatSession.get", new_callable=AsyncMock)
+@patch("api.routers._chat_shared.Source.get", new_callable=AsyncMock)
+async def test_update_source_chat_session_model_override(
+    mock_source_get,
+    mock_session_get,
+    mock_repo,
+    mock_count,
+    client,
+    payload,
+    expected,
+):
+    session = _session(model_override="model:old")
+    session.save = AsyncMock()
+    mock_source_get.return_value = _source()
+    mock_session_get.return_value = session
+    mock_repo.return_value = [{"in": "chat_session:abc", "out": "source:xyz"}]
+    mock_count.return_value = 0
+
+    resp = client.put("/api/sources/xyz/chat/sessions/abc", json=payload)
+
+    assert resp.status_code == 200
+    session.save.assert_awaited_once()
+    assert session.model_override == expected
+    assert resp.json()["model_override"] == expected

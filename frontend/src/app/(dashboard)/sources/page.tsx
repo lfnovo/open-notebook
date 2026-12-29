@@ -103,6 +103,10 @@ export default function SourcesPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (sources.length === 0) return
 
+      // Keys pressed anywhere but the list or the page itself (a text field,
+      // a dialog, a button, a link) belong to the focused element
+      if (e.target !== document.body && e.target !== tableRef.current) return
+
       switch (e.key) {
         case 'ArrowDown':
           e.preventDefault()

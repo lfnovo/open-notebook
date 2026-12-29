@@ -135,6 +135,19 @@ describe('podcast episode list polling', () => {
     await expectNoMorePolling()
   })
 
+  it('stops polling when the job status check answers 404', async () => {
+    const { result } = renderPodcasts()
+    await wait(100)
+    await generate(result)
+
+    api.getJobStatus.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 404 },
+    })
+    await wait(POLL_MS)
+    await expectNoMorePolling()
+  })
+
   it('keeps polling when the list cannot be read after the job finished', async () => {
     const { result } = renderPodcasts()
     await wait(100)

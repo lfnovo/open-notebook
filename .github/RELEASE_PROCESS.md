@@ -6,7 +6,12 @@ version when the branch has enough validated change to ship.
 
 This document covers both the **mechanics** (how to cut, build and publish) and
 the **confidence process** (how we know a release is good before users get it).
-It was redesigned during the v1.11.0 release ([ADR-005](../docs/7-DEVELOPMENT/decisions/ADR-005-release-confidence-process.md)).
+It was redesigned during the v1.11.0 release, when the unit suite was green while
+sorting by title returned a 500 on a real SurrealDB, and clearing a credential field did
+nothing. Mocked tests catch neither, so the checks also run on the built image, the artifact
+users receive. Rejected: ad-hoc checks (they miss integration and packaging bugs), a full
+end-to-end run on every PR (slow and expensive; it pays off at the release), and release
+candidates for the community to try (slow feedback, few participants).
 
 ## Release Model
 

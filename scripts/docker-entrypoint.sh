@@ -7,7 +7,7 @@
 #   OPEN_NOTEBOOK_ENABLE_DOCLING=true   -> content-core[docling]  (Docling engine, OCR, image sources)
 #   OPEN_NOTEBOOK_ENABLE_CRAWL4AI=true  -> content-core[crawl4ai] + Chromium  (local JS rendering)
 #
-# Design (see docs/7-DEVELOPMENT/decisions/ADR-007-optin-runtimes.md):
+# Design (see decisions/D-007-heavy-runtimes-are-opt-in.md):
 #   - Blocking: installs finish before api/worker/frontend start.
 #   - Degrade, don't die: a failed install logs LOUDLY and boot continues; the
 #     runtime is simply reported unavailable by GET /api/capabilities.

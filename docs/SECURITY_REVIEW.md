@@ -2,7 +2,7 @@
 
 > **Historical snapshot.** This is a point-in-time review of the API key management feature (the Manage → Models credentials UI), done on 2026-01-27/28. It is **not** a security assessment of Open Notebook as a whole, and it is not kept up to date. Rows that were wrong at the time or have since changed are annotated below (corrections verified against the code in October 2026, v1.15.0).
 >
-> For current guidance see [Security Configuration](5-CONFIGURATION/security.md) (operators) and [Developer security notes](7-DEVELOPMENT/security.md) plus the decision records in [docs/7-DEVELOPMENT/decisions/](7-DEVELOPMENT/decisions/) (contributors). To report a vulnerability, follow [SECURITY.md](../SECURITY.md).
+> For current guidance see [Security Configuration](5-CONFIGURATION/security.md) (operators) and [Developer security notes](7-DEVELOPMENT/security.md) plus the decision records in [decisions/](../decisions/README.md) (contributors). To report a vulnerability, follow [SECURITY.md](../SECURITY.md).
 
 ---
 
@@ -20,7 +20,7 @@ API key management: database-first credential storage with environment-variable 
 | Keys encrypted before DB storage | PASS | `encrypt_value()` applied on save |
 | Keys decrypted only when needed | PASS | `decrypt_value()` called when reading |
 | Encryption key required | PASS | No default key; `ValueError` if not configured. **Gap not noted at the time:** the shipped `docker-compose.yml` sets the public placeholder `change-me-to-a-secret-string`, which passes the "is set" check without any warning |
-| Key derivation | *(not reviewed)* | **Changed since.** In January the Fernet key was a bare SHA-256 of the passphrase. Since v1.15.0 it is PBKDF2-HMAC-SHA256 with 600k iterations and a fixed application salt, new values carry a `pbkdf2v1:` marker, and `POST /api/credentials/migrate-encryption` rewrites old values (#1317, ADR-009) |
+| Key derivation | *(not reviewed)* | **Changed since.** In January the Fernet key was a bare SHA-256 of the passphrase. Since v1.15.0 it is PBKDF2-HMAC-SHA256 with 600k iterations and a fixed application salt, new values carry a `pbkdf2v1:` marker, and `POST /api/credentials/migrate-encryption` rewrites old values (#1317, D-009) |
 | Docker secrets support | PASS | `_FILE` suffix pattern supported |
 | Documented in .env.example | PASS | Encryption key documented |
 

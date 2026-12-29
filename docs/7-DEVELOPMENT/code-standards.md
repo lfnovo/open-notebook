@@ -50,7 +50,7 @@ Raise typed exceptions from `open_notebook/exceptions.py`, never bare `Exception
 | Database failure | `DatabaseOperationError` |
 | Provider failure | whatever `classify_error()` returns (see below) |
 
-`ObjectModel.get()` raises `NotFoundError` **only** when the record is missing, and `DatabaseOperationError` for any other database failure, such as a transaction conflict ([ADR-013](decisions/ADR-013-objectmodel-get-error-contract.md)). The API maps those to 404 and 500, and background jobs treat `NotFoundError` as permanent and the database error as retryable.
+`ObjectModel.get()` raises `NotFoundError` **only** when the record is missing, and `DatabaseOperationError` for any other database failure, such as a transaction conflict ([D-013](../../decisions/D-013-not-found-means-missing.md)). The API maps those to 404 and 500, and background jobs treat `NotFoundError` as permanent and the database error as retryable.
 
 Graph nodes wrap model calls so provider errors become typed, user-readable exceptions:
 

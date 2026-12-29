@@ -19,7 +19,7 @@ The bug and installation forms are meant to apply `needs-triage`; the label must
 (recreate it if missing). An issue needs triage when it carries `needs-triage` **or no state
 label at all**. Skip issues labeled `tracked-in-umbrella` (they are triaged inside their
 umbrella) and `umbrella` issues themselves (graduated as a whole when the vision call is made;
-#712 stays open because PDR-001 references it).
+#712 stays open because D-019 references it).
 
 ## States (one per issue)
 
@@ -67,10 +67,10 @@ The label set is curated — **never invent a label**; raise it instead.
 ## Vision-fit heuristics
 
 - Fit is judged against `VISION.md` (the *IS / IS NOT* list and the principles) and the
-  decision records in `docs/7-DEVELOPMENT/decisions/` — never against taste. The
-  load-bearing ones: PDR-001 (single-user first, multi-user compatible), PDR-002
-  (provider-agnostic core; provider-exclusive capabilities need a PDR), ADR-007 (opt-in
-  heavy runtimes), ADR-008 (notebook-scoped search).
+  decision records in `decisions/` — never against taste. The
+  load-bearing ones: D-019 (single-user first, multi-user compatible), D-020
+  (provider-agnostic core; provider-exclusive capabilities need a decision), D-007 (opt-in
+  heavy runtimes), D-008 (notebook-scoped search).
 - Current posture (VISION.md → Current Posture): get the basics solid across the provider
   matrix before new product surfaces. A request for a new surface that fits the identity is
   `needs-vision`, not `needs-design`.

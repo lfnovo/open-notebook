@@ -92,7 +92,7 @@ def _usable_engine(engine: str, kind: str) -> str:
     logger.warning(
         f"Configured {kind} engine '{engine}' is selected in Content Settings but "
         f"its runtime is not available in this container; falling back to 'auto'. "
-        f"Set {missing_env_var}=true to enable it (see ADR-007)."
+        f"Set {missing_env_var}=true to enable it (see the Content Processing Engines guide)."
     )
     return "auto"
 

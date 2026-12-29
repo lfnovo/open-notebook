@@ -1,6 +1,6 @@
 # Open Notebook — Vision & Principles
 
-This document is the product's source of truth in two layers with different lifespans: **Identity** (durable — what Open Notebook is and refuses to be) and **Current Posture** (temporal — where we are in the journey and what's on the horizon). Triage and design decisions are evaluated against this document; the reasoning behind each rule lives in the [decision records](docs/7-DEVELOPMENT/decisions/README.md).
+This document is the product's source of truth in two layers with different lifespans: **Identity** (durable — what Open Notebook is and refuses to be) and **Current Posture** (temporal — where we are in the journey and what's on the horizon). Triage and design decisions are evaluated against this document; the reasoning behind each rule lives in the [decision records](decisions/README.md).
 
 ---
 
@@ -34,11 +34,11 @@ Durable, normative rules. Each links to the decision record that established it.
 | Principle | Rule |
 |---|---|
 | **Privacy first** | User data stays under user control by default. Self-hosted is the primary use case; no telemetry without opt-in; no hard dependency on specific cloud services. |
-| **Provider-agnostic core** | The default is portable: features must work across the provider matrix. Adopting a provider-exclusive capability is allowed but is a deliberate decision that requires a [PDR](docs/7-DEVELOPMENT/decisions/README.md) ([PDR-002](docs/7-DEVELOPMENT/decisions/PDR-002-provider-agnostic-core.md)). |
+| **Provider-agnostic core** | The default is portable: features must work across the provider matrix. Adopting a provider-exclusive capability is allowed but is a deliberate choice that requires its own [decision](decisions/README.md) ([D-020](decisions/D-020-provider-agnostic-core.md)). |
 | **Simplicity over features** | Easy to understand and use, even if it means fewer features. Sensible defaults; advanced options behind progressive disclosure. |
-| **API-first** | Every capability is accessible via the REST API — the UI is a client, never the only door ([ADR-003](docs/7-DEVELOPMENT/decisions/ADR-003-streamlit-to-nextjs.md)). |
+| **API-first** | Every capability is accessible via the REST API — the UI is a client, never the only door ([D-003](decisions/D-003-interface-is-one-client.md)). |
 | **Extensibility through standards** | Extension happens through well-defined interfaces (transformations, commands, prompt templates), not forks. |
-| **Async-first** | Long-running operations never block the UI or the API ([ADR-004](docs/7-DEVELOPMENT/decisions/ADR-004-background-workers.md)). |
+| **Async-first** | Long-running operations never block the UI or the API ([D-004](decisions/D-004-long-work-in-background.md)). |
 
 ### How we evaluate requests
 
@@ -48,7 +48,7 @@ A feature request that conflicts with the IS NOT list or a principle gets closed
 
 ## Current Posture
 
-> **Reviewed: 2026-07.** This section is expected to change. Updating it is not a reversal — it's a phase change, recorded with a short PDR and an edit here.
+> **Reviewed: 2026-07.** This section is expected to change. Updating it is not a reversal — it's a phase change, recorded with a short decision and an edit here.
 
 **The phase we're in: get the basics working well for everyone before expanding.** Priority goes to making the core experience (sources, chat, search, notes, podcasts) solid across the full provider matrix and deployment surface, ahead of new product surfaces.
 
@@ -56,8 +56,8 @@ A feature request that conflicts with the IS NOT list or a principle gets closed
 
 Decisions about the future we haven't made yet — recorded as "which door to keep open":
 
-- **Single-user first, multi-user compatible.** Open Notebook is a single-user tool today, but multi-user is under active consideration ([#712](https://github.com/lfnovo/open-notebook/issues/712)). New features must not gratuitously preclude multi-user (schema, auth, data scoping) ([PDR-001](docs/7-DEVELOPMENT/decisions/PDR-001-single-user-first.md)).
-- **Portable by default.** Provider-exclusive capabilities (including paid-only ones) are on the table for the future — deliberately, via PDR, never by accident ([PDR-002](docs/7-DEVELOPMENT/decisions/PDR-002-provider-agnostic-core.md)).
+- **Single-user first, multi-user compatible.** Open Notebook is a single-user tool today, but multi-user is under active consideration ([#712](https://github.com/lfnovo/open-notebook/issues/712)). New features must not gratuitously preclude multi-user (schema, auth, data scoping) ([D-019](decisions/D-019-single-user-first.md)).
+- **Portable by default.** Provider-exclusive capabilities (including paid-only ones) are on the table for the future — deliberately, through a decision, never by accident ([D-020](decisions/D-020-provider-agnostic-core.md)).
 
 ### Horizon
 
@@ -75,5 +75,5 @@ The big clusters under consideration — direction, not roadmap; no dates. Each 
 ## How this document changes
 
 - **Identity** changes rarely and deliberately: a decision record marks the old rule as superseded, then this document is updated.
-- **Posture** changes when the phase changes: a short PDR captures the why, the section above is edited, and the "Reviewed" stamp is bumped.
+- **Posture** changes when the phase changes: a short decision captures the why, the section above is edited, and the "Reviewed" stamp is bumped.
 - Engineering practices (code standards, anti-patterns, decision framework) live in [docs/7-DEVELOPMENT/design-principles.md](docs/7-DEVELOPMENT/design-principles.md).

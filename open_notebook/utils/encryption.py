@@ -117,7 +117,7 @@ PBKDF2_ITERATIONS: int = 600_000
 # Fixed application salt (domain separation). Shared by all deployments by
 # design: the threat model assumes a high-entropy OPEN_NOTEBOOK_ENCRYPTION_KEY
 # (see docs/7-DEVELOPMENT/security.md), so the salt slows brute force without
-# acting as a per-install secret. Recorded in ADR-009.
+# acting as a per-install secret. Recorded in D-009.
 PBKDF2_SALT: bytes = b"open-notebook-credential-v1"
 
 

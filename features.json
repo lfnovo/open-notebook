@@ -1,0 +1,101 @@
+{
+  "version": 0,
+  "root": {
+    "id": "open-notebook",
+    "name": "Open Notebook",
+    "purpose": "Research with your own sources and the AI you choose, on your own machine.",
+    "governed_by": ["D-001", "D-002", "D-003", "D-004", "D-006", "D-013", "D-019", "D-020"],
+    "paths": ["api/main.py", "open_notebook/domain/**", "open_notebook/database/**", "docker-compose.yml"],
+    "docs": ["README.md", "VISION.md", "docs/7-DEVELOPMENT/architecture.md"]
+  },
+  "features": [
+    {
+      "id": "notebooks",
+      "name": "Notebooks and notes",
+      "parent": "open-notebook",
+      "purpose": "Keep the sources and notes of a subject together. A source can be in several notebooks.",
+      "governed_by": ["D-016"],
+      "paths": ["api/routers/notebooks.py", "api/routers/notes.py", "frontend/src/app/(dashboard)/notebooks/**", "frontend/src/lib/utils/remark-citations.ts"],
+      "docs": ["docs/2-CORE-CONCEPTS/notebooks-sources-notes.md", "docs/3-USER-GUIDE/working-with-notes.md"]
+    },
+    {
+      "id": "sources",
+      "name": "Add sources",
+      "parent": "open-notebook",
+      "purpose": "Turn a file, a link or a text into content that can be read, searched and used in a conversation.",
+      "governed_by": ["D-007"],
+      "paths": ["api/routers/sources.py", "commands/source_commands.py", "open_notebook/graphs/source.py", "open_notebook/utils/runtime_capabilities.py", "scripts/docker-entrypoint.sh", "frontend/src/components/sources/**"],
+      "docs": ["docs/3-USER-GUIDE/adding-sources.md", "docs/3-USER-GUIDE/content-processing-engines.md"]
+    },
+    {
+      "id": "transformations",
+      "name": "Transformations and insights",
+      "parent": "open-notebook",
+      "purpose": "Apply a reusable prompt to a source and keep the result with it.",
+      "governed_by": ["D-016"],
+      "paths": ["api/routers/transformations.py", "api/routers/insights.py", "open_notebook/graphs/transformation.py", "prompts/transformation/**", "frontend/src/app/(dashboard)/transformations/**"],
+      "docs": ["docs/3-USER-GUIDE/transformations.md", "docs/2-CORE-CONCEPTS/chat-vs-transformations.md"]
+    },
+    {
+      "id": "chat",
+      "name": "Chat",
+      "parent": "open-notebook",
+      "purpose": "Converse with a model about a notebook or a source, choosing what it sees, with citations.",
+      "governed_by": ["D-015", "D-016"],
+      "paths": ["api/routers/chat.py", "api/routers/source_chat.py", "api/routers/_chat_shared.py", "open_notebook/graphs/chat.py", "open_notebook/graphs/source_chat.py", "open_notebook/utils/context_builder.py", "prompts/chat/**", "prompts/source_chat/**", "frontend/src/components/sources/ChatPanel.tsx"],
+      "docs": ["docs/3-USER-GUIDE/chat-effectively.md", "docs/3-USER-GUIDE/citations.md"]
+    },
+    {
+      "id": "search",
+      "name": "Search and Ask",
+      "parent": "open-notebook",
+      "purpose": "Find passages by words or by meaning, or ask a question answered from the whole knowledge base.",
+      "governed_by": ["D-008", "D-016"],
+      "paths": ["api/routers/search.py", "open_notebook/graphs/ask.py", "commands/embedding_commands.py", "open_notebook/utils/embedding.py", "prompts/ask/**", "frontend/src/app/(dashboard)/search/**"],
+      "docs": ["docs/3-USER-GUIDE/search.md", "docs/2-CORE-CONCEPTS/ai-context-rag.md"]
+    },
+    {
+      "id": "podcasts",
+      "name": "Podcasts",
+      "parent": "open-notebook",
+      "purpose": "Turn selected content into an audio episode, with the speakers and the format the user defines.",
+      "governed_by": [],
+      "paths": ["api/routers/podcasts.py", "commands/podcast_commands.py", "open_notebook/podcasts/**", "prompts/podcast/**", "frontend/src/components/podcasts/**"],
+      "docs": ["docs/3-USER-GUIDE/creating-podcasts.md", "docs/2-CORE-CONCEPTS/podcasts-explained.md"]
+    },
+    {
+      "id": "providers",
+      "name": "Providers and models",
+      "parent": "open-notebook",
+      "purpose": "Connect the AI services and local models of the user, and choose which one does each kind of work.",
+      "governed_by": ["D-009", "D-012"],
+      "paths": ["open_notebook/ai/**", "api/routers/credentials.py", "api/credentials_service.py", "open_notebook/domain/credential.py", "open_notebook/utils/encryption.py", "frontend/src/components/settings/**"],
+      "docs": ["docs/3-USER-GUIDE/api-configuration.md", "docs/4-AI-PROVIDERS/index.md", "docs/5-CONFIGURATION/ai-providers.md"]
+    },
+    {
+      "id": "interface",
+      "name": "Web interface",
+      "parent": "open-notebook",
+      "purpose": "Use everything from the browser, in the user's language and reading direction, in light or dark.",
+      "governed_by": ["D-011", "D-017", "D-018"],
+      "paths": ["frontend/src/app/globals.css", "frontend/src/app/dev/design/**", "frontend/src/components/ui/**", "frontend/src/components/providers/**", "frontend/src/lib/locales/**", "frontend/src/lib/language-resolution.ts"],
+      "docs": ["docs/3-USER-GUIDE/interface-overview.md", "docs/7-DEVELOPMENT/frontend.md"]
+    },
+    {
+      "id": "access",
+      "name": "Access to the instance",
+      "parent": "open-notebook",
+      "purpose": "Run it for one person with no setup, or protect it with a password when others can reach it.",
+      "governed_by": ["D-014"],
+      "paths": ["api/auth.py", "api/cors.py", "frontend/src/app/config/**", "frontend/src/components/auth/**"],
+      "docs": ["docs/5-CONFIGURATION/security.md", "docs/5-CONFIGURATION/reverse-proxy.md"]
+    }
+  ],
+  "edges": [
+    { "from": "chat", "to": "sources", "type": "depends_on", "why": "The conversation sees the content and the insights of the chosen sources." },
+    { "from": "search", "to": "sources", "type": "depends_on", "why": "Search by meaning needs the source to be embedded." },
+    { "from": "search", "to": "providers", "type": "depends_on", "why": "Changing the embedding model requires rebuilding the embeddings." },
+    { "from": "podcasts", "to": "providers", "type": "depends_on", "why": "Profiles point at models in the registry." },
+    { "from": "notebooks", "to": "chat", "type": "shares_component", "why": "An answer saved as a note keeps its citations." }
+  ]
+}

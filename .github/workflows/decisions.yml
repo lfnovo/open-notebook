@@ -1,0 +1,25 @@
+name: Decisions
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Decisions and feature map
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check the decisions, the feature map and the index
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          python3 scripts/decisions.py check --base "origin/$BASE_REF"
+          python3 scripts/decisions.py index --check

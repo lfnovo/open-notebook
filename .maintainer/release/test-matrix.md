@@ -54,5 +54,5 @@ valuable twice; anything the owner keeps verifying by hand.
 - Does a protection break legitimate use? (SSRF guard vs. self-hosted Ollama on localhost;
   body-size cap vs. big uploads; Host validation vs. reverse proxies.)
 - Does the abstraction hold parity across the provider matrix? (A feature that works only on
-  one provider is a PDR-002 question, not a release note.)
+  one provider is a D-020 question, not a release note.)
 - Does an upgrade on an existing volume survive? (Migrations, encrypted credentials, data.)

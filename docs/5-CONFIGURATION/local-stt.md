@@ -2,7 +2,7 @@
 
 Transcribe audio and video sources (and YouTube videos without subtitles) on your own hardware.
 
-Setup is shared with local text-to-speech: run [Speaches](https://github.com/speaches-ai/speaches), add it as an **OpenAI Compatible** configuration in Manage → Models, add a model with **Model Type** **STT**, and choose it as the **Speech-to-Text Model** under Default Model Assignments. Follow [Local Speech with Speaches](local-tts.md) for those steps; this page covers what is specific to transcription.
+For [Speaches](https://github.com/speaches-ai/speaches), follow [Local Speech with Speaches](local-tts.md) to set up both speech directions. You can also use a [separate transcription server](#using-a-separate-transcription-server) and keep your current chat and text-to-speech models.
 
 ---
 
@@ -32,6 +32,20 @@ curl http://localhost:8969/v1/audio/transcriptions \
 
 ---
 
+## Using a separate transcription server
+
+For example, to transcribe Mandarin or Cantonese recordings on CPU, follow the [FunASR setup for Open Notebook](https://github.com/modelscope/FunASR/blob/main/examples/openai_api/WORKFLOWS.md#open-notebook). If Open Notebook and the server both run directly on the same computer, leave port 8000 for SurrealDB and start SenseVoice on a different port.
+
+```bash
+funasr-server --host 127.0.0.1 --port 8967 --device cpu --model sensevoice
+```
+
+1. In **Manage → Models**, add an **OpenAI Compatible** configuration with **Base URL** `http://127.0.0.1:8967/v1` and an empty **API Key**. In Docker, use the address reachable by the worker, such as `http://funasr-stt:8967/v1` with the Compose example. Keep the unauthenticated server on a private network.
+2. In **Discover Models**, set **Model Type** to **STT** and add `sensevoice`. Select it as the **Speech-to-Text Model** under **Default Model Assignments**.
+3. Add a short recording as a file source and open the processed source to check the transcript. The connection test only checks model discovery.
+
+---
+
 ## Long recordings
 
 Before transcription, Open Notebook (through content-core) splits long audio and video into 10-minute segments and transcribes up to 3 at a time. Cloud APIs need this because of their upload limits; a local server usually doesn't. These variables go in the `open_notebook` environment (apply with `docker compose up -d`):
@@ -56,7 +70,7 @@ docker compose logs open_notebook | grep -i "content-core extraction failed"
 
 Common causes:
 
-- No **Speech-to-Text Model** assigned, or the Speaches configuration's Base URL is wrong.
+- No **Speech-to-Text Model** assigned, or the worker can't reach the configured Base URL.
 - The model id isn't downloaded in Speaches. Download it (see above).
 - The request timed out on a long file. Raise `CCORE_STT_TIMEOUT` or keep segmenting on.
 

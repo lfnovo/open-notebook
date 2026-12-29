@@ -1,13 +1,11 @@
 "use client"
 
-import { useThemeStore } from "@/lib/stores/theme-store"
+import { useTheme } from "@/lib/stores/theme-store"
 import { Toaster as Sonner, ToasterProps } from "sonner"
 import { useDirection } from "@radix-ui/react-direction"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const theme = useThemeStore((state) => state.theme)
-  const systemTheme = useThemeStore((state) => state.getSystemTheme())
-  const effectiveTheme = theme === 'system' ? systemTheme : theme
+  const { effectiveTheme } = useTheme()
 
   // Sonner respects the `dir` prop for RTL layout
   const dir = useDirection()

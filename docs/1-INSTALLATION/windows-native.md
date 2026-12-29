@@ -1,6 +1,6 @@
 # Windows Native Installation (No Docker)
 
-This guide runs [Open Notebook](https://github.com/lfnovo/open-notebook) on Windows **natively, without Docker or WSL**. It is community-maintained; the officially supported route is [Docker Compose](docker-compose.md).
+This guide runs [Open Notebook](https://github.com/lfnovo/open-notebook) on Windows **natively, without Docker or WSL**. The guide and PowerShell scripts are community-maintained. The project maintainers do not test on Windows. [Docker Compose](docker-compose.md) is officially supported.
 
 ## Who Is This For?
 
@@ -21,10 +21,11 @@ This guide runs [Open Notebook](https://github.com/lfnovo/open-notebook) on Wind
 
 ## Quick Start
 
-1. **Clone and install:**
+1. **Clone and install** in Command Prompt (`cmd.exe`).
 
    ```batch
-   cd %USERPROFILE%\Projects
+   if not exist "%USERPROFILE%\Projects" mkdir "%USERPROFILE%\Projects"
+   cd /d "%USERPROFILE%\Projects"
    git clone https://github.com/lfnovo/open-notebook.git
    cd open-notebook
    uv sync
@@ -46,80 +47,47 @@ This guide runs [Open Notebook](https://github.com/lfnovo/open-notebook) on Wind
 
    Use `127.0.0.1`, not `localhost` and not `surrealdb` (see [Issue 2](#issue-2-database-health-check-timeout)). You add AI provider keys in the UI later, not in `.env`.
 
-3. **Start the four services**, each in its own terminal, from the `open-notebook` folder.
+3. **Build the standalone frontend** from the repository root in Windows PowerShell 5.1. The first command allows local scripts in this window only. Confirm if prompted, and repeat it in any new PowerShell window you use to start or stop the services.
 
-   > Open Notebook does not ship a launcher script. Start the services manually as below, or wrap them in your own `.bat` (see [Optional: one-click launcher](#optional-one-click-launcher)).
+   The frontend's `/api` rewrite is fixed when it is built. If `.env` sets a custom `API_PORT`, run `$env:INTERNAL_API_URL = "http://127.0.0.1:<API_PORT>"` in the same window before `npm run build`, here and in every later rebuild.
 
-   ```batch
-   REM Terminal 1 — SurrealDB (database files go in the folder you name here)
-   surreal start --user root --pass root --bind 127.0.0.1:8000 "rocksdb:%USERPROFILE%\Projects\open-notebook-data\surrealdb"
-
-   REM Terminal 2 — API
-   uv run --env-file .env run_api.py
-
-   REM Terminal 3 — Worker (module form avoids the Windows "canonicalize" error, see Issue 3)
-   set PYTHONPATH=%CD%
-   uv run --env-file .env python -m surreal_commands.cli.worker --import-modules commands
-
-   REM Terminal 4 — Frontend
-   cd frontend && npm run dev
+   ```powershell
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   Set-Location "$env:USERPROFILE\Projects\open-notebook\frontend"
+   npm run build
+   Set-Location ..
    ```
 
-4. **Open the app** at http://127.0.0.1:3000.
+4. **Start the services** from the repository root.
+
+   ```powershell
+   .\scripts\windows\start.ps1
+   ```
+
+   The launcher reads `SURREAL_USER` and `SURREAL_PASSWORD` from `.env`, waits for SurrealDB, then starts the API, worker and frontend in the background. It copies missing static assets into the standalone build. Once the services are ready, open http://127.0.0.1:8502.
+
+   If `.env` sets a custom `API_PORT`, the launcher checks that port and points the frontend at it. The build in step 3 needs the matching `INTERNAL_API_URL`.
+
+   To use a different database, supply its path on every start. For example, use this command in place of the one above.
+
+   ```powershell
+   .\scripts\windows\start.ps1 -DataDir "$env:USERPROFILE\My Projects\open-notebook-data\surrealdb"
+   ```
 
 5. **Connect a provider:** follow [Connect a provider](../4-AI-PROVIDERS/index.md#connect-a-provider). It ends with a test chat; chat won't work until the default models are set. A local Ollama is at `http://127.0.0.1:11434`.
 
+6. **Stop all four services** before upgrading or changing database paths.
+
+   ```powershell
+   .\scripts\windows\stop.ps1
+   ```
+
+   Each service writes output to `logs\<service>.log` and errors to `logs\<service>.err.log` (`surrealdb`, `api`, `worker`, `frontend`). Keep `logs\windows-pids.log` in place while services run. If a stop fails, run the command again to retry the remaining processes.
+
 ## Where your data lives
 
-- **Database:** the folder you pass to `surreal start` (above: `%USERPROFILE%\Projects\open-notebook-data\surrealdb`). Keeping it outside the code folder protects it when you reinstall.
+- **Database:** the `-DataDir` folder (default: `%USERPROFILE%\Projects\open-notebook-data\surrealdb`). Keeping it outside the code folder protects it when you reinstall.
 - **Uploads and chat checkpoints:** always in the `data\` folder inside `open-notebook\`. The path is fixed in `open_notebook/config.py` and can't be changed with an environment variable. Back it up together with the database.
-
-## Optional: one-click launcher
-
-Open Notebook does not ship a launcher, but you can save the following as
-`start-open-notebook.bat` (anywhere you like) to start all four services with a
-double-click. Adjust `ROOT` and `DB_DIR` to match your setup.
-
-```batch
-@echo off
-REM --- adjust these two paths ---
-set ROOT=%USERPROFILE%\Projects\open-notebook
-set DB_DIR=%USERPROFILE%\Projects\open-notebook-data\surrealdb
-
-set PYTHONPATH=%ROOT%
-cd /d %ROOT%
-
-start "SurrealDB" surreal start --user root --pass root --bind 127.0.0.1:8000 "rocksdb:%DB_DIR%"
-start "API" cmd /k "uv run --env-file .env run_api.py"
-start "Worker" cmd /k "uv run --env-file .env python -m surreal_commands.cli.worker --import-modules commands"
-start "Frontend" cmd /k "cd /d %ROOT%\frontend && npm run dev"
-```
-
-Then open http://127.0.0.1:3000.
-
-## Optional: production frontend build
-
-`npm run dev` is the development server: it compiles pages on demand and runs
-with development overhead, unlike what the Docker image runs. For day-to-day use you can build once and serve the
-standalone output, which is exactly what the container does (`node server.js`):
-
-```batch
-cd frontend
-npm run build
-
-REM The standalone output does not include static assets — copy them in
-REM (the Dockerfile does the same with COPY). Without this the UI loads unstyled.
-xcopy .next\static .next\standalone\.next\static /E /I /Y
-xcopy public .next\standalone\public /E /I /Y
-
-cd .next\standalone
-set PORT=8502
-set HOSTNAME=127.0.0.1
-node server.js
-```
-
-Then open http://127.0.0.1:8502. Re-run the build and both `xcopy` lines after
-every upgrade.
 
 ## Critical Windows Fixes
 
@@ -180,22 +148,29 @@ Failed to canonicalize script path
 **Solution:** Use Python module invocation with PYTHONPATH:
 
 ```batch
-set PYTHONPATH=%ROOT%
+set PYTHONPATH=%CD%
 uv run --env-file .env python -m surreal_commands.cli.worker --import-modules commands
 ```
 
 ## Upgrading
 
-When a new version is released:
+From the repository root in PowerShell, stop the services and rebuild the frontend after pulling changes. The first line allows local scripts in a new PowerShell window.
 
-```batch
-cd open-notebook
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\scripts\windows\stop.ps1
 git pull
 uv sync
-cd frontend && npm install && cd ..
+Set-Location frontend
+npm install
+# Only with a custom API_PORT in .env:
+# $env:INTERNAL_API_URL = "http://127.0.0.1:<API_PORT>"
+npm run build
+Set-Location ..
+.\scripts\windows\start.ps1
 ```
 
-Then restart all services. Your `.env` and data are preserved.
+If you migrated or chose a custom database location, include the same `-DataDir` on the last command. Omitting it opens the default database, which may look empty.
 
 ## Migrating from a Docker Install
 
@@ -256,7 +231,13 @@ Run the `docker compose` commands below from the folder that contains your
    UPDATE command SET status = 'new' WHERE status = 'running';
    ```
 
-6. **Start the API, worker and frontend** as described above.
+6. **Switch to the launcher.** Stop the manual SurrealDB process with Ctrl+C. Set `SURREAL_USER` and `SURREAL_PASSWORD` in `.env` to the existing credentials and complete the frontend build in step 3 above, including its `INTERNAL_API_URL` line if you use a custom `API_PORT`. In PowerShell, change to the root of the native checkout (not the Docker Compose folder), allow local scripts, and pass the full path to the database from step 4 on every start, for example
+
+   ```powershell
+   Set-Location "$env:USERPROFILE\Projects\open-notebook"
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   .\scripts\windows\start.ps1 -DataDir "C:\My Projects\surreal_data\mydatabase.db"
+   ```
 
 **Known limitation:** sources uploaded inside Docker store absolute container
 paths such as `/app/data/uploads/<file>.pdf`, which do not resolve on Windows.
@@ -270,23 +251,43 @@ will not find it for those older sources. New uploads are fine.
 | --------- | ---- | -------------------------- |
 | SurrealDB | 8000 | ws://127.0.0.1:8000        |
 | API       | 5055 | http://127.0.0.1:5055/docs |
-| Frontend  | 3000 | http://127.0.0.1:3000      |
+| Frontend  | 8502 | http://127.0.0.1:8502      |
+| Dev frontend | 3000 | http://127.0.0.1:3000   |
 
 ## Troubleshooting
+
+### Manual startup
+
+To isolate errors, run `stop.ps1` first. Then start each service in its own Command Prompt from the repository root. Adjust the database path and credentials to match your installation. The development frontend uses http://127.0.0.1:3000. Stop each manual process with Ctrl+C.
+
+```batch
+REM Terminal 1 — SurrealDB (database files go in the folder you name here)
+surreal start --user root --pass root --bind 127.0.0.1:8000 "rocksdb:%USERPROFILE%\Projects\open-notebook-data\surrealdb"
+
+REM Terminal 2 — API
+uv run --env-file .env run_api.py
+
+REM Terminal 3 — Worker (module form avoids the Windows "canonicalize" error, see Issue 3)
+set PYTHONPATH=%CD%
+uv run --env-file .env python -m surreal_commands.cli.worker --import-modules commands
+
+REM Terminal 4 — Frontend
+cd frontend && npm run dev
+```
 
 ### Services won't start
 
 - Check if ports are in use: `netstat -ano | findstr :8000`
-- Kill existing processes: `taskkill /F /PID <pid>`
+- Run `stop.ps1` for launcher processes. Identify any other program using a required port before closing it.
 
 ### Frontend can't connect to API
 
 - Verify the API is running: http://127.0.0.1:5055/docs
-- Open the UI at `http://127.0.0.1:3000`. The frontend derives the API address from the address you use (`http://127.0.0.1:5055`), and the API only listens on `127.0.0.1` by default.
+- Open the UI at `http://127.0.0.1:8502` (manual dev server on port 3000). The frontend derives the API address from the address you use (`http://127.0.0.1:5055`), and the API only listens on `127.0.0.1` by default.
 
 ### Worker not processing commands
 
-- Check the Worker window for errors
+- Check `logs\worker.err.log` or the manual worker window for errors
 - Verify `PYTHONPATH` is set to the `open-notebook` folder in that terminal
 
 ## Contributing

@@ -331,10 +331,10 @@ async def embed_source_command(input_data: EmbedSourceInput) -> EmbedSourceOutpu
 
     Flow:
     1. Load Source by ID
-    2. DELETE existing source_embedding records for this source
-    3. Detect content type from file path or content
-    4. Chunk text using appropriate splitter
-    5. Generate embeddings for all chunks in batches
+    2. Detect content type from file path or content
+    3. Chunk text using appropriate splitter
+    4. Generate embeddings for all chunks in batches
+    5. DELETE existing source_embedding records for this source
     6. Bulk INSERT source_embedding records
 
     Retry Strategy:
@@ -353,19 +353,12 @@ async def embed_source_command(input_data: EmbedSourceInput) -> EmbedSourceOutpu
         if not source.full_text or not source.full_text.strip():
             raise ValueError(f"Source '{input_data.source_id}' has no text to embed")
 
-        # 2. DELETE existing embeddings (idempotency)
-        logger.debug(f"Deleting existing embeddings for source {input_data.source_id}")
-        await repo_query(
-            "DELETE source_embedding WHERE source = $source_id",
-            {"source_id": ensure_record_id(input_data.source_id)},
-        )
-
-        # 3. Detect content type from file path if available
+        # 2. Detect content type from file path if available
         file_path = source.asset.file_path if source.asset else None
         content_type = detect_content_type(source.full_text, file_path)
         logger.debug(f"Detected content type: {content_type.value}")
 
-        # 4. Chunk text using appropriate splitter
+        # 3. Chunk text using appropriate splitter
         chunks = chunk_text(source.full_text, content_type=content_type)
         total_chunks = len(chunks)
 
@@ -381,7 +374,7 @@ async def embed_source_command(input_data: EmbedSourceInput) -> EmbedSourceOutpu
         if total_chunks == 0:
             raise ValueError("No chunks created after splitting text")
 
-        # 5. Generate embeddings for all chunks in batches
+        # 4. Generate embeddings for all chunks in batches
         cmd_id = get_command_id(input_data)
         logger.debug(f"Generating embeddings for {total_chunks} chunks")
         embeddings = await generate_embeddings(chunks, command_id=cmd_id)
@@ -392,6 +385,14 @@ async def embed_source_command(input_data: EmbedSourceInput) -> EmbedSourceOutpu
                 f"Embedding count mismatch: got {len(embeddings)} embeddings "
                 f"for {len(chunks)} chunks"
             )
+
+        # 5. DELETE existing embeddings (idempotency). Only now that the new ones
+        # are ready: a provider failure above must leave the source searchable.
+        logger.debug(f"Deleting existing embeddings for source {input_data.source_id}")
+        await repo_query(
+            "DELETE source_embedding WHERE source = $source_id",
+            {"source_id": ensure_record_id(input_data.source_id)},
+        )
 
         # 6. Bulk INSERT source_embedding records
         records = [

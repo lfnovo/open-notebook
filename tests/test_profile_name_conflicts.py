@@ -6,7 +6,8 @@ already exists were rejected by the unique indexes from migration 7
 catch-all `except Exception` arm then answered 500 with a generic
 "Failed to create ... profile", so a client could not tell "that name is taken"
 from "the server is broken" — and the same happened when an update renamed a
-profile onto a name another profile already held.
+profile onto a name another profile already held, or when duplicating a profile
+onto a `<name> - Copy` that already existed.
 
 SurrealDB signals a rejected unique index in the message text rather than
 through a typed driver exception, so the fix keys off the same
@@ -38,6 +39,14 @@ DUPLICATE_EPISODE = (
 DUPLICATE_SPEAKER = (
     "Database index `idx_speaker_profile_name` already contains "
     "'ava', with record `speaker_profile:abc`"
+)
+DUPLICATE_EPISODE_COPY = (
+    "Database index `idx_episode_profile_name` already contains "
+    "'daily_briefing - Copy', with record `episode_profile:copy`"
+)
+DUPLICATE_SPEAKER_COPY = (
+    "Database index `idx_speaker_profile_name` already contains "
+    "'ava - Copy', with record `speaker_profile:copy`"
 )
 
 
@@ -237,6 +246,67 @@ def test_rename_onto_taken_name_returns_409(
     assert "already exists" in response.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    "profile,original_name,driver_error,expected_label,record_id,url",
+    [
+        (
+            "EpisodeProfile",
+            "daily_briefing",
+            DUPLICATE_EPISODE_COPY,
+            "Episode profile",
+            "episode_profile:1",
+            "/api/episode-profiles/episode_profile:1/duplicate",
+        ),
+        (
+            "SpeakerProfile",
+            "ava",
+            DUPLICATE_SPEAKER_COPY,
+            "Speaker profile",
+            "speaker_profile:1",
+            "/api/speaker-profiles/speaker_profile:1/duplicate",
+        ),
+    ],
+)
+def test_duplicate_onto_taken_name_returns_409(
+    client, profile, original_name, driver_error, expected_label, record_id, url
+):
+    """Duplicating when `<name> - Copy` is rejected by the unique index must be
+    a 409, not a 500 (the concurrent-duplicate case)."""
+    from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
+
+    model = EpisodeProfile if profile == "EpisodeProfile" else SpeakerProfile
+    router = "episode_profiles" if profile == "EpisodeProfile" else "speaker_profiles"
+    precheck = "episode" if profile == "EpisodeProfile" else "speaker"
+    existing = model(
+        id=record_id,
+        name=original_name,
+        **_required_fields(profile),
+    )
+
+    with (
+        patch(
+            f"api.routers.{router}._{precheck}_profile_named", new_callable=AsyncMock
+        ) as taken,
+        patch(
+            f"open_notebook.podcasts.models.{profile}.get",
+            new_callable=AsyncMock,
+            return_value=existing,
+        ),
+        patch(
+            f"open_notebook.podcasts.models.{profile}.save", new_callable=AsyncMock
+        ) as save,
+    ):
+        taken.return_value = False
+        save.side_effect = RuntimeError(driver_error)
+        response = client.post(url)
+
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail == f"{expected_label} '{original_name} - Copy' already exists"
+    assert "Failed to duplicate" not in detail
+    assert "Database index" not in detail
+
+
 # --- the pre-check, which does not rely on the driver at all -----------------
 
 
@@ -296,6 +366,70 @@ def test_create_conflict_is_detected_before_touching_the_database(
     assert response.status_code == 409
     assert "already exists" in response.json()["detail"]
     # The insert must never be attempted once the name is known to be taken.
+    assert speaker_save.call_count == 0
+    assert episode_save.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "profile,original_name,expected_label,record_id,url,patch_target",
+    [
+        (
+            "EpisodeProfile",
+            "daily_briefing",
+            "Episode profile",
+            "episode_profile:1",
+            "/api/episode-profiles/episode_profile:1/duplicate",
+            "api.routers.episode_profiles._episode_profile_named",
+        ),
+        (
+            "SpeakerProfile",
+            "ava",
+            "Speaker profile",
+            "speaker_profile:1",
+            "/api/speaker-profiles/speaker_profile:1/duplicate",
+            "api.routers.speaker_profiles._speaker_profile_named",
+        ),
+    ],
+)
+def test_duplicate_conflict_is_detected_before_touching_the_database(
+    client, profile, original_name, expected_label, record_id, url, patch_target
+):
+    """Duplicating a profile whose `<name> - Copy` already exists answers 409
+    before attempting the insert."""
+    from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
+
+    model = EpisodeProfile if profile == "EpisodeProfile" else SpeakerProfile
+    existing = model(
+        id=record_id,
+        name=original_name,
+        **_required_fields(profile),
+    )
+
+    with (
+        patch(
+            f"open_notebook.podcasts.models.{profile}.get",
+            new_callable=AsyncMock,
+            return_value=existing,
+        ),
+        patch(
+            "open_notebook.podcasts.models.SpeakerProfile.save",
+            new_callable=AsyncMock,
+        ) as speaker_save,
+        patch(
+            "open_notebook.podcasts.models.EpisodeProfile.save",
+            new_callable=AsyncMock,
+        ) as episode_save,
+        patch(patch_target, new_callable=AsyncMock) as taken,
+    ):
+        taken.return_value = True
+        response = client.post(url)
+
+    assert response.status_code == 409
+    assert (
+        response.json()["detail"]
+        == f"{expected_label} '{original_name} - Copy' already exists"
+    )
+    taken.assert_awaited_once_with(f"{original_name} - Copy")
     assert speaker_save.call_count == 0
     assert episode_save.call_count == 0
 
@@ -367,6 +501,66 @@ def test_other_failure_still_returns_500(client, method, endpoint, profile, erro
                 response = getattr(client, method)(endpoint, json=body)
         else:
             response = getattr(client, method)(endpoint, json=body)
+
+    assert response.status_code == 500
+
+
+@pytest.mark.parametrize(
+    "profile,original_name,record_id,url",
+    [
+        (
+            "EpisodeProfile",
+            "daily_briefing",
+            "episode_profile:1",
+            "/api/episode-profiles/episode_profile:1/duplicate",
+        ),
+        (
+            "SpeakerProfile",
+            "ava",
+            "speaker_profile:1",
+            "/api/speaker-profiles/speaker_profile:1/duplicate",
+        ),
+    ],
+)
+@pytest.mark.parametrize("fail_on", ["get", "save"])
+def test_duplicate_other_failure_still_returns_500(
+    client, profile, original_name, record_id, url, fail_on
+):
+    """A non-conflict failure during duplicate (either before or after loading
+    the original profile) must still answer 500."""
+    from open_notebook.podcasts.models import EpisodeProfile, SpeakerProfile
+
+    model = EpisodeProfile if profile == "EpisodeProfile" else SpeakerProfile
+    router = "episode_profiles" if profile == "EpisodeProfile" else "speaker_profiles"
+    precheck = "episode" if profile == "EpisodeProfile" else "speaker"
+    existing = model(
+        id=record_id,
+        name=original_name,
+        **_required_fields(profile),
+    )
+
+    with (
+        patch(
+            f"api.routers.{router}._{precheck}_profile_named",
+            new_callable=AsyncMock,
+            return_value=False,
+        ),
+        patch.object(
+            model,
+            "get",
+            new_callable=AsyncMock,
+            side_effect=RuntimeError("Database unreachable")
+            if fail_on == "get"
+            else None,
+            return_value=None if fail_on == "get" else existing,
+        ),
+        patch(
+            f"open_notebook.podcasts.models.{profile}.save",
+            new_callable=AsyncMock,
+            side_effect=RuntimeError("Failed to create record"),
+        ),
+    ):
+        response = client.post(url)
 
     assert response.status_code == 500
 

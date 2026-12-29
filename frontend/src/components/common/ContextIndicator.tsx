@@ -4,6 +4,7 @@ import { FileText, Lightbulb, StickyNote } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { formatNumber } from '@/lib/utils/format-number'
 
 interface ContextIndicatorProps {
   sourcesInsights: number
@@ -12,17 +13,6 @@ interface ContextIndicatorProps {
   tokenCount?: number
   charCount?: number
   className?: string
-}
-
-// Helper function to format large numbers with K/M suffixes
-function formatNumber(num: number): string {
-  if (num >= 1000000) {
-    return `${(num / 1000000).toFixed(1)}M`
-  }
-  if (num >= 1000) {
-    return `${(num / 1000).toFixed(1)}K`
-  }
-  return num.toString()
 }
 
 export function ContextIndicator({

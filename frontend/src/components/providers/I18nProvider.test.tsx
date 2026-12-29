@@ -101,10 +101,10 @@ describe('I18nProvider document language', () => {
     }
   })
 
-  it('updates direction and language when switching Arabic, French, and English', async () => {
+  it('updates direction and language when switching Arabic, French, Hebrew, and English', async () => {
     render(<I18nProvider><main>Notebook</main></I18nProvider>)
 
-    for (const [language, direction] of [['ar-SA', 'rtl'], ['fr-FR', 'ltr'], ['en-US', 'ltr']]) {
+    for (const [language, direction] of [['ar-SA', 'rtl'], ['fr-FR', 'ltr'], ['he-IL', 'rtl'], ['en-US', 'ltr']]) {
       await act(async () => { await i18n.changeLanguage(language) })
 
       expect(document.documentElement).toHaveAttribute('lang', language)
@@ -124,7 +124,7 @@ describe('I18nProvider document language', () => {
   })
 
   it('uses the rendered English fallback for an unsupported RTL preference', async () => {
-    await i18n.changeLanguage('he-IL')
+    await i18n.changeLanguage('ur-PK')
 
     render(<I18nProvider><main>Notebook</main></I18nProvider>)
 

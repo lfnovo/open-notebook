@@ -4,12 +4,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NoteEditorDialog } from './NoteEditorDialog'
 import { useNote } from '@/lib/hooks/use-notes'
 
+const { updateNote } = vi.hoisted(() => ({ updateNote: vi.fn() }))
+
 // useTranslation is mocked globally in setup.ts (t returns the key string)
 
 vi.mock('@/lib/hooks/use-notes', () => ({
   useNote: vi.fn(),
   useCreateNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useUpdateNote: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useUpdateNote: () => ({ isPending: false, mutateAsync: updateNote }),
 }))
 
 vi.mock('@/components/ui/markdown-editor', () => ({
@@ -166,7 +168,7 @@ describe('NoteEditorDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 
-  const renderLoadedNote = (onOpenChange: (open: boolean) => void = vi.fn()) => {
+  const mockLoadedNote = () =>
     mockUseNote.mockReturnValue(
       asResult({
         data: {
@@ -182,6 +184,9 @@ describe('NoteEditorDialog', () => {
         error: null,
       })
     )
+
+  const renderLoadedNote = (onOpenChange: (open: boolean) => void = vi.fn()) => {
+    mockLoadedNote()
     renderDialog({ onOpenChange })
     return onOpenChange
   }
@@ -232,6 +237,27 @@ describe('NoteEditorDialog', () => {
     expect(screen.queryByText('notebooks.unsavedNoteTitle')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['cleared', '', 'sources.untitledNote'],
+    ['renamed', 'Renamed note', 'Renamed note'],
+  ])('saves a %s title', async (_action, title, shown) => {
+    renderLoadedNote()
+
+    fireEvent.click(screen.getByRole('button', { name: 'My note' }))
+    const titleInput = screen.getByDisplayValue('My note')
+    fireEvent.change(titleInput, { target: { value: title } })
+    fireEvent.keyDown(titleInput, { key: 'Enter' })
+    expect(await screen.findByRole('button', { name: shown })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'sources.saveNote' }))
+
+    await waitFor(() =>
+      expect(updateNote).toHaveBeenCalledWith({
+        id: 'note:note-1',
+        data: { title, content: 'Note body' },
+      })
+    )
+  })
+
   it('warns the browser on unload only while there are unsaved edits', () => {
     renderLoadedNote()
 
@@ -244,6 +270,50 @@ describe('NoteEditorDialog', () => {
     const dirtyUnload = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(dirtyUnload)
     expect(dirtyUnload.defaultPrevented).toBe(true)
+  })
+
+  it('keeps unsaved edits when re-rendered with an equal note object', () => {
+    mockLoadedNote()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    // Like ModalProvider, pass a fresh `note` object on every render.
+    const renderWithFreshNote = () => (
+      <QueryClientProvider client={queryClient}>
+        <NoteEditorDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          notebookId=""
+          note={{ id: 'note-1', title: null, content: null }}
+        />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(renderWithFreshNote())
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+    rerender(renderWithFreshNote())
+
+    expect(screen.getByTestId('markdown-editor')).toHaveValue('Edited body')
+  })
+
+  it('drops unsaved edits when another note with the same values opens', () => {
+    mockLoadedNote()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const renderNote = (id: string) => (
+      <QueryClientProvider client={queryClient}>
+        <NoteEditorDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          notebookId=""
+          note={{ id, title: null, content: null }}
+        />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(renderNote('note-1'))
+
+    fireEvent.change(screen.getByTestId('markdown-editor'), { target: { value: 'Edited body' } })
+    // The mocked fetch returns the same title and content for any id.
+    rerender(renderNote('note-2'))
+
+    expect(screen.getByTestId('markdown-editor')).toHaveValue('Note body')
   })
 
   it('asks before discarding on Escape instead of closing', () => {

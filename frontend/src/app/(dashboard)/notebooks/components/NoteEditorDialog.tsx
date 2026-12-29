@@ -91,18 +91,23 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [open, isDirty])
 
+  // Depend on the note's id and loaded values, not on the `note` object:
+  // ModalProvider passes a new object on every render, and resetting on each
+  // one would throw away what the user has typed. The id still resets the form
+  // when another note opens, even one with the same title and content.
+  const noteId = note?.id
+  const source = fetchedNote ?? note
+  const sourceTitle = source?.title ?? ''
+  const sourceContent = source?.content ?? ''
+
   useEffect(() => {
     if (!open) {
       reset({ title: '', content: '' })
       return
     }
 
-    const source = fetchedNote ?? note
-    const title = source?.title ?? ''
-    const content = source?.content ?? ''
-
-    reset({ title, content })
-  }, [open, note, fetchedNote, reset])
+    reset({ title: sourceTitle, content: sourceContent })
+  }, [open, noteId, sourceTitle, sourceContent, reset])
 
   useEffect(() => {
     if (!open) return
@@ -119,7 +124,8 @@ export function NoteEditorDialog({ open, onOpenChange, notebookId, note, onRefer
       await updateNote.mutateAsync({
         id: noteIdWithPrefix,
         data: {
-          title: data.title || undefined,
+          // Send a cleared title as-is so the clear persists.
+          title: data.title,
           content: data.content,
         },
       })

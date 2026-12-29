@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { getDateLocale } from '@/lib/utils/date-locale'
+import { isComposingKey } from '@/lib/utils/keyboard'
 import { useTranslation } from '@/lib/hooks/use-translation'
 import {
   AlertDialog,
@@ -129,7 +130,8 @@ export function SessionManager({
                   placeholder={t('chat.sessionTitlePlaceholder')}
                   className="mb-2"
                   autoFocus
-                  onKeyPress={(e) => {
+                  onKeyDown={(e) => {
+                    if (isComposingKey(e)) return
                     if (e.key === 'Enter') handleCreateSession()
                   }}
                 />
@@ -178,7 +180,8 @@ export function SessionManager({
                         <Input
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
-                          onKeyPress={(e) => {
+                          onKeyDown={(e) => {
+                            if (isComposingKey(e)) return
                             if (e.key === 'Enter') handleSaveEdit()
                             if (e.key === 'Escape') handleCancelEdit()
                           }}

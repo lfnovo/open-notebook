@@ -11,6 +11,7 @@ vi.mock('@/lib/api/chat', () => ({
     listSessions: vi.fn(),
     getSession: vi.fn(),
     createSession: vi.fn(),
+    deleteSession: vi.fn(),
     buildContext: vi.fn(),
     sendMessageStream: vi.fn(),
   },
@@ -534,6 +535,53 @@ describe('useNotebookChat', () => {
     })
 
     expect(chatApi.createSession).toHaveBeenCalled()
+    expect(result.current.currentSessionId).toBeNull()
+    expect(result.current.messages).toEqual([])
+  })
+
+  // The cached list still held the deleted session until it was refetched, so
+  // the auto-select effect opened that session again.
+  it('opens the next session when the open one is deleted', async () => {
+    const older = { ...session, id: 'chat_session:0', title: 'older' }
+    let resolveList!: (value: typeof session[]) => void
+    vi.mocked(chatApi.listSessions)
+      .mockResolvedValueOnce([session, older])
+      .mockReturnValue(new Promise(resolve => { resolveList = resolve }))
+    vi.mocked(chatApi.getSession).mockImplementation(async id => ({
+      ...(id === older.id ? older : session),
+      messages: [{ id: 'm1', type: 'human', content: `question in ${id}` }],
+    }))
+    vi.mocked(chatApi.deleteSession).mockResolvedValue()
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.messages[0]?.content).toBe(`question in ${session.id}`))
+
+    act(() => result.current.deleteSession(session.id))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('chat.sessionDeleted'))
+    await act(async () => { resolveList([older]) })
+    await waitFor(() => expect(result.current.sessions).toEqual([older]))
+
+    expect(result.current.currentSessionId).toBe(older.id)
+    await waitFor(() => expect(result.current.messages[0]?.content).toBe(`question in ${older.id}`))
+  })
+
+  it('leaves an empty chat when the only session is deleted and the list cannot be refetched', async () => {
+    vi.mocked(chatApi.listSessions)
+      .mockResolvedValueOnce([session])
+      .mockRejectedValue(new Error('Network Error'))
+    vi.mocked(chatApi.getSession).mockResolvedValue({
+      ...session,
+      messages: [{ id: 'm1', type: 'human', content: 'hello' }],
+    })
+    vi.mocked(chatApi.deleteSession).mockResolvedValue()
+
+    const { result } = renderHook(() => useNotebookChat(params), { wrapper })
+    await waitFor(() => expect(result.current.messages).toHaveLength(1))
+
+    act(() => result.current.deleteSession(session.id))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('chat.sessionDeleted'))
+    await waitFor(() => expect(chatApi.listSessions).toHaveBeenCalledTimes(2))
+
     expect(result.current.currentSessionId).toBeNull()
     expect(result.current.messages).toEqual([])
   })

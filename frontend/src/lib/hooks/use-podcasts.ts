@@ -5,7 +5,7 @@ import { podcastsApi, EpisodeProfileInput, SpeakerProfileInput } from '@/lib/api
 import { QUERY_KEYS } from '@/lib/api/query-client'
 import { useToast } from '@/lib/hooks/use-toast'
 import { useTranslation } from '@/lib/hooks/use-translation'
-import { getApiErrorKey, getApiErrorMessage } from '@/lib/utils/error-handler'
+import { getApiErrorMessage } from '@/lib/utils/error-handler'
 
 import {
   ACTIVE_EPISODE_STATUSES,
@@ -19,8 +19,10 @@ import {
 
 // Only the server's detail bypasses translation; a network or timeout error
 // yields '' so the localized fallback is shown instead of axios's message.
-const serverDetail = (error: unknown): string =>
-  (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? ''
+const serverDetail = (error: unknown): string => {
+  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
+  return typeof detail === 'string' ? detail : ''
+}
 
 const EPISODES_POLL_MS = 15_000
 
@@ -165,7 +167,7 @@ export function useDeletePodcastEpisode() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToDeleteEpisode'),
-        description: getApiErrorKey(error, t('common.error')),
+        description: getApiErrorMessage(serverDetail(error), t, 'common.error'),
         variant: 'destructive',
       })
     },
@@ -203,7 +205,7 @@ export function useCreateEpisodeProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToCreateProfile'),
-        description: getApiErrorKey(error, t('common.error')),
+        description: getApiErrorMessage(serverDetail(error), t, 'common.error'),
         variant: 'destructive',
       })
     },
@@ -234,7 +236,7 @@ export function useUpdateEpisodeProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToUpdateProfile'),
-        description: getApiErrorKey(error, t('common.error')),
+        description: getApiErrorMessage(serverDetail(error), t, 'common.error'),
         variant: 'destructive',
       })
     },
@@ -260,7 +262,7 @@ export function useDeleteEpisodeProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToDeleteProfile'),
-        description: getApiErrorKey(error, t('podcasts.failedToDeleteProfileDesc')),
+        description: getApiErrorMessage(serverDetail(error), t, 'podcasts.failedToDeleteProfileDesc'),
         variant: 'destructive',
       })
     },
@@ -286,7 +288,7 @@ export function useDuplicateEpisodeProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToDuplicateProfile'),
-        description: getApiErrorKey(error, t('common.error')),
+        description: getApiErrorMessage(serverDetail(error), t, 'common.error'),
         variant: 'destructive',
       })
     },
@@ -333,7 +335,7 @@ export function useCreateSpeakerProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToCreateSpeaker'),
-        description: getApiErrorKey(error, t('common.error')),
+        description: getApiErrorMessage(serverDetail(error), t, 'common.error'),
         variant: 'destructive',
       })
     },
@@ -365,7 +367,7 @@ export function useUpdateSpeakerProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToUpdateSpeaker'),
-        description: getApiErrorKey(error, t('common.error')),
+        description: getApiErrorMessage(serverDetail(error), t, 'common.error'),
         variant: 'destructive',
       })
     },
@@ -392,7 +394,7 @@ export function useDeleteSpeakerProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToDeleteSpeaker'),
-        description: getApiErrorKey(error, t('podcasts.failedToDeleteSpeakerDesc')),
+        description: getApiErrorMessage(serverDetail(error), t, 'podcasts.failedToDeleteSpeakerDesc'),
         variant: 'destructive',
       })
     },
@@ -417,7 +419,7 @@ export function useDuplicateSpeakerProfile() {
     onError: (error: unknown) => {
       toast({
         title: t('podcasts.failedToDuplicateSpeaker'),
-        description: getApiErrorKey(error, t('common.error')),
+        description: getApiErrorMessage(serverDetail(error), t, 'common.error'),
         variant: 'destructive',
       })
     },

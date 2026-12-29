@@ -6,10 +6,17 @@ from typing import Optional
 from loguru import logger
 from surreal_commands import CommandInput, CommandOutput, command
 
-from open_notebook.ai.models import DefaultModels
+from open_notebook.ai.gradium import is_full_duplex
+from open_notebook.ai.models import DefaultModels, Model
 from open_notebook.config import PODCASTS_FOLDER
 from open_notebook.database.repository import ensure_record_id, repo_query
+from open_notebook.exceptions import NotFoundError
 from open_notebook.podcasts.audio_paths import to_relative_audio_path
+from open_notebook.podcasts.full_duplex import (
+    VoiceModelRef,
+    create_full_duplex_podcast,
+    full_duplex_profile_problem,
+)
 from open_notebook.podcasts.models import (
     EpisodeProfile,
     PodcastEpisode,
@@ -121,6 +128,43 @@ def pick_voice_model(
         "default Text-to-Speech model is set. Select a voice model in the speaker "
         "profile, or set a default Text-to-Speech model in Manage -> Models."
     )
+
+
+async def check_voice_models(
+    speaker_profile: SpeakerProfile,
+    voice_model_id: str,
+    tts_provider: str,
+    tts_model_name: str,
+) -> None:
+    """
+    Fail before any LLM call when the profile's voices can't work together.
+
+    Only Gradium Full-Duplex TTS has rules here (two or three speakers, no
+    per-speaker voice models); every other combination passes. Raises
+    ValueError (a permanent failure, no retry).
+    """
+    overrides = []
+    for speaker in speaker_profile.speakers:
+        override_id = speaker.get("voice_model")
+        if not override_id:
+            continue
+        try:
+            model = await Model.get(str(override_id))
+        except NotFoundError:
+            # A deleted override is skipped at generation too. Other errors
+            # (database) propagate: validating against a guess would let an
+            # incompatible override through.
+            logger.warning(f"Ignoring deleted voice model {override_id}")
+            continue
+        overrides.append(VoiceModelRef(str(override_id), model.provider, model.name))
+
+    problem = full_duplex_profile_problem(
+        VoiceModelRef(voice_model_id, tts_provider, tts_model_name),
+        len(speaker_profile.speakers),
+        overrides,
+    )
+    if problem:
+        raise ValueError(f"Speaker profile '{speaker_profile.name}': {problem}")
 
 
 class PodcastGenerationInput(CommandInput):
@@ -253,6 +297,9 @@ async def generate_podcast_command(
             f"Resolved models - outline: {outline_provider}/{outline_model_name}, "
             f"transcript: {transcript_provider}/{transcript_model_name}, "
             f"tts: {tts_provider}/{tts_model_name}"
+        )
+        await check_voice_models(
+            speaker_profile, voice_model_id, tts_provider, tts_model_name
         )
 
         # 4. Load all profiles and configure podcast-creator
@@ -417,14 +464,28 @@ async def generate_podcast_command(
         # 8. Generate podcast using podcast-creator
         logger.info("Starting podcast generation with podcast-creator...")
 
-        result = await create_podcast(
-            content=input_data.content,
-            briefing=briefing,
-            episode_name=episode_dir_name,
-            output_dir=str(output_dir),
-            speaker_config=speaker_profile.name,
-            episode_profile=episode_profile.name,
-        )
+        if is_full_duplex(tts_provider, tts_model_name):
+            # The whole dialogue in one Gradium session instead of one TTS
+            # call per turn (PDR-0XX).
+            result = await create_full_duplex_podcast(
+                content=input_data.content,
+                briefing=briefing,
+                episode_name=episode_dir_name,
+                output_dir=str(output_dir),
+                speaker_config=speaker_profile.name,
+                episode_profile=episode_profile.name,
+                tts_model=tts_model_name,
+                tts_config=tts_config,
+            )
+        else:
+            result = await create_podcast(
+                content=input_data.content,
+                briefing=briefing,
+                episode_name=episode_dir_name,
+                output_dir=str(output_dir),
+                speaker_config=speaker_profile.name,
+                episode_profile=episode_profile.name,
+            )
 
         # podcast-creator reports audio-combination failures IN-BAND: on
         # ffmpeg/clip errors combine_audio_files() returns an "ERROR: ..."

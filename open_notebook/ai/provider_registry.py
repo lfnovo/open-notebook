@@ -260,6 +260,19 @@ _PROVIDER_SPECS: Tuple[ProviderSpec, ...] = (
         docs_url="https://console.deepgram.com/",
     ),
     ProviderSpec(
+        name="gradium",
+        display_name="Gradium",
+        # Text-to-speech (one voice, or Full-Duplex TTS voicing a whole
+        # podcast dialogue, see ADR-0XX) and speech-to-text.
+        modalities=("text_to_speech", "speech_to_text"),
+        required_env=("GRADIUM_API_KEY",),
+        # Regional API roots: https://eu.api.gradium.ai/api, https://us.api.gradium.ai/api
+        optional_env=("GRADIUM_BASE_URL",),
+        test_model="default",
+        test_model_type="text_to_speech",
+        docs_url="https://docs.gradium.ai/guides/installation",
+    ),
+    ProviderSpec(
         name="ollama",
         display_name="Ollama",
         modalities=("language", "embedding"),

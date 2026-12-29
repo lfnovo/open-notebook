@@ -5,6 +5,7 @@ This test suite focuses on testing graph structures, tools, and validation
 without heavy mocking of the actual processing logic.
 """
 
+import os
 from types import SimpleNamespace
 from typing import Iterator, cast
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -1055,6 +1056,64 @@ class TestContentProcessDeleteSource:
         await content_process(cast(SourceState, state))
 
         mock_provision.assert_awaited_once_with("openai", credential=linked)
+
+    @pytest.mark.asyncio
+    @patch("open_notebook.ai.gradium.validate_url", new_callable=AsyncMock)
+    @patch("open_notebook.ai.key_provider.provision_provider_keys")
+    @patch("open_notebook.graphs.source.Model")
+    @patch("open_notebook.graphs.source.extract_content")
+    @patch("open_notebook.graphs.source.ModelManager")
+    async def test_gradium_stt_key_and_url_are_set_as_a_pair(
+        self,
+        mock_model_manager,
+        mock_extract,
+        mock_model,
+        mock_provision,
+        _validate,
+        tmp_path,
+        monkeypatch,
+    ):
+        """content-core reads Gradium's key and base URL from the environment.
+        A credential without a base URL must not leave a stale
+        GRADIUM_BASE_URL behind, which would send its key and the audio to
+        another endpoint."""
+        from content_core.common import ExtractionOutput
+
+        from open_notebook.graphs.source import SourceState, content_process
+
+        monkeypatch.setenv("GRADIUM_API_KEY", "old-key")
+        monkeypatch.setenv("GRADIUM_BASE_URL", "https://stale.example/api")
+        linked = MagicMock()
+        linked.to_esperanto_config.return_value = {"api_key": "cred-key"}
+        self._stt_setup(mock_model_manager, mock_model, linked_credential=linked)
+        mock_model.get.return_value.provider = "gradium"
+        mock_model.get.return_value.name = "default"
+        seen: dict = {}
+
+        async def extract(*args, **kwargs):
+            seen["key"] = os.environ.get("GRADIUM_API_KEY")
+            seen["url"] = os.environ.get("GRADIUM_BASE_URL")
+            seen["provider"] = kwargs["config"].audio_provider
+            return ExtractionOutput(title="T", content="body")
+
+        mock_extract.side_effect = extract
+        audio = tmp_path / "audio.mp3"
+        audio.write_bytes(b"fake")
+        state = {
+            "source_id": "source:123",
+            "content_state": {"file_path": str(audio)},
+            "embed": False,
+            "apply_transformations": [],
+        }
+
+        await content_process(cast(SourceState, state))
+
+        assert seen == {
+            "key": "cred-key",
+            "url": "https://api.gradium.ai/api",
+            "provider": "gradium",
+        }
+        mock_provision.assert_not_called()
 
 
 # ============================================================================

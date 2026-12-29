@@ -49,6 +49,8 @@ dependencies = [
     "numpy>=2.4.1",
     "pycountry>=26.2.16",
     "babel>=2.18.0",
+    # Encodes Full-Duplex TTS podcast audio; also podcast-creator's ffmpeg
+    "imageio-ffmpeg>=0.6.0",
 ]
 
 [tool.setuptools]

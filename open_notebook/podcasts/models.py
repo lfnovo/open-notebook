@@ -31,6 +31,10 @@ async def _resolve_model_config(
     provider = model.provider
     if provider == "anthropic_compatible":
         provider, config = await resolve_anthropic_compatible_config(config)
+    elif provider == "gradium":
+        from open_notebook.ai.gradium import resolve_gradium_config
+
+        config = await resolve_gradium_config(config)
     if max_tokens is not None:
         config = {**config, "max_tokens": max_tokens}
     return (provider, model.name, config)

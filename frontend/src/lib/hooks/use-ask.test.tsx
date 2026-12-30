@@ -59,6 +59,7 @@ describe('useAsk under React StrictMode', () => {
     })
 
     expect(result.current.isStreaming).toBe(false)
+    expect(result.current.question).toBe('why?')
     expect(result.current.finalAnswer).toBe('the final answer')
     expect(result.current.strategy?.searches).toHaveLength(1)
     expect(result.current.answers).toEqual(['partial answer'])

@@ -52,7 +52,7 @@ Controls how web links are fetched and converted to text. Sites differ wildly â€
 | Engine | What it does | Needs |
 |--------|--------------|-------|
 | **Auto (Recommended)** (default) | Tries each engine in order until one succeeds (see chain below). | Nothing; uses whatever is configured. |
-| **Firecrawl** | Managed scraping service. Handles JavaScript, anti-bot, and proxies well. | `FIRECRAWL_API_KEY` (or a self-hosted instance). |
+| **Firecrawl** | Data connector for AI agents. Open Notebook uses its Scrape API, which renders JavaScript pages and returns Markdown. Open source (AGPL-3.0), hosted or self-hosted. The hosted API also reaches [Firecrawl Alexandria](https://alexandria.firecrawl.dev) data providers. | `FIRECRAWL_API_KEY` (or a self-hosted instance). |
 | **Jina** | Jina AI Reader. Good at turning articles into clean text. | `JINA_API_KEY`. |
 | **Crawl4AI** | Renders JavaScript pages in a local Chromium browser. No API key needed. **Optional â€” must be enabled** (see below). | `OPEN_NOTEBOOK_ENABLE_CRAWL4AI=true` (installs on first startup), or point at a remote server with `CRAWL4AI_API_URL`. |
 | **Simple** | Basic HTTP fetch parsed with BeautifulSoup. | Nothing. |

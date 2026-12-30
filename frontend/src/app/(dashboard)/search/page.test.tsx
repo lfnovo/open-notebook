@@ -46,7 +46,8 @@ vi.mock('@/components/search/AdvancedModelsDialog', () => ({
 }))
 
 vi.mock('@/components/search/SaveToNotebooksDialog', () => ({
-  SaveToNotebooksDialog: () => null,
+  SaveToNotebooksDialog: ({ open, question }: { open: boolean; question: string }) =>
+    open ? <span>{question}</span> : null,
 }))
 
 vi.mock('@/lib/hooks/use-search', () => ({
@@ -104,6 +105,7 @@ describe('SearchPage', () => {
     } as ReturnType<typeof useModelDefaults>)
     mockUseAsk.mockReturnValue({
       sendAsk,
+      question: '',
       isStreaming: false,
       strategy: null,
       answers: [],
@@ -201,6 +203,29 @@ describe('SearchPage', () => {
         }
       },
     )
+  })
+
+  it('saves the answer under the submitted question even after the next draft is typed', () => {
+    mockUseSearchParams.mockReturnValue(
+      new URLSearchParams('mode=ask') as ReturnType<typeof useSearchParams>,
+    )
+    mockModelDefaults({ default_chat_model: 'model:chat' })
+    mockUseAsk.mockReturnValue({
+      sendAsk,
+      question: 'What does a derivative measure?',
+      isStreaming: false,
+      strategy: null,
+      answers: [],
+      finalAnswer: 'The instantaneous rate of change.',
+      error: null,
+      reset: vi.fn(),
+    })
+    render(<SearchPage />)
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'What is an integral?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'searchPage.saveToNotebooks' }))
+
+    expect(screen.getByText('What does a derivative measure?')).toBeInTheDocument()
   })
 
   describe('Enter in the search box', () => {

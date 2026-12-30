@@ -25,6 +25,7 @@ interface StrategyData {
 }
 
 interface AskState {
+  question: string
   isStreaming: boolean
   strategy: StrategyData | null
   answers: string[]
@@ -46,6 +47,7 @@ const STREAM_IDLE_TIMEOUT_MS = API_TIMEOUT_MS
 export function useAsk() {
   const { t } = useTranslation()
   const [state, setState] = useState<AskState>({
+    question: '',
     isStreaming: false,
     strategy: null,
     answers: [],
@@ -126,6 +128,7 @@ export function useAsk() {
 
     // Reset state
     setState({
+      question,
       isStreaming: true,
       strategy: null,
       answers: [],
@@ -248,6 +251,7 @@ export function useAsk() {
       abortControllerRef.current = null
     }
     setState({
+      question: '',
       isStreaming: false,
       strategy: null,
       answers: [],

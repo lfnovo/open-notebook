@@ -325,7 +325,7 @@ export default function SearchPage() {
                   <SaveToNotebooksDialog
                     open={showSaveDialog}
                     onOpenChange={setShowSaveDialog}
-                    question={askQuestion}
+                    question={ask.question}
                     answer={ask.finalAnswer}
                   />
                 )}

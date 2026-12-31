@@ -89,6 +89,8 @@ export function useSourceChat(sourceId: string) {
       }
       newChatRef.current = false
       setCurrentSessionId(newSession.id)
+      // The pending choice is now stored on the created session.
+      setPendingModelOverride(null)
       toast.success(t('chat.sessionCreated'))
     },
     onError: (err: unknown) => {
@@ -365,6 +367,9 @@ export function useSourceChat(sourceId: string) {
   // Switch session
   const switchSession = useCallback((sessionId: string) => {
     newChatRef.current = false
+    // A pending choice belongs to the empty chat that never started; drop it
+    // when the user opens an existing session instead of sending.
+    setPendingModelOverride(null)
     setCurrentSessionId(sessionId)
     setContextIndicators(null)
   }, [])
@@ -394,8 +399,13 @@ export function useSourceChat(sourceId: string) {
 
   // Create session
   const createSession = useCallback((data: Omit<CreateSourceChatSessionRequest, 'source_id'>) => {
-    return createSessionMutation.mutate(data)
-  }, [createSessionMutation])
+    return createSessionMutation.mutate({
+      ...data,
+      // Include a pending model picked in an empty chat, like the first-message
+      // path does (#1753).
+      model_override: data.model_override ?? pendingModelOverride ?? undefined
+    })
+  }, [createSessionMutation, pendingModelOverride])
 
   // Update session
   const updateSession = useCallback((sessionId: string, data: UpdateSourceChatSessionRequest) => {

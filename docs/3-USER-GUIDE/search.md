@@ -84,3 +84,30 @@ The tab shows **Using Default Models** or **Using Custom Models**. Click **Advan
 | Text search misses a word | Try another form of the word or a synonym; stemming is English-only |
 | Too many results | Limit to specific notebooks, or turn off **Search Sources** or **Search Notes** |
 | Ask answer is empty or fails | Pick other models under **Advanced**; reasoning models with small output limits can return nothing |
+
+### New sources missing from a custom HNSW index
+
+If you self-host and configured an HNSW index for KNN search, you can check it after a bulk import. On the deployment reported in [#1789](https://github.com/lfnovo/open-notebook/issues/1789), indexed searches missed recently written embedding rows until the operator rebuilt the index. The report identifies the database image only by its `v2` tag.
+
+1. Pick several newly ingested sources. Run this read-only query for each, replacing `source:recent` with its record ID. Save each chunk ID alongside its stored vector. If a source has no embedding rows, check its embedding job first. A rebuild can only index existing rows.
+
+   ```surql
+   SELECT id, embedding FROM source_embedding WHERE source = source:recent LIMIT 1;
+   ```
+
+2. Choose chunks with distinct vectors so identical chunks cannot obscure the ID check. For each saved pair, replace the example vector below with the full stored vector and substitute your index name for `idx_embed_hnsw`. Look for the saved chunk ID with cosine similarity close to 1.0.
+
+   ```surql
+   LET $probe = [1.0, 0.0];
+   SELECT id, vector::similarity::cosine(embedding, $probe) AS similarity
+   FROM source_embedding WITH INDEX idx_embed_hnsw
+   WHERE embedding <|5,40|> $probe;
+   ```
+
+3. Approximate search can miss a neighbor. If recent chunk IDs repeatedly fail to appear, schedule the rebuild for a quiet period. Substitute your configured index name below. The reported deployment rejected `CONCURRENTLY`, and the blocking rebuild took about 15 minutes for 68,000 rows.
+
+   ```surql
+   REBUILD INDEX idx_embed_hnsw ON source_embedding;
+   ```
+
+   Rerun the same probes with the saved vectors and verify that each result includes its original chunk ID with similarity close to 1.0.

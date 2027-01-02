@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Self-hosters using indexed KNN search can now [check recent chunks and verify a custom HNSW index rebuild](docs/3-USER-GUIDE/search.md#new-sources-missing-from-a-custom-hnsw-index) after a bulk import (#1789)
 - **Windows PowerShell launchers.** Start or stop all four services with one command and choose where to keep your database. See the [native Windows guide](docs/1-INSTALLATION/windows-native.md) (#1405)
 - **Swedish (`sv-SE`) interface language.** Added Swedish (Svenska) localization in `frontend/src/lib/locales/sv-SE/`, registered it in the language selector and mapped `sv-SE` to the Swedish `date-fns` locale (#1778)
 - **Chat, source chat and Ask know today's date.** Their prompts now include the current date (ISO date and weekday) from the server clock, so questions like "which tasks are late as of today?" are answered against the right day. The date follows the server's time zone: set `TZ` where the container defaults to UTC. The unused `get_current_timestamp` tool is removed (#1714)
